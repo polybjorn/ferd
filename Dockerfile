@@ -3,7 +3,7 @@
 
 # Pinned to the multi-arch index digest so a rebuild of the same commit gets the
 # same base; Renovate moves the tag and digest together, behind the smoke test.
-FROM python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
 
 LABEL org.opencontainers.image.title="Ferd" \
       org.opencontainers.image.description="Self-hosted personal map for places and GPX routes." \
