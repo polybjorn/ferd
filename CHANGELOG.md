@@ -15,6 +15,7 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 ### Changed
 - A visited area is filled in the same green as visited countries, so where you have been reads as one colour from country down to a single municipality. Its outline keeps the category colour.
 - Superseded beta images and release pages are deleted automatically: a pinned beta image (`:X.Y.Z-beta.N`) goes once a stable release supersedes it, and only the newest 20 commit-hash images are kept. Stable tags, `:latest`, `:beta` and `:dev` are never deleted.
+- The `:dev` image and the per-commit images are no longer published. Images are now built only for releases: `:latest` and the version tags for a stable release, `:beta` and `:X.Y.Z-beta.N` for a beta. The last `:dev` stays pullable but is no longer updated; switch to `:latest` or `:beta`.
 
 ### Fixed
 - The catalog images for Diriyah, Hegra and Timbuktu were deleted from Wikimedia Commons and showed nothing; they are replaced.

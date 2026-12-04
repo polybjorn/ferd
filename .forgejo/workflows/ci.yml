@@ -1,8 +1,9 @@
-# The forge is origin and GitHub is a fast-forward copy with the full history,
-# because GitHub Actions build the ghcr images and the release APK that
-# Obtainium reads. Nothing is forced, so a commit made on GitHub stops the sync
-# until it is pulled into the forge. The sync waits for the attribution and
-# prose checks, the unit tests, the browser tests and the Lighthouse floors.
+# The forge is origin and GitHub is a fast-forward copy with the full history.
+# Nothing is forced, so a commit made on GitHub stops the sync until it is
+# pulled into the forge. The sync waits for the attribution and prose checks,
+# the unit tests, the browser tests and the Lighthouse floors. A v* tag then
+# builds the ghcr images and the release APK here and publishes them to
+# GitHub, where self-hosters pull and Obtainium installs from.
 #
 # ci-actions is cloned through $GITHUB_SERVER_URL and its scripts run directly,
 # not through `uses:`. That form needs the CI host written out, this file goes
@@ -115,6 +116,29 @@ jobs:
             --audit-max font-size=1 spacing=18 radius=0 transition=0 z-index=1 \
             --one-off-files index.html app/*.css app/*/*.css app/*.js app/*/*.js \
             --one-off-max inline-style=62 important=70 colour=6
+
+  # The unit tests on the oldest Python the docs promise (docs/python.md) and
+  # on the newest, which the Docker image ships. The test job above runs
+  # whatever Python the docker label's Debian carries.
+  python-oldest:
+    runs-on: docker
+    container:
+      image: python:3.11-trixie@sha256:30f2f2da9f543a83265b20047b7b187e989334e55b6bb168575e10feef15fcaa
+    timeout-minutes: 10
+    steps: &python-unit-tests
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests
+
+  python-newest:
+    runs-on: python
+    timeout-minutes: 10
+    steps: *python-unit-tests
 
   # The browser tests, on Microsoft's Playwright image, which carries the
   # browsers for one Playwright release only. The image is named here rather
@@ -258,7 +282,7 @@ jobs:
 
   github-sync:
     if: github.event_name == 'push'
-    needs: [attribution, prose, test, e2e, lighthouse]
+    needs: [attribution, prose, test, python-oldest, python-newest, e2e, lighthouse]
     runs-on: docker
     timeout-minutes: 10
     steps:
@@ -278,3 +302,179 @@ jobs:
           REPO: polybjorn/ferd
           REF: ${{ github.ref }}
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/github-sync/github-sync.sh"
+
+  # A v* tag ships only from a commit on main, and a stable tag only when it
+  # matches VERSION. Beta tags (vX.Y.Z-beta.N) skip the VERSION check, since
+  # VERSION names the last stable release until the next one is cut.
+  release-gate:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: docker
+    timeout-minutes: 5
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+          DEPTH: "0"
+          EXTRA_REFS: main
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: Tag commit is on main
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "$GITHUB_REF_NAME ($GITHUB_SHA) is not on main" >&2; exit 1; }
+      - name: Stable tag matches VERSION
+        run: |
+          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$GITHUB_REF_NAME is not a stable tag"; exit 0; }
+          expected="v$(tr -d '[:space:]' < VERSION)"
+          [ "$GITHUB_REF_NAME" = "$expected" ] \
+            || { echo "tag $GITHUB_REF_NAME does not match VERSION ($expected)" >&2; exit 1; }
+
+  # The amd64 and arm64 images, built with buildah since job containers have
+  # no docker daemon: vfs storage and chroot isolation because they have no
+  # /dev/fuse and no CAP_SYS_ADMIN, and the docker format because OCI drops
+  # HEALTHCHECK. qemu-user-static lets the arm64 RUN steps execute; buildah
+  # registers it in its own user namespace, so it leaves the runner as found.
+  # Stable vX.Y.Z pushes X.Y.Z, X.Y, X and latest; a beta pushes X.Y.Z-beta.N
+  # and beta only, so nobody on latest or a version line gets one. The token
+  # is a GitHub classic PAT with write:packages and delete:packages, the
+  # latter for the prune.
+  image:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [release-gate, github-sync]
+    runs-on: docker
+    timeout-minutes: 20
+    env:
+      BUILDAH_ISOLATION: chroot
+      IMAGE: ghcr.io/polybjorn/ferd
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: Install buildah and qemu
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq buildah qemu-user-static >/dev/null
+      - name: Build both architectures
+        run: |
+          for arch in amd64 arm64; do
+            buildah --storage-driver vfs build -q --network host --format docker \
+              --platform "linux/$arch" \
+              --label "org.opencontainers.image.version=${GITHUB_REF_NAME#v}" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              -t "localhost/ferd:$arch" .
+          done
+      # E2e and Lighthouse test a checkout, and production runs from one, so
+      # this is the only place the entrypoint, the PUID/PGID handling and the
+      # site-config.json symlink run before a self-hoster pulls the image.
+      - name: Smoke-test the amd64 image
+        run: |
+          ctr=$(buildah --storage-driver vfs from -q localhost/ferd:amd64)
+          data="${RUNNER_TEMP:-/tmp}/smoke-data"
+          mkdir -p "$data"
+          buildah --storage-driver vfs run --network host -v "$data:/data" "$ctr" -- \
+            /usr/local/bin/docker-entrypoint.sh python3 tools/api.py > "${RUNNER_TEMP:-/tmp}/smoke.log" 2>&1 &
+          server=$!
+          for _ in $(seq 30); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8090/; then
+              buildah --storage-driver vfs run --network host "$ctr" -- \
+                python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/', timeout=3)"
+              echo "image serves / and its healthcheck command passes"
+              kill "$server"
+              exit 0
+            fi
+            kill -0 "$server" 2>/dev/null || break
+            sleep 1
+          done
+          cat "${RUNNER_TEMP:-/tmp}/smoke.log"
+          exit 1
+      - name: Push to ghcr
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: |
+          [ -n "$GHCR_TOKEN" ] || { echo "the GHCR_TOKEN secret is not set" >&2; exit 1; }
+          v=${GITHUB_REF_NAME#v}
+          if [[ $v =~ ^([0-9]+)\.([0-9]+)\.[0-9]+$ ]]; then
+            tags="$v ${BASH_REMATCH[1]}.${BASH_REMATCH[2]} ${BASH_REMATCH[1]} latest"
+          elif [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]; then
+            tags="$v beta"
+          else
+            echo "$GITHUB_REF_NAME is neither vX.Y.Z nor vX.Y.Z-beta.N" >&2; exit 1
+          fi
+          b() { buildah --storage-driver vfs "$@"; }
+          printf '%s' "$GHCR_TOKEN" | b login -u polybjorn --password-stdin ghcr.io
+          b manifest create localhost/ferd:release
+          b manifest add localhost/ferd:release localhost/ferd:amd64
+          b manifest add localhost/ferd:release localhost/ferd:arm64
+          for t in $tags; do
+            b manifest push --all --format v2s2 localhost/ferd:release "docker://$IMAGE:$t"
+            echo "pushed $IMAGE:$t"
+          done
+      # Superseded betas and untagged manifests no kept tag references
+      # (scripts/prune-releases.py).
+      - name: Delete superseded images
+        env:
+          GITHUB_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GITHUB_REPOSITORY: polybjorn/ferd
+        run: python3 scripts/prune-releases.py images
+
+  # The signed release APK, attached to the tag's GitHub release, where
+  # Obtainium installs from. A beta tag builds the beta app (its own app ID)
+  # as a pre-release. Needs github-sync because a release for a tag GitHub
+  # lacks would create the tag there. The keystore is the permanent one in
+  # the Vault (reference.md, Android app); the release token is a GitHub
+  # fine-grained PAT with contents: write on polybjorn/ferd. No Gradle cache,
+  # so a signed build restores nothing another run wrote.
+  apk:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [release-gate, github-sync]
+    runs-on: docker
+    timeout-minutes: 20
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      # Full history, since versionCode counts commits.
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+          DEPTH: "0"
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: JDK and Android SDK
+        run: bash scripts/android-ci-setup.sh
+      - name: Decode the keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "the ANDROID_KEYSTORE_BASE64 secret is not set" >&2; exit 1; }
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "${RUNNER_TEMP:-/tmp}/ferd-release.jks"
+      - name: Build the signed release APK
+        working-directory: android
+        env:
+          FERD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          FERD_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          FERD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          FERD_KEYSTORE_FILE="${RUNNER_TEMP:-/tmp}/ferd-release.jks" \
+            ./gradlew assembleRelease "-PferdVersion=${GITHUB_REF_NAME#v}" --no-daemon --stacktrace
+      # Without the keystore the build comes out unsigned, and this fails it
+      # rather than shipping one.
+      - name: Verify the APK is signed
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --verbose "$apk"
+          cp "$apk" "ferd-${GITHUB_REF_NAME#v}.apk"
+      - name: Attach the APK to the GitHub release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+          GITHUB_REPOSITORY: polybjorn/ferd
+        run: python3 scripts/github-release.py "$GITHUB_REF_NAME" "ferd-${GITHUB_REF_NAME#v}.apk"
+      # The newest beta and every tag stay (scripts/prune-releases.py).
+      - name: Delete superseded beta releases
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+          GITHUB_REPOSITORY: polybjorn/ferd
+        run: python3 scripts/prune-releases.py releases

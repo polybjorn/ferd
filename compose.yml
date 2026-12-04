@@ -8,7 +8,7 @@
 #   # open http://localhost:8090 and register the first account
 #
 # Pulls ghcr.io/polybjorn/ferd:latest by default. Other tracks:
-#   :dev   - tip of main (may break)
+#   :beta  - newest beta (back up ./data first)
 #   :1.0.0 - pinned stable release
 # To build from source instead (contributors), comment out the image
 # line and uncomment 'build: .' below.
@@ -18,7 +18,7 @@
 services:
   ferd:
     image: ghcr.io/polybjorn/ferd:latest
-    # image: ghcr.io/polybjorn/ferd:dev     # bleeding edge
+    # image: ghcr.io/polybjorn/ferd:beta    # newest beta
     # build: .                              # build from source
     # image: ferd:local                     # local build tag
     container_name: ferd

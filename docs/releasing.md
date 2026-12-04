@@ -18,17 +18,17 @@ Deprecate before removing where reasonable.
    git push origin main vX.Y.Z
    ```
 
-3. Once the tag reaches GitHub, `release-apk` creates the release. Set its title and notes:
+3. Once the forge CI's `apk` job has attached the APK, the release exists on GitHub. Set its title and notes:
 
    ```sh
    gh release edit vX.Y.Z --title "Ferd X.Y.Z" --notes-file <notes>
    ```
 
-The tag fires `docker-publish` (images `:X`, `:X.Y`, `:X.Y.Z` and `:latest`) and `release-apk` (the signed Android APK, attached to the release).
+The tag runs the forge CI (`.forgejo/workflows/ci.yml`). After the tests pass and the tag reaches GitHub, its `image` job pushes the images `:X`, `:X.Y`, `:X.Y.Z` and `:latest` to ghcr, and its `apk` job attaches the signed Android APK to the GitHub release. Both publish with GitHub tokens kept as forge secrets: `GHCR_TOKEN` (a classic token with `write:packages` and `delete:packages`) and `GH_RELEASE_TOKEN` (a fine-grained token with contents write on `polybjorn/ferd`). The `apk` job also reads the four `ANDROID_*` keystore secrets.
 
-After the release, both workflows prune what it superseded with `scripts/prune-releases.py`. `release-apk` deletes the release pages of older betas, keeping the newest beta, since beta testers' Obtainium filters on "beta" in the title and reports an error when no release matches. `docker-publish` deletes superseded beta images, and on every push to `main` also keeps only the newest 20 commit builds, plus the untagged platform images and attestations a kept tag still references. Tags stay: deleting one on GitHub alone would not hold anyway, since the forge sync pushes it back. A beta line that never shipped as its own stable, such as `1.6.0-beta.*` that became 2.0.0, counts as superseded by the stable that absorbed it. `--dry-run` lists what a run would delete.
+After the release, both jobs prune what it superseded with `scripts/prune-releases.py`. `apk` deletes the release pages of older betas, keeping the newest beta, since beta testers' Obtainium filters on "beta" in the title and reports an error when no release matches. `image` deletes superseded beta images, and the untagged platform images a kept tag no longer references. Tags stay: deleting one on GitHub alone would not hold anyway, since the forge sync pushes it back. A beta line that never shipped as its own stable, such as `1.6.0-beta.*` that became 2.0.0, counts as superseded by the stable that absorbed it. `--dry-run` lists what a run would delete.
 
-Both publish workflows wait for `release-gate`, which fails the release unless:
+Both publish jobs wait for the tests and `release-gate`, which together fail the release unless:
 
 - the tag commit is on `main`,
 - the tests pass on that commit,
@@ -45,4 +45,4 @@ git tag -s -a vX.Y.Z-beta.N -m "Ferd X.Y.Z-beta.N"
 git push origin vX.Y.Z-beta.N
 ```
 
-`release-apk` builds the beta app (`io.github.polybjorn.ferd.beta`, shown as "Ferd beta") as a pre-release, and `docker-publish` pushes only `:X.Y.Z-beta.N` and `:beta`. Put the notes on the pre-release with `--title "Ferd X.Y.Z-beta.N"`. The title must contain "beta": the README tells Obtainium beta testers to filter release titles on it.
+`apk` builds the beta app (`io.github.polybjorn.ferd.beta`, shown as "Ferd beta") as a pre-release, and `image` pushes only `:X.Y.Z-beta.N` and `:beta`. Put the notes on the pre-release with `--title "Ferd X.Y.Z-beta.N"`. The title must contain "beta": the README tells Obtainium beta testers to filter release titles on it.

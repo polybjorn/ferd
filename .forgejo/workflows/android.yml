@@ -1,0 +1,54 @@
+# A debug build of the Android app on pull requests that touch it or the
+# frontend it bundles, uploaded as an artifact to install from the run page.
+# Pull requests only: a push to main repeats what the pull request proved,
+# and a tag builds the signed APK in ci.yml.
+name: Android
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'index.html'
+      - 'app/**'
+      - 'catalog.json'
+      - 'sw.js'
+      - 'vendor/**'
+      - 'icons/**'
+      - 'scripts/android-ci-setup.sh'
+      - '.forgejo/workflows/android.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  debug-apk:
+    runs-on: docker
+    timeout-minutes: 20
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      # Full history, since versionCode counts commits.
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+          DEPTH: "0"
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: JDK and Android SDK
+        run: bash scripts/android-ci-setup.sh
+      - name: Build the debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Upload the APK
+        run: |
+          tools="${RUNNER_TEMP:-/tmp}/ci-actions/upload-artifact"
+          bash "$tools/selftest.sh"
+          out="${RUNNER_TEMP:-/tmp}/apk"
+          mkdir -p "$out"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$out/ferd-$(cat VERSION)-debug.apk"
+          python3 "$tools/upload_artifact.py" ferd-debug-apk "$out"

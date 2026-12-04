@@ -29,11 +29,8 @@ Ferd publishes multi-arch (amd64, arm64) images to GitHub Container Registry:
 | Tag | What it is | When to pick it |
 |---|---|---|
 | `ghcr.io/polybjorn/ferd:latest` | Newest tagged stable release | Default. Predictable updates, only changes when a new version ships. |
-| `ghcr.io/polybjorn/ferd:dev` | Tip of the `main` branch | Early access to in-progress changes. Rebuilt on every commit; may break. |
 | `ghcr.io/polybjorn/ferd:1.0.0`, `:1.0`, `:1` | Pinned stable release | Hold a specific version forever. |
 | `ghcr.io/polybjorn/ferd:beta`, `:1.1.0-beta.1` | Newest beta, or one pinned beta | Trying the next version before it ships. Back up `./data` before switching. A pinned beta is deleted once a stable release supersedes it. |
-
-Each commit to `main` is also tagged with its short commit hash; only the newest 20 of those are kept.
 
 To switch tags, edit the `image:` line in [`compose.yml`](../compose.yml), then `docker compose pull && docker compose up -d`.
 
@@ -140,4 +137,4 @@ rm -rf data/
 
 ## What's in the image
 
-Base is `python:3.12-slim`. The only added packages are `tini` (clean signal handling) and `gosu` (drop privileges in the entrypoint). The API is stdlib-only Python, so there's no `pip install` step and no Python packages baked in. Around 45 MB compressed, 211 MB on disk; the app's own footprint is around 2 MB and the rest is the Debian-slim Python base. Memory at idle is roughly the same as the Python install (about 32 MB) plus a small container overhead.
+Base is `python:3.15-slim`. The only added packages are `tini` (clean signal handling) and `gosu` (drop privileges in the entrypoint). The API is stdlib-only Python, so there's no `pip install` step and no Python packages baked in. Around 45 MB compressed, 211 MB on disk; the app's own footprint is around 2 MB and the rest is the Debian-slim Python base. Memory at idle is roughly the same as the Python install (about 32 MB) plus a small container overhead.
