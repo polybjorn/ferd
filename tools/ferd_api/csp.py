@@ -10,6 +10,10 @@ Two environment variables, read on every response so a restart picks them up:
 - FERD_CSP replaces the policy. `{importmap}` in it becomes the hash of the
   inline import map in index.html, which script-src has to allow.
 - FERD_CSP_MODE is `report-only` (the default) or `enforce`.
+
+Trusted Types go in a second, Report-Only header whatever the mode, so they
+can be measured while the main policy enforces. Leaflet and the vendored map
+plugins write markup strings themselves, so enforcing them would break the map.
 """
 
 from __future__ import annotations
@@ -36,6 +40,10 @@ DEFAULT_POLICY = (
   "form-action 'self'; "
   "frame-ancestors 'none'"
 )
+
+# Every markup string and script URL the app hands the DOM goes through the
+# `ferd` policy in app/trusted-types.js.
+TRUSTED_TYPES_POLICY = "require-trusted-types-for 'script'; trusted-types ferd"
 
 REPORT_PATH = "/api/csp-report"
 REPORT_GROUP = "csp"
@@ -99,6 +107,7 @@ def headers(importmap: str, env=os.environ) -> list[tuple[str, str]]:
   """The response headers that carry the policy."""
   return [
     (header_name(env), policy(importmap, env)),
+    ("Content-Security-Policy-Report-Only", f"{TRUSTED_TYPES_POLICY}; {REPORT_DIRECTIVES}"),
     ("Reporting-Endpoints", f'{REPORT_GROUP}="{REPORT_PATH}"'),
   ]
 

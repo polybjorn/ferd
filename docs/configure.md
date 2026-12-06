@@ -143,6 +143,8 @@ The API sends a Content-Security-Policy on `index.html` (and the `/u/<username>/
 - `FERD_CSP_MODE`: `report-only` (the default) sends it as `Content-Security-Policy-Report-Only`, so the browser reports what the policy would block and blocks nothing. `enforce` sends `Content-Security-Policy`.
 - `FERD_CSP`: replaces the policy, for example to allow only your own tile hosts. Write `{importmap}` where `script-src` needs the hash of the import map inline in `index.html`; the server fills it in. The default is `DEFAULT_POLICY` in [`tools/ferd_api/csp.py`](../tools/ferd_api/csp.py).
 
+A second header, always `Content-Security-Policy-Report-Only`, asks for Trusted Types: `require-trusted-types-for 'script'; trusted-types ferd`. Chromium browsers report every markup string or script URL that reaches the page without going through the app's `ferd` policy, and block nothing. Leaflet and the map plugins write markup themselves, so expect reports naming files under `/vendor/`; a report naming a file under `/app/` is a bug. `FERD_CSP` and `FERD_CSP_MODE` do not change this header.
+
 Unless the policy names its own `report-uri` or `report-to`, the browser posts violations to `POST /api/csp-report`, and the API logs one `csp-violation` line per report to stderr (the journal under systemd). Nothing is stored.
 
 A reverse proxy that serves `index.html` and `sw.js` from disk drops the header. Proxy those two paths to the API, as the examples in `deploy/` say, and do not set a second Content-Security-Policy in the proxy: a browser applies both, so the stricter of the two wins in every directive.

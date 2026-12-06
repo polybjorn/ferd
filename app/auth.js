@@ -10,6 +10,7 @@ import { closeModal } from './modal.js';
 import { openSignInModal } from './sign-in.js';
 import { t, tx } from './i18n.js';
 import { DialogHead, html, openViewModal } from './view.js';
+import { markupText, trustedHtml } from './trusted-types.js';
 
 
 /**
@@ -221,8 +222,7 @@ export function openAboutModal() {
     // text comes from parsing the markup, which runs nothing, rather than from
     // stripping tags with a pattern, which leaves broken markup half-parsed.
     /** @param {string} c */
-    const sortKey = c => (new DOMParser().parseFromString(c, 'text/html').body.textContent || '')
-      .replace(/^\s*©/, '').trim();
+    const sortKey = c => markupText(c).replace(/^\s*©/, '').trim();
     const credits = map ? map.TOPO_CREDITS.concat(overlayCredits)
       .sort((a, b) => sortKey(a).localeCompare(sortKey(b))) : [];
     const dialog = openViewModal(html`<div class="ui-dialog-handle" aria-hidden="true"></div>
@@ -251,7 +251,7 @@ export function openAboutModal() {
           ${credits.length > 0 && html`<div class="ui-kv-item">
             <dt class="ui-kv-label">${t('about.mapData')}</dt>
             <dd class="ui-kv-value">
-              <ul class="about-list">${credits.map(c => html`<li dangerouslySetInnerHTML=${{ __html: c }}></li>`)}</ul>
+              <ul class="about-list">${credits.map(c => html`<li dangerouslySetInnerHTML=${{ __html: trustedHtml(c) }}></li>`)}</ul>
             </dd>
           </div>`}
         </dl>

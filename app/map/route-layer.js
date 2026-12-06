@@ -7,6 +7,7 @@ import { areaStyle } from './area-layer.js';
 import { getTrailWeightFactor } from '../theme.js';
 import { wrappedRouter } from '../router.js';
 import { t } from '../i18n.js';
+import { parseXml } from '../trusted-types.js';
 
 // Leaflet is declared `any` in types/globals.d.ts (the vendored build ships no
 // declarations), so its maps, layers and renderers have no narrower type here.
@@ -629,7 +630,7 @@ export function refreshTrailWeights() {
  * @returns {GpxTrack[]}
  */
 export function parseGpxTracks(xmlText) {
-  const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+  const doc = parseXml(xmlText, 'text/xml');
   let tracks = doc.getElementsByTagNameNS(GPX_NS, 'trk');
   if (tracks.length === 0) tracks = doc.getElementsByTagName('trk');
   /** @type {GpxTrack[]} */

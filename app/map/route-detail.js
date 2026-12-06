@@ -21,6 +21,7 @@ import { wrappedRouter } from '../router.js';
 import { t } from '../i18n.js';
 import { routes } from '../store.js';
 import { AppError, html as vhtml, mountExtra, mountPage, useEffect, useRef } from '../view.js';
+import { parseXml } from '../trusted-types.js';
 
 /** @typedef {import('./route-layer.js').LeafletMap} LeafletMap */
 /** @typedef {import('./route-layer.js').LeafletLayer} LeafletLayer */
@@ -36,7 +37,7 @@ import { AppError, html as vhtml, mountExtra, mountPage, useEffect, useRef } fro
  * @returns {GpxWaypoint[]}
  */
 function parseGpxWaypoints(xmlText) {
-  const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+  const doc = parseXml(xmlText, 'text/xml');
   let wpts = doc.getElementsByTagNameNS(GPX_NS, 'wpt');
   if (wpts.length === 0) wpts = doc.getElementsByTagName('wpt');
   /** @type {GpxWaypoint[]} */

@@ -12,6 +12,7 @@ import { playEnter, playLeave } from './map-actions.js';
 import { rebuildMapFilterPanel } from './map-panel.js';
 import { applyMapFilters } from './place-layer.js';
 import { flushMapSync } from './sync.js';
+import { trustedScriptUrl } from '../trusted-types.js';
 export { areaFadeOut, routesInArea } from './area-layer.js';
 export { showResultOnMap } from './map-phone.js';
 export { syncCountriesOnMap } from './country-layer.js';
@@ -38,7 +39,7 @@ export { bindMapToStore, homeMapMounted } from './sync.js';
 function loadScript(src) {
   return new Promise((resolve, reject) => {
     const el = document.createElement('script');
-    el.src = src;
+    el.src = trustedScriptUrl(src);
     el.onload = resolve;
     el.onerror = () => { el.remove(); reject(new Error(src)); };
     document.head.appendChild(el);

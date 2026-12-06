@@ -1,5 +1,6 @@
 // GPX text helpers shared by the store and the backup import: the manifest
 // fields the server derives from a GPX file, PII stripping, and route keys.
+import { parseXml } from './trusted-types.js';
 
 export function _genId() {
   const b = new Uint8Array(4);
@@ -15,7 +16,7 @@ export function parseGpxText(text) {
   /** @type {{ bbox: number[] | null, hasElevation: boolean, trackCount: number, trackNames: string[] }} */
   const out = { bbox: null, hasElevation: false, trackCount: 0, trackNames: [] };
   let doc;
-  try { doc = new DOMParser().parseFromString(text, 'application/xml'); }
+  try { doc = parseXml(text, 'application/xml'); }
   catch { return out; }
   if (!doc || doc.getElementsByTagName('parsererror').length) return out;
   let mnLat = Infinity, mnLon = Infinity, mxLat = -Infinity, mxLon = -Infinity, found = false;
@@ -45,7 +46,7 @@ export function parseGpxText(text) {
 /** @param {string} text */
 export function stripGpxPiiText(text) {
   let doc;
-  try { doc = new DOMParser().parseFromString(text, 'application/xml'); }
+  try { doc = parseXml(text, 'application/xml'); }
   catch { return text; }
   if (doc.getElementsByTagName('parsererror').length) return text;
   const root = doc.documentElement;

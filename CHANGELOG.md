@@ -13,6 +13,8 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 - Catalog images show their author and licence under the image in the place popup, linked to the image's page on Wikimedia Commons, as the images' licences require. Places imported from the catalog keep the credit, and an update from the catalog brings it to places imported earlier.
 
 ### Changed
+- The server sends a second, report-only policy for Trusted Types, so Chrome and other Chromium browsers report any markup or script URL that reaches the page without passing the app's own checks. It blocks nothing, whatever `FERD_CSP_MODE` says. Expect `csp-violation` lines from the map's own libraries under `/vendor/`; see [docs/configure.md](docs/configure.md#content-security-policy).
+- Map credits in About keep only links and simple text formatting, so an overlay attribution in the site config can no longer carry other markup onto the page.
 - A visited area is filled in the same green as visited countries, so where you have been reads as one colour from country down to a single municipality. Its outline keeps the category colour.
 - Superseded beta images and release pages are deleted automatically: a pinned beta image (`:X.Y.Z-beta.N`) goes once a stable release supersedes it, and only the newest 20 commit-hash images are kept. Stable tags, `:latest`, `:beta` and `:dev` are never deleted.
 - The `:dev` image and the per-commit images are no longer published. Images are now built only for releases: `:latest` and the version tags for a stable release, `:beta` and `:X.Y.Z-beta.N` for a beta. The last `:dev` stays pullable but is no longer updated; switch to `:latest` or `:beta`.

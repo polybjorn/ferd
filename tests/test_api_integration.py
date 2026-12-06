@@ -1844,6 +1844,8 @@ class TestContentSecurityPolicy(unittest.TestCase):
         value = h.get("Content-Security-Policy-Report-Only") or ""
         self.assertIn(f"script-src 'self' 'sha256-{digest}'", value)
         self.assertIn("report-uri /api/csp-report", value)
+        self.assertIn("require-trusted-types-for 'script'; trusted-types ferd; report-uri /api/csp-report",
+                      h.get_all("Content-Security-Policy-Report-Only")[1])
         self.assertEqual(h.get("Reporting-Endpoints"), 'csp="/api/csp-report"')
         self.assertEqual(h.get("X-Content-Type-Options"), "nosniff")
 

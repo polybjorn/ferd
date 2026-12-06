@@ -1,5 +1,7 @@
 // The Content-Security-Policy, enforced: an injected inline script does not
-// run, and the app still signs in and draws the map under the policy.
+// run, and the app still signs in and draws the map under the policy. The
+// Trusted Types policy rides along Report-Only: Leaflet's own markup writes
+// report, and nothing in app/ may.
 //
 // The test server enforces the policy (FERD_CSP_MODE in tests/e2e/server.py),
 // so this checks the value that ships rather than a copy.
@@ -26,7 +28,8 @@ test('the enforced policy blocks an injected inline script and the app still run
   await page.addInitScript(() => {
     /** @type {any} */ (window).__cspViolations = [];
     document.addEventListener('securitypolicyviolation', e => {
-      /** @type {any} */ (window).__cspViolations.push(`${e.effectiveDirective} ${e.blockedURI}`);
+      /** @type {any} */ (window).__cspViolations.push(
+        `${e.disposition} ${e.effectiveDirective} ${e.blockedURI} ${e.sourceFile}`);
     });
   });
 
@@ -66,5 +69,10 @@ test('the enforced policy blocks an injected inline script and the app still run
   // The injected script is the one thing the policy should stop. Whether the
   // listener saw it varies by engine, so only the others are judged.
   const violations = /** @type {string[]} */ (await page.evaluate(() => /** @type {any} */ (window).__cspViolations || []));
-  expect(violations.filter(v => !/ inline$/.test(v))).toEqual([]);
+  const enforced = violations.filter(v => v.startsWith('enforce '));
+  expect(enforced.filter(v => !/^enforce \S+ inline /.test(v))).toEqual([]);
+  const trustedTypes = violations.filter(v => v.startsWith('report ') && /trusted-types/.test(v));
+  // Leaflet's reports go to the log, the record of what blocks enforcing them.
+  if (trustedTypes.length) console.log(`Trusted Types reports:\n${trustedTypes.join('\n')}`);
+  expect(trustedTypes.filter(v => v.includes(`${origin}/app/`))).toEqual([]);
 });

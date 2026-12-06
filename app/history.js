@@ -12,6 +12,7 @@ import { openAddModal } from './lazy-open.js';
 import { FilterSelect, IndexControls, useFilters, useNavAdd, withCurrent } from './list-controls.js';
 import { Fragment, html, mountPage, useEffect, useRef } from './view.js';
 import { t } from './i18n.js';
+import { parseXml } from './trusted-types.js';
 
 const FOCUS_RE = /^(top|bottom|center|left|right|\d{1,3}%\s+\d{1,3}%)$/;
 const RATINGS = ['unrated', '1', '2', '3', '4', '5'];
@@ -261,7 +262,7 @@ export function listView(kind) {
 // silhouette from drawing a straight line between disjoint paths.
 /** @param {string} text */
 function gpxSegments(text) {
-  const doc = new DOMParser().parseFromString(text, 'text/xml');
+  const doc = parseXml(text, 'text/xml');
   const tags = function(/** @type {Document | Element} */ parent, /** @type {string} */ name) {
     let els = parent.getElementsByTagNameNS(GPX_NS, name);
     if (!els.length) els = parent.getElementsByTagName(name);

@@ -25,6 +25,7 @@ import { saveDownload } from './download.js';
 import './modal.js';
 import './bottom-bar.js';
 import './bar-motion.js';
+import { trustedScriptUrl } from './trusted-types.js';
 
 applyTheme(getStoredTheme(), getStoredMode());
 applyControlVisibility();
@@ -318,7 +319,7 @@ const booted = languageReady.then(startup);
   // Only once the app is up: installing precaches the whole shell, and on a
   // slow first visit those downloads would queue ahead of the requests the
   // page needs to open.
-  booted.finally(() => navigator.serviceWorker.register('/sw.js').then((reg) => {
+  booted.finally(() => navigator.serviceWorker.register(trustedScriptUrl('/sw.js')).then((reg) => {
     if (reg.waiting) promptUpdate(reg);
     reg.addEventListener('updatefound', () => {
       const worker = reg.installing;

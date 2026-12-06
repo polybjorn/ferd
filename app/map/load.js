@@ -4,6 +4,7 @@
 // loadMap() brings it in, and loadedMap() hands it to code that only has
 // something to tell a map that is already up. Nothing here may import the map
 // statically, since main.js imports this file on the first load.
+import { trustedScriptUrl } from '../trusted-types.js';
 
 // Classic scripts the map modules call at evaluation, in the order they run.
 const SCRIPTS = [
@@ -51,7 +52,7 @@ function addScript(src) {
   /** @type {Promise<void>} */
   const load = new Promise((resolve, reject) => {
     const el = document.createElement('script');
-    el.src = src;
+    el.src = trustedScriptUrl(src);
     // Fetched in parallel, run in the order added.
     el.async = false;
     el.onload = () => resolve();

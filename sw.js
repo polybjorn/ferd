@@ -42,6 +42,7 @@ const SHELL_ASSETS = [
   '/app/download.js',
   '/app/form-fields.js',
   '/app/gpx-text.js',
+  '/app/trusted-types.js',
   '/app/history.js',
   '/app/i18n-nb.js',
   '/app/i18n.js',

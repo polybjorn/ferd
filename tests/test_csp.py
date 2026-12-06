@@ -25,6 +25,17 @@ class TestPolicy(unittest.TestCase):
   def test_enforce(self):
     self.assertEqual(csp.header_name({"FERD_CSP_MODE": "enforce"}), "Content-Security-Policy")
 
+  def test_trusted_types_stay_report_only_when_the_policy_enforces(self):
+    for mode in ("enforce", "report-only"):
+      with self.subTest(mode=mode):
+        sent = csp.headers("'sha256-abc'", {"FERD_CSP_MODE": mode})
+        tt = [v for k, v in sent if "trusted-types" in v]
+        self.assertEqual(len(tt), 1)
+        self.assertIn(("Content-Security-Policy-Report-Only", tt[0]), sent)
+        self.assertEqual(tt[0], "require-trusted-types-for 'script'; trusted-types ferd; "
+                                "report-uri /api/csp-report; report-to csp")
+    self.assertNotIn("trusted-types", csp.policy("'sha256-abc'", {}))
+
   def test_default_policy_takes_the_hash_and_reports(self):
     value = csp.policy("'sha256-abc'", {})
     self.assertIn("script-src 'self' 'sha256-abc';", value)
