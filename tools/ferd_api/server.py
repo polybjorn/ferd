@@ -11,13 +11,14 @@ import threading
 import time
 from pathlib import Path
 
-from . import crawl
+from . import crawl, telemetry
 from .auth import RATE_LIMIT_MAX_FAILS, RATE_LIMIT_WINDOW, RateLimiter, new_setup_token
 from .config import load_config, parse_trusted_proxies
 from .db import db_connect, db_init, db_migrate
 from .places import backfill_country_codes
 from .users import ensure_user_dir, seed_initial_user, user_count
 from .handler import Handler
+from .static import get_app_version
 
 
 class ThreadingHTTPServer(http.server.ThreadingHTTPServer):
@@ -28,6 +29,12 @@ class ThreadingHTTPServer(http.server.ThreadingHTTPServer):
   # be reset before a worker thread picked it up. The kernel caps this at
   # net.core.somaxconn.
   request_queue_size = 128
+
+  def handle_error(self, request, client_address):
+    # A handler's uncaught exception ends here, not in sys.excepthook, so this
+    # is where it is reported. The traceback still goes to stderr.
+    super().handle_error(request, client_address)
+    telemetry.capture_exception()
 
 
 def parse_bind(spec: str) -> tuple[str, int]:
@@ -40,6 +47,8 @@ def main() -> int:
   parser.add_argument("--config", default="tools/config.json", type=Path)
   args = parser.parse_args()
 
+  if telemetry.init(release=f"ferd@{get_app_version()}"):
+    print("[api] sentry_sdk found; errors are reported when SENTRY_DSN is set", file=sys.stderr)
   cfg = load_config(args.config)
   try:
     public_origin = crawl.public_origin(cfg.get("public_url"))

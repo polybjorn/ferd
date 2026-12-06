@@ -149,6 +149,12 @@ Unless the policy names its own `report-uri` or `report-to`, the browser posts v
 
 A reverse proxy that serves `index.html` and `sw.js` from disk drops the header. Proxy those two paths to the API, as the examples in `deploy/` say, and do not set a second Content-Security-Policy in the proxy: a browser applies both, so the stricter of the two wins in every directive.
 
+## Error reporting
+
+The API can send its unhandled exceptions to Sentry or a Sentry-compatible service such as GlitchTip. It is optional and off by default: install the `sentry-sdk` package into the Python that runs `tools/api.py` and set `SENTRY_DSN` to the project's DSN. Without the package the API runs as before, and with the package but no `SENTRY_DSN` it sends nothing. The SDK reads its other `SENTRY_*` variables itself, such as `SENTRY_ENVIRONMENT`; there is no `tools/config.json` key.
+
+Each report carries the traceback, the release (`ferd@<VERSION>`) and the host's Python and module versions. It never carries local variables, a request body, cookies, a query string, a user, or the `Cookie`, `Authorization`, `X-Forwarded-For` and `X-Real-IP` headers. The traceback still goes to stderr as well.
+
 ## Search engines and link previews
 
 A shared link to any page gets a preview: the API writes a canonical link, `og:url` and `og:image` into `index.html` as it serves it, built from the origin the request reached. A published map's canonical URL is `/u/<username>/`; every other page's is `/`. The scheme is `X-Forwarded-Proto` when one of `trusted_proxies` sends it, and otherwise `https` unless `secure_cookies` is off. A request whose `Host` is not a plain hostname or address gets no tags.
