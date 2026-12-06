@@ -33,3 +33,15 @@ test('without Trusted Types the helpers hand back plain strings', async () => {
   assert.equal(trustedHtml('<b onclick="x()">b</b>'), '<b>b</b>');
   assert.equal(trustedScriptUrl('/sw.js'), '/sw.js');
 });
+
+test('the default policy judges the script that called the sink, in each stack format', async () => {
+  const { sinkCaller } = await load();
+  const o = 'https://ferd.example';
+  const chrome = `Error\n    at ${o}/app/trusted-types.js:107:5\n    at NewClass._updateScale (${o}/vendor/leaflet/leaflet.js:5:120)\n    at ${o}/app/map/home-map.js:9:1`;
+  const gecko = `fromVendor/<@${o}/app/trusted-types.js:107:5\n_updateScale@${o}/vendor/leaflet/leaflet.js:5:120\n@${o}/app/map/home-map.js:9:1`;
+  const app = `fromVendor/<@${o}/app/trusted-types.js:107:5\nrender@${o}/app/places-list.js:40:2`;
+  assert.equal(sinkCaller(chrome), `${o}/vendor/leaflet/leaflet.js`);
+  assert.equal(sinkCaller(gecko), `${o}/vendor/leaflet/leaflet.js`);
+  assert.equal(sinkCaller(app), `${o}/app/places-list.js`);
+  assert.equal(sinkCaller(''), '');
+});

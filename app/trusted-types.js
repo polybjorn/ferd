@@ -80,6 +80,45 @@ const ferdPolicy = (() => {
   }
 })();
 
+/** The script that handed a string to the sink: the first URL on the stack
+ * past this file, which every engine's stack format writes as url:line:col.
+ * @param {string} stack */
+export function sinkCaller(stack) {
+  for (const m of stack.matchAll(/(https?:\/\/[^\s()@]+?):\d+:\d+/g)) {
+    if (!m[1].split('?')[0].endsWith('/app/trusted-types.js')) return m[1];
+  }
+  return '';
+}
+
+// Leaflet and its plugins write their own markup strings. The default policy
+// lets those through when the sink was called from a vendored library, and
+// leaves any other string to be refused and reported, as app code has to use
+// `ferd`. Preact is left out: its only sink is dangerouslySetInnerHTML, which
+// app code feeds.
+/** @param {string} caller */
+function vendorCaller(caller) {
+  const base = `${location.origin}/vendor/`;
+  return caller.startsWith(base) && !caller.startsWith(`${base}preact/`);
+}
+
+(() => {
+  const tt = /** @type {any} */ (globalThis).trustedTypes;
+  if (!ferdPolicy || typeof tt.createPolicy !== 'function') return;
+  /** @template T @param {(s: string) => T} pass */
+  const fromVendor = pass => (/** @type {string} */ s) =>
+    (vendorCaller(sinkCaller(new Error().stack || '')) ? pass(s) : undefined);
+  try {
+    tt.createPolicy('default', {
+      createHTML: fromVendor(s => s),
+      createScriptURL: fromVendor(s => {
+        try { return sameOriginScript(s); } catch { return undefined; }
+      }),
+    });
+  } catch {
+    // A default policy already exists, so vendor strings are its to judge.
+  }
+})();
+
 /** Markup for dangerouslySetInnerHTML: a TrustedHTML where the browser has
  * Trusted Types, else the cleaned string.
  * @param {string} s @returns {string} */

@@ -32,7 +32,7 @@ class TestPolicy(unittest.TestCase):
         tt = [v for k, v in sent if "trusted-types" in v]
         self.assertEqual(len(tt), 1)
         self.assertIn(("Content-Security-Policy-Report-Only", tt[0]), sent)
-        self.assertEqual(tt[0], "require-trusted-types-for 'script'; trusted-types ferd; "
+        self.assertEqual(tt[0], "require-trusted-types-for 'script'; trusted-types ferd default; "
                                 "report-uri /api/csp-report; report-to csp")
     self.assertNotIn("trusted-types", csp.policy("'sha256-abc'", {}))
 

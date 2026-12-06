@@ -12,8 +12,7 @@ Two environment variables, read on every response so a restart picks them up:
 - FERD_CSP_MODE is `report-only` (the default) or `enforce`.
 
 Trusted Types go in a second, Report-Only header whatever the mode, so they
-can be measured while the main policy enforces. Leaflet and the vendored map
-plugins write markup strings themselves, so enforcing them would break the map.
+can be measured while the main policy enforces.
 """
 
 from __future__ import annotations
@@ -42,8 +41,9 @@ DEFAULT_POLICY = (
 )
 
 # Every markup string and script URL the app hands the DOM goes through the
-# `ferd` policy in app/trusted-types.js.
-TRUSTED_TYPES_POLICY = "require-trusted-types-for 'script'; trusted-types ferd"
+# `ferd` policy in app/trusted-types.js; `default` there takes only the strings
+# the vendored map libraries write themselves.
+TRUSTED_TYPES_POLICY = "require-trusted-types-for 'script'; trusted-types ferd default"
 
 REPORT_PATH = "/api/csp-report"
 REPORT_GROUP = "csp"
