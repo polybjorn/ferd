@@ -61,6 +61,11 @@ class TestPolicy(unittest.TestCase):
     expected = csp.DEFAULT_POLICY.replace("connect-src 'self' https:;", "connect-src 'self' https: http:;")
     self.assertEqual(android, expected)
 
+  def test_android_shell_sends_the_trusted_types_policy(self):
+    kt = (REPO_ROOT / "android/app/src/main/java/io/github/polybjorn/ferd/ContentSecurityPolicy.kt").read_text()
+    block = re.search(r"private const val TRUSTED_TYPES =(.*?)\n\n", kt, re.S).group(1)
+    self.assertEqual("".join(re.findall(r'"((?:[^"\\]|\\.)*)"', block)), csp.TRUSTED_TYPES_POLICY)
+
 
 class TestShellNeedsNoInline(unittest.TestCase):
   """What the shell ships has to fit the default policy with no 'unsafe-inline'."""
