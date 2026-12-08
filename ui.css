@@ -1,6 +1,8 @@
-/* ui.css 1.27.0: shared building blocks for menus, modals and forms.
-   Copyright (c) 2026 Bjørn A. Andersen, MIT. From bjorn/ui-foundation; a
-   vendored copy is replaced from a tag there, never edited in place.
+/* ui.css 1.27.2: shared building blocks for menus, modals and forms.
+   SPDX-FileCopyrightText: 2026 Bjørn A. Andersen
+   SPDX-License-Identifier: MIT
+   From bjorn/ui-foundation; a vendored copy is replaced from a tag there,
+   never edited in place.
 
    Written to be shared between apps, so it carries no app-specific names.
    Every class starts with `ui-`, which lets old and new markup coexist.
@@ -1350,8 +1352,13 @@
   }
   /* A list read at a glance keeps a cut cell one line on hover and focus too,
      since a row growing under the pointer moves the rest of the list; the host
-     names the cut cell whole in its own tooltip. ui-row-wrap still wraps. */
-  .ui-rows-clip > .ui-row > .ui-row-cell:not(.ui-row-wrap):is(:hover, :focus-visible) {
+     names the cut cell whole in its own tooltip. ui-row-wrap still wraps. A row
+     in a group inside the list, such as a fold's rows or a display: contents
+     wrapper, clips as well, but not one in a nested list without
+     ui-rows-clip, which keeps its own wrap; the first selector keeps the
+     direct rows of a clip list nested in such a list clipped too. */
+  .ui-rows-clip > .ui-row > .ui-row-cell:not(.ui-row-wrap):is(:hover, :focus-visible),
+  .ui-rows-clip .ui-row:not(.ui-rows-clip .ui-rows:not(.ui-rows-clip) .ui-row) > .ui-row-cell:not(.ui-row-wrap):is(:hover, :focus-visible) {
     overflow: hidden;
     white-space: nowrap;
   }
