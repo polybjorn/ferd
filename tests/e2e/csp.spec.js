@@ -1,6 +1,6 @@
 // The Content-Security-Policy, enforced: an injected inline script does not
 // run, and the app still signs in and draws the map under the policy. The
-// Trusted Types policy rides along Report-Only, and nothing may report: app/
+// Trusted Types policy is enforced beside it, and nothing may trip it: app/
 // goes through the `ferd` policy and Leaflet through `default`.
 //
 // The test server enforces the policy (FERD_CSP_MODE in tests/e2e/server.py),
@@ -61,6 +61,10 @@ test('the enforced policy blocks an injected inline script and the app still run
 
   await page.goto('/');
   expect(served, 'the page was served with an enforced policy').toHaveLength(1);
+  // Playwright joins repeated headers with a newline: the main policy, then
+  // Trusted Types, both enforced.
+  expect(served[0].split('\n').map(v => v.split(';')[0])).toEqual([
+    "default-src 'self'", "require-trusted-types-for 'script'"]);
   await expect(page.locator('.leaflet-container').first()).toBeVisible();
   await expect(page.locator('img.leaflet-tile-loaded').first()).toBeAttached();
   await page.waitForLoadState('networkidle');
@@ -71,6 +75,6 @@ test('the enforced policy blocks an injected inline script and the app still run
   const violations = /** @type {string[]} */ (await page.evaluate(() => /** @type {any} */ (window).__cspViolations || []));
   const enforced = violations.filter(v => v.startsWith('enforce '));
   expect(enforced.filter(v => !/^enforce \S+ inline /.test(v))).toEqual([]);
-  const trustedTypes = violations.filter(v => v.startsWith('report ') && /trusted-types/.test(v));
+  const trustedTypes = violations.filter(v => /trusted-types/.test(v));
   expect(trustedTypes).toEqual([]);
 });

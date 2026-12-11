@@ -25,16 +25,26 @@ class TestPolicy(unittest.TestCase):
   def test_enforce(self):
     self.assertEqual(csp.header_name({"FERD_CSP_MODE": "enforce"}), "Content-Security-Policy")
 
-  def test_trusted_types_stay_report_only_when_the_policy_enforces(self):
-    for mode in ("enforce", "report-only"):
+  def test_trusted_types_follow_the_mode(self):
+    for mode, name in (("enforce", "Content-Security-Policy"),
+                       ("report-only", "Content-Security-Policy-Report-Only"),
+                       (None, "Content-Security-Policy-Report-Only")):
       with self.subTest(mode=mode):
-        sent = csp.headers("'sha256-abc'", {"FERD_CSP_MODE": mode})
-        tt = [v for k, v in sent if "trusted-types" in v]
-        self.assertEqual(len(tt), 1)
-        self.assertIn(("Content-Security-Policy-Report-Only", tt[0]), sent)
-        self.assertEqual(tt[0], "require-trusted-types-for 'script'; trusted-types ferd default; "
-                                "report-uri /api/csp-report; report-to csp")
+        env = {} if mode is None else {"FERD_CSP_MODE": mode}
+        sent = csp.headers("'sha256-abc'", env)
+        tt = [(k, v) for k, v in sent if "trusted-types" in v]
+        self.assertEqual(tt, [(name, "require-trusted-types-for 'script'; trusted-types ferd default; "
+                                     "report-uri /api/csp-report; report-to csp")])
+        # Two headers of one name: the main policy and Trusted Types, both
+        # enforced or both reported, and nothing under the other name.
+        self.assertEqual([k for k, _ in sent if k.startswith("Content-Security-Policy")], [name, name])
     self.assertNotIn("trusted-types", csp.policy("'sha256-abc'", {}))
+
+  def test_override_leaves_trusted_types_alone(self):
+    sent = csp.headers("", {"FERD_CSP": "default-src 'self'", "FERD_CSP_MODE": "enforce"})
+    self.assertEqual(sent[0], ("Content-Security-Policy", "default-src 'self'; "
+                                                         "report-uri /api/csp-report; report-to csp"))
+    self.assertIn(csp.TRUSTED_TYPES_POLICY, sent[1][1])
 
   def test_default_policy_takes_the_hash_and_reports(self):
     value = csp.policy("'sha256-abc'", {})

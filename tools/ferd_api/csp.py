@@ -11,8 +11,8 @@ Two environment variables, read on every response so a restart picks them up:
   inline import map in index.html, which script-src has to allow.
 - FERD_CSP_MODE is `report-only` (the default) or `enforce`.
 
-Trusted Types go in a second, Report-Only header whatever the mode, so they
-can be measured while the main policy enforces.
+Trusted Types go in a second header, under the same name as the first, so
+FERD_CSP_MODE enforces or reports both. FERD_CSP does not change it.
 """
 
 from __future__ import annotations
@@ -107,7 +107,7 @@ def headers(importmap: str, env=os.environ) -> list[tuple[str, str]]:
   """The response headers that carry the policy."""
   return [
     (header_name(env), policy(importmap, env)),
-    ("Content-Security-Policy-Report-Only", f"{TRUSTED_TYPES_POLICY}; {REPORT_DIRECTIVES}"),
+    (header_name(env), f"{TRUSTED_TYPES_POLICY}; {REPORT_DIRECTIVES}"),
     ("Reporting-Endpoints", f'{REPORT_GROUP}="{REPORT_PATH}"'),
   ]
 

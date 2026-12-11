@@ -26,7 +26,7 @@ const TILE_HOST = /(^|\.)tile\.(openstreetmap|opentopomap)\.org$/;
  * Keep the page on the test server: tiles get a blank PNG, site-config.json
  * (gitignored, so absent in CI) gets the example, and any other host is
  * aborted and recorded. A Content-Security-Policy violation counts as an
- * error: the test server enforces the policy, and each engine logs what it
+ * error: the test server enforces both policies, and each engine logs what it
  * blocks to the console in words of its own that all name the policy.
  * Returns the lists the test asserts on.
  * @param {import('@playwright/test').Page} page
@@ -38,6 +38,15 @@ async function fence(page, baseURL) {
   page.on('pageerror', err => fenced.errors.push(`page error: ${err.message}`));
   page.on('console', msg => {
     if (msg.type() === 'error' && /content.security.policy/i.test(msg.text())) fenced.errors.push(`csp: ${msg.text()}`);
+  });
+  // A Trusted Types block throws in the page, and app code that catches the
+  // throw leaves no page error, so every violation the document sees is logged
+  // where the listener above reads it.
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', e => {
+      console.error(`Content Security Policy violation: ${e.disposition} ${e.effectiveDirective} `
+        + `${e.blockedURI} ${e.sourceFile}:${e.lineNumber}`);
+    });
   });
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
