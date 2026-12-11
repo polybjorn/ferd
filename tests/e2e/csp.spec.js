@@ -42,8 +42,10 @@ test('the enforced policy blocks an injected inline script and the app still run
       }
       if (request.resourceType() === 'document') {
         const response = await route.fetch();
-        const policy = response.headers()['content-security-policy'];
-        if (policy) served.push(policy);
+        // headersArray, since headers() keeps one value of a repeated name.
+        for (const h of response.headersArray()) {
+          if (h.name.toLowerCase() === 'content-security-policy') served.push(h.value);
+        }
         const body = (await response.text())
           .replace('<head>', '<head><script>window.__injected = true;</script>');
         return route.fulfill({ response, body });
@@ -60,10 +62,8 @@ test('the enforced policy blocks an injected inline script and the app still run
   expect(login.ok(), `login answered ${login.status()}`).toBe(true);
 
   await page.goto('/');
-  expect(served, 'the page was served with an enforced policy').toHaveLength(1);
-  // Playwright joins repeated headers with a newline: the main policy, then
-  // Trusted Types, both enforced.
-  expect(served[0].split('\n').map(v => v.split(';')[0])).toEqual([
+  // The main policy, then Trusted Types, both enforced.
+  expect(served.map(v => v.split(';')[0]), 'the page was served with both policies enforced').toEqual([
     "default-src 'self'", "require-trusted-types-for 'script'"]);
   await expect(page.locator('.leaflet-container').first()).toBeVisible();
   await expect(page.locator('img.leaflet-tile-loaded').first()).toBeAttached();
