@@ -152,6 +152,11 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
     timeout-minutes: 20
     steps:
+      # The image has no python3 from v1.66.0 (Node comes from the nodejs.org
+      # tarball, not the NodeSource package that pulled Python in), and the
+      # report upload below needs it.
+      - name: Install python3
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends python3
       - name: Fetch ci-actions
         run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
       # Full history, since the scope step reads the range back to the merge
