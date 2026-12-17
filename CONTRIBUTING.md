@@ -79,6 +79,15 @@ A new modal needs a state here; `tests/test_site_sheet.py` fails on a modal titl
 
 The browser tests stand in for the old by-hand walk through the app, so a PR's test plan names them rather than repeating it. It keeps a "works on the preview" check only for a visual change, where a passing test does not show that it looks right.
 
+## What must keep working
+
+The tests above start from a fresh database and the current frontend, so they do not show that an upgrade keeps working. A change that touches one of these says in its PR how it kept it:
+
+- **A database from the last release.** `db_migrate` in `tools/ferd_api/db.py` brings an older `app.db` forward on start. A new column or table goes there, never into a manual step for the operator: a minor release is additive ([releasing.md](docs/releasing.md)).
+- **An installed Android app from the last release.** The APK bundles its own copy of the frontend and updates when its user gets to it, so the server keeps answering that older frontend: the bearer path, `session_token` on `{"token": true}`, CORS for the app's origin, and every field it reads.
+- **An offline edit queued before the update.** A queue the previous frontend wrote still syncs through `POST /api/sync/batch` once the server or the page has updated.
+- **Links and files people keep.** Published maps at `/u/<username>/`, signed-in sessions and API tokens (no forced re-login), and the file names in the export zip.
+
 ## Reporting issues
 
 Open a GitHub issue with: what you did, what happened, what you expected, and the API server log if relevant. If it's a security issue, please email instead of filing publicly.

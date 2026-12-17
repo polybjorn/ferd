@@ -1,6 +1,6 @@
 # Releasing
 
-Ferd follows SemVer. Until 2.0.0, data on disk and the public HTTP API stay compatible across patch and minor releases.
+Ferd follows SemVer. Data on disk and the public HTTP API stay compatible across patch and minor releases; what that covers in practice is in [CONTRIBUTING.md](../CONTRIBUTING.md#what-must-keep-working).
 
 - **Patch** (1.0.X): fixes, docs, internal changes.
 - **Minor** (1.X.0): new features and fields, additive only.
