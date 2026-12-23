@@ -160,8 +160,10 @@ class MainActivity : AppCompatActivity() {
   }
 
   private fun configureWebView() {
+    // sw.js precaches "/", and one 404 there fails the whole install.
+    val assets = WebViewAssetLoader.AssetsPathHandler(this)
     val assetLoader = WebViewAssetLoader.Builder()
-      .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this))
+      .addPathHandler("/") { path -> assets.handle(path.ifEmpty { "index.html" }) }
       .build()
 
     with(webView.settings) {

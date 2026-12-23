@@ -21,6 +21,7 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 - The `:dev` image and the per-commit images are no longer published. Images are now built only for releases: `:latest` and the version tags for a stable release, `:beta` and `:X.Y.Z-beta.N` for a beta. The last `:dev` stays pullable but is no longer updated; switch to `:latest` or `:beta`.
 
 ### Fixed
+- The Android app keeps OpenTopoMap tiles you have viewed for offline use, as the website does. Its service worker never installed, so nothing was kept.
 - The catalog images for Diriyah, Hegra and Timbuktu were deleted from Wikimedia Commons and showed nothing; they are replaced.
 - In Safari, tapping a star rating, a feature pill or the elevation chart's title no longer selects its text.
 

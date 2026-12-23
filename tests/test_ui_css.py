@@ -367,6 +367,21 @@ class Shipping(unittest.TestCase):
     gradle = (ROOT / "android" / "app" / "build.gradle.kts").read_text(encoding="utf-8")
     self.assertIn('"ui.css"', gradle)
 
+  def test_android_bundles_every_precached_file(self):
+    gradle = (ROOT / "android" / "app" / "build.gradle.kts").read_text(encoding="utf-8")
+    patterns = re.findall(r'"([^"]+)"', re.search(r"\binclude\((.*?)\)", gradle, re.DOTALL)[1])
+    assets = re.findall(r"'/([^']*)'", re.search(r"SHELL_ASSETS = \[(.*?)\];", SW, re.DOTALL)[1])
+    self.assertIn("vendor/leaflet/leaflet.js", assets)
+    missing = [a for a in assets if a and not any(
+      a.startswith(p[:-2]) if p.endswith("/**") else a == p for p in patterns)]
+    self.assertEqual(missing, [])
+
+  def test_android_answers_the_root_and_versions_the_worker(self):
+    main = (ROOT / "android/app/src/main/java/io/github/polybjorn/ferd/MainActivity.kt").read_text(encoding="utf-8")
+    gradle = (ROOT / "android" / "app" / "build.gradle.kts").read_text(encoding="utf-8")
+    self.assertIn('path.ifEmpty { "index.html" }', main)
+    self.assertIn('source.replace("__FERD_CACHE_VERSION__", version)', gradle)
+
   def test_service_worker_serves_it_offline(self):
     self.assertIn("url.pathname === '/ui.css'", SW)
 

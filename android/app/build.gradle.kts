@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import javax.inject.Inject
 
 plugins {
@@ -110,10 +111,23 @@ abstract class CopyWebAssets @Inject constructor(
 
   @TaskAction
   fun copy() {
+    val root = repoRoot.get().asFile
+    val digest = MessageDigest.getInstance("SHA-256")
+    webSources.files.sortedBy { it.relativeTo(root).invariantSeparatorsPath }.forEach {
+      digest.update(it.relativeTo(root).invariantSeparatorsPath.toByteArray())
+      digest.update(it.readBytes())
+    }
+    val version = "ferd-" + digest.digest().joinToString("") { "%02x".format(it) }.take(10)
     fs.sync {
       from(webSources)
       into(outputDir)
     }
+    // The server fills this in for a browser. Left as is, the worker would keep
+    // its cached vendor files across app updates.
+    val worker = outputDir.get().file("sw.js").asFile
+    val source = worker.readText()
+    check("__FERD_CACHE_VERSION__" in source) { "sw.js has no cache version placeholder" }
+    worker.writeText(source.replace("__FERD_CACHE_VERSION__", version))
   }
 }
 
