@@ -6,7 +6,8 @@
 const CACHE_VERSION = '__FERD_CACHE_VERSION__';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
-const TILE_CACHE = `${CACHE_VERSION}-tiles`;
+// Unversioned, so an app update keeps the tiles saved for offline use.
+const TILE_CACHE = 'ferd-tiles';
 
 // Tile cap: ~2500 entries (~50 MB at ~20 KB/tile).
 const TILE_MAX_ENTRIES = 2500;
@@ -207,10 +208,13 @@ self.addEventListener('activate', (event) => {
     const names = await caches.keys();
     await Promise.all(
       names
-        .filter((n) => !n.startsWith(CACHE_VERSION))
+        .filter((n) => n !== TILE_CACHE && !n.startsWith(CACHE_VERSION))
         .map((n) => caches.delete(n))
     );
     await self.clients.claim();
+    // The sweep in tileCacheFirst counts per worker run, and short runs may
+    // never reach it.
+    await trimTileCache();
   })());
 });
 

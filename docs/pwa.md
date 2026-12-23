@@ -61,7 +61,7 @@ Add a path to `SHELL_ASSETS` in `sw.js` for any new `vendor/` file the app needs
 
 ### Tile cap
 
-`TILE_MAX_ENTRIES = 2500` (~50 MB) and `TILE_TRIM_BATCH` in `sw.js` control the offline tile budget.
+`TILE_MAX_ENTRIES = 2500` (~50 MB) and `TILE_TRIM_BATCH` in `sw.js` control the offline tile budget. The tile cache has a fixed name, so saved tiles survive an update; each update trims it back to the cap.
 
 ### Route loading
 

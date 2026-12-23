@@ -22,6 +22,7 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 
 ### Fixed
 - The Android app keeps OpenTopoMap tiles you have viewed for offline use, as the website does. Its service worker never installed, so nothing was kept.
+- Map tiles saved for offline use survive an app update, on the website and in the Android app. Each update used to delete them. Tiles saved by an earlier version are still cleared once, by the update that brings this fix.
 - The catalog images for Diriyah, Hegra and Timbuktu were deleted from Wikimedia Commons and showed nothing; they are replaced.
 - In Safari, tapping a star rating, a feature pill or the elevation chart's title no longer selects its text.
 
