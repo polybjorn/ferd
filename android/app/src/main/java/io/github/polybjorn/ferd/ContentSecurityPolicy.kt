@@ -16,17 +16,16 @@ import java.security.MessageDigest
  * http:, since the server picker accepts plain-http servers, and there is no
  * report-uri, since the asset origin has no endpoint to take reports.
  *
- * TRUSTED_TYPES mirrors TRUSTED_TYPES_POLICY there and is always Report-Only,
- * as on the server. A response holds one value per header name, so when the
- * main policy is Report-Only too the two go in one value as a comma-separated
- * list, which a browser reads as two policies, the same as two headers.
+ * TRUSTED_TYPES mirrors TRUSTED_TYPES_POLICY there. A response holds one value
+ * per header name, so the two go in one value as a comma-separated list, which
+ * a browser reads as two policies, the same as two headers.
+ *
+ * Every build enforces both: with nowhere to send reports, a Report-Only
+ * policy would neither stop an injected script nor tell anyone about it. What
+ * the policy blocks shows in logcat as a console error.
  */
 object ContentSecurityPolicy {
-  // The shell sends no reports, so a debug build enforces: what the policy
-  // blocks shows in logcat as a console error. A release stays Report-Only,
-  // the same default as the server's FERD_CSP_MODE.
-  private val HEADER =
-    if (BuildConfig.DEBUG) "Content-Security-Policy" else REPORT_ONLY
+  private const val HEADER = "Content-Security-Policy"
 
   private const val POLICY =
     "default-src 'self'; " +
@@ -43,8 +42,6 @@ object ContentSecurityPolicy {
 
   private const val TRUSTED_TYPES =
     "require-trusted-types-for 'script'; trusted-types ferd default"
-
-  private const val REPORT_ONLY = "Content-Security-Policy-Report-Only"
 
   private val IMPORTMAP = Regex("<script type=\"importmap\">(.*?)</script>", RegexOption.DOT_MATCHES_ALL)
 
@@ -69,12 +66,7 @@ object ContentSecurityPolicy {
       else -> return response
     }
     val headers = HashMap(response.responseHeaders ?: emptyMap())
-    if (HEADER == REPORT_ONLY) {
-      headers[REPORT_ONLY] = policy(context) + ", " + TRUSTED_TYPES
-    } else {
-      headers[HEADER] = policy(context)
-      headers[REPORT_ONLY] = TRUSTED_TYPES
-    }
+    headers[HEADER] = policy(context) + ", " + TRUSTED_TYPES
     headers["X-Content-Type-Options"] = "nosniff"
     response.responseHeaders = headers
     return response

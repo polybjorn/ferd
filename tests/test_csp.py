@@ -76,6 +76,13 @@ class TestPolicy(unittest.TestCase):
     block = re.search(r"private const val TRUSTED_TYPES =(.*?)\n\n", kt, re.S).group(1)
     self.assertEqual("".join(re.findall(r'"((?:[^"\\]|\\.)*)"', block)), csp.TRUSTED_TYPES_POLICY)
 
+  def test_android_shell_enforces_both_policies_in_every_build(self):
+    kt = (REPO_ROOT / "android/app/src/main/java/io/github/polybjorn/ferd/ContentSecurityPolicy.kt").read_text()
+    self.assertIn('HEADER = "Content-Security-Policy"\n', kt)
+    self.assertIn('headers[HEADER] = policy(context) + ", " + TRUSTED_TYPES\n', kt)
+    self.assertNotIn("Content-Security-Policy-Report-Only", kt)
+    self.assertNotIn("BuildConfig", kt)
+
 
 class TestShellNeedsNoInline(unittest.TestCase):
   """What the shell ships has to fit the default policy with no 'unsafe-inline'."""
