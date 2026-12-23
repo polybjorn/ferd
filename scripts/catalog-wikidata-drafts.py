@@ -124,10 +124,11 @@ def original_url(name):
 def wiki_key(url):
   """Normalise a Wikipedia article URL so encoded and plain forms compare equal."""
   p = urllib.parse.urlparse(url or "")
-  if not p.netloc.endswith("wikipedia.org") or not p.path.startswith("/wiki/"):
+  host = p.netloc.lower()
+  if not host.endswith(".wikipedia.org") or not p.path.startswith("/wiki/"):
     return None
   title = urllib.parse.unquote(p.path[len("/wiki/"):]).replace(" ", "_")
-  return f"{p.netloc.lower()}/{title}" if title else None
+  return f"{host}/{title}" if title else None
 
 
 def suggest_category(types):
