@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
 import importlib.util
 import io
 import json
@@ -332,14 +333,55 @@ class TestClientIpTrustedProxy(unittest.TestCase):
     self.assertEqual(status, 200)
     self.assertEqual(_session_ip(self.srv, "ua-xff-trusted"), "203.0.113.9")
 
-  def test_x_real_ip_takes_precedence(self):
+  def test_forwarded_for_wins_over_x_real_ip(self):
+    # Caddy appends to X-Forwarded-For but passes a client's own X-Real-IP
+    # through untouched.
     status, _ = self._login({
       "X-Real-IP": "198.51.100.7",
       "X-Forwarded-For": "203.0.113.9",
+      "User-Agent": "ua-both-trusted",
+    })
+    self.assertEqual(status, 200)
+    self.assertEqual(_session_ip(self.srv, "ua-both-trusted"), "203.0.113.9")
+
+  def test_x_real_ip_used_without_forwarded_for(self):
+    status, _ = self._login({
+      "X-Real-IP": "198.51.100.7",
       "User-Agent": "ua-realip-trusted",
     })
     self.assertEqual(status, 200)
     self.assertEqual(_session_ip(self.srv, "ua-realip-trusted"), "198.51.100.7")
+
+  def test_last_of_repeated_forwarded_for_headers_wins(self):
+    # A proxy may add its own header line instead of extending the client's.
+    # urllib cannot repeat a header, so this one goes through http.client.
+    url = urllib.parse.urlsplit(self.srv.base_url)
+    conn = http.client.HTTPConnection(url.hostname or "", url.port, timeout=10)
+    try:
+      body = json.dumps({"username": SEED_USER, "password": SEED_PW}).encode()
+      conn.putrequest("POST", "/api/login")
+      conn.putheader("Content-Type", "application/json")
+      conn.putheader("Content-Length", str(len(body)))
+      conn.putheader("User-Agent", "ua-xff-repeated")
+      conn.putheader("X-Forwarded-For", "10.9.9.9")
+      conn.putheader("X-Forwarded-For", "203.0.113.9")
+      conn.endheaders(body)
+      self.assertEqual(conn.getresponse().status, 200)
+    finally:
+      conn.close()
+    self.assertEqual(_session_ip(self.srv, "ua-xff-repeated"), "203.0.113.9")
+
+  def test_rotating_x_real_ip_does_not_dodge_login_limit(self):
+    def attempt(n: int) -> int:
+      c = Client(self.srv.base_url)
+      status, _ = c.request(
+        "POST", "/api/login", {"username": SEED_USER, "password": "wrong-password"},
+        headers={"X-Real-IP": f"198.51.100.{n}", "X-Forwarded-For": "203.0.113.50"},
+      )
+      return status
+
+    statuses = [attempt(n) for n in range(1, 13)]
+    self.assertEqual(statuses, [401] * 10 + [429] * 2)
 
 
 class TestSessionPrune(unittest.TestCase):

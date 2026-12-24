@@ -35,14 +35,14 @@ DEFAULT_CONFIG = {
   # disable CORS entirely. We never send Access-Control-Allow-Credentials.
   "cors_origins": "*",
   # Reverse proxies whose forwarded client-IP headers are trusted. When the
-  # TCP peer is one of these addresses, the client IP is read from X-Real-IP
-  # (or the rightmost X-Forwarded-For entry) instead of the socket peer, so
-  # the login rate limit, session records, audit log and access log see the
-  # real client rather than the proxy. Off by default: a forwarded header is
-  # client-supplied unless a proxy in front overwrites it, so trusting it
-  # unconditionally would let clients spoof their IP. List only the proxy
-  # actually in front (e.g. ["127.0.0.1"]). Env var takes a comma-separated
-  # list.
+  # TCP peer is one of these addresses, the client IP is read from the
+  # rightmost X-Forwarded-For entry (or X-Real-IP when there is none) instead
+  # of the socket peer, so the login rate limit, session records, audit log
+  # and access log see the real client rather than the proxy. Off by default:
+  # a forwarded header is client-supplied unless a proxy in front appends to
+  # it or overwrites it, so trusting it unconditionally would let clients
+  # spoof their IP. List only the proxy actually in front (e.g.
+  # ["127.0.0.1"]). Env var takes a comma-separated list.
   "trusted_proxies": [],
   # Off: robots.txt shuts every crawler out and there is no sitemap. On:
   # robots.txt allows the site and /sitemap.xml lists the published maps, so

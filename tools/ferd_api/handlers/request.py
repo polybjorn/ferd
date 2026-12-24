@@ -195,16 +195,13 @@ class RequestMixin:
     headers = getattr(self, "headers", None)
     if headers is None:
       return peer
-    real_ip = (headers.get("X-Real-IP") or "").strip()
-    if real_ip:
-      return real_ip
-    forwarded = (headers.get("X-Forwarded-For") or "").strip()
-    if forwarded:
-      # The rightmost entry was appended by the trusted proxy itself;
-      # everything left of it arrived in the client's request and can be
-      # forged.
-      return forwarded.split(",")[-1].strip() or peer
-    return peer
+    # The last entry of the last X-Forwarded-For header was appended by the
+    # trusted proxy itself; everything before it arrived in the client's
+    # request and can be forged. X-Real-IP comes second because Caddy passes a
+    # client's own value through.
+    forwarded = (headers.get_all("X-Forwarded-For") or [""])[-1]
+    real_ip = headers.get("X-Real-IP") or ""
+    return forwarded.split(",")[-1].strip() or real_ip.strip() or peer
 
   def _origin(self) -> str | None:
     """The origin for absolute URLs in pages, robots.txt and the sitemap:

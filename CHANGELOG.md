@@ -4,6 +4,9 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+- Behind Caddy with `trusted_proxies` set, a visitor could send a made-up `X-Real-IP` header to get around the login limit and put a false address in the session and audit records. The server now takes the address from the last `X-Forwarded-For` entry, which Caddy and nginx both write, and uses `X-Real-IP` only when there is none. The Caddy example also overwrites `X-Real-IP`. Setups that follow the nginx example were not affected. If your proxy sets only `X-Real-IP`, make it set or remove `X-Forwarded-For` too.
+
 ## [2.1.0] - 2026-12-24
 
 ### Added

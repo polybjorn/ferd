@@ -32,8 +32,14 @@ ferd.example.com {
     # enforces its own per-IP login rate limit, which is the actual defense;
     # the nginx rule is just belt-and-suspenders. If you want a matching
     # outer limit, add the caddy-ratelimit community module.
+    # The API limit counts per visitor only with trusted_proxies set to
+    # ["127.0.0.1"] in tools/config.json; without it all visitors share one
+    # count. Caddy forwards a visitor's own X-Real-IP unless header_up
+    # overwrites it.
     handle /api/* {
-        reverse_proxy 127.0.0.1:8091
+        reverse_proxy 127.0.0.1:8091 {
+            header_up X-Real-IP {remote_host}
+        }
     }
 
     # The API writes the page: it sets the Content-Security-Policy and the
@@ -46,7 +52,9 @@ ferd.example.com {
     # Needs static_dir set in tools/config.json.
     @shell path / /index.html /sw.js /robots.txt /sitemap.xml /u/*
     handle @shell {
-        reverse_proxy 127.0.0.1:8091
+        reverse_proxy 127.0.0.1:8091 {
+            header_up X-Real-IP {remote_host}
+        }
     }
 
     handle {
@@ -58,7 +66,9 @@ ferd.example.com {
         # the API too.
         try_files {path} /index.html
         @fallback path /index.html
-        reverse_proxy @fallback 127.0.0.1:8091
+        reverse_proxy @fallback 127.0.0.1:8091 {
+            header_up X-Real-IP {remote_host}
+        }
         file_server
     }
 }
