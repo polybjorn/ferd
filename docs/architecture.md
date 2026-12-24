@@ -47,7 +47,7 @@ deploy/
   nginx.example.conf       # nginx server block
   uninstall.sh             # guided uninstaller
 docs/
-  screenshots/             # images for README and docs
+  screenshots/             # how to take screenshots with demo data
   README.md                # index of this folder
   api.md                   # /api/* endpoint reference + smoke recipes
   architecture.md          # this file

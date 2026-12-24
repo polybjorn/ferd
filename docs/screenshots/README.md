@@ -1,6 +1,6 @@
 # Screenshots
 
-`route.png`, a route detail page with its elevation profile, is the one image in the project `README.md`.
+How to run Ferd with demo data and take a screenshot of it. The repo keeps no screenshots; the example here is `route.png`, a route detail page with its elevation profile.
 
 Use PNG, 1600x1080, with no window frame or shadow margin. The screenshot is one image split by a diagonal: light mode in the top-left half, dark mode in the bottom-right half, same view in both, with 16 px rounded corners cut in as transparent pixels (GitHub strips CSS from a README, so the rounding has to live in the file). See [Light/dark composite](#lightdark-composite) and [Rounded corners](#rounded-corners).
 
