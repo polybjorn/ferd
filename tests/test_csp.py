@@ -8,6 +8,7 @@ import json
 import re
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -70,6 +71,15 @@ class TestPolicy(unittest.TestCase):
     android = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', block))
     expected = csp.DEFAULT_POLICY.replace("connect-src 'self' https:;", "connect-src 'self' https: http:;")
     self.assertEqual(android, expected)
+
+  def test_android_app_may_reach_the_http_servers_its_policy_allows(self):
+    # Android blocks plain HTTP unless the manifest's network config allows it.
+    main = REPO_ROOT / "android/app/src/main"
+    android = "{http://schemas.android.com/apk/res/android}"
+    app = ET.parse(main / "AndroidManifest.xml").getroot().find("application")
+    self.assertEqual(app.get(android + "networkSecurityConfig"), "@xml/network_security_config")
+    base = ET.parse(main / "res/xml/network_security_config.xml").getroot().find("base-config")
+    self.assertEqual(base.get("cleartextTrafficPermitted"), "true")
 
   def test_android_shell_sends_the_trusted_types_policy(self):
     kt = (REPO_ROOT / "android/app/src/main/java/io/github/polybjorn/ferd/ContentSecurityPolicy.kt").read_text()

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android blocks plain HTTP by default. Servers on a home network often have
+  no certificate, and Android cannot allow only local addresses, so this allows
+  every host and the server picker warns instead. -->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
