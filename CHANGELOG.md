@@ -4,8 +4,12 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-24
+
 ### Fixed
+- The Android app can connect to a server on plain `http://`, such as one on a home network without a certificate. Android blocked the connection, so the app said it could not reach a Ferd server. The server picker still warns that your sign-in token is sent unencrypted.
 - Behind Caddy with `trusted_proxies` set, a visitor could send a made-up `X-Real-IP` header to get around the login limit and put a false address in the session and audit records. The server now takes the address from the last `X-Forwarded-For` entry, which Caddy and nginx both write, and uses `X-Real-IP` only when there is none. The Caddy example also overwrites `X-Real-IP`. Setups that follow the nginx example were not affected. If your proxy sets only `X-Real-IP`, make it set or remove `X-Forwarded-For` too.
+- The nginx and Caddy examples refused any upload over 12 MB, so a larger export could not be imported although the server accepts zips up to 50 MiB. Both now allow 52 MiB. If you copied an example, raise `client_max_body_size` (nginx) or `max_size` (Caddy) in your own config. The nginx example also says to set `trusted_proxies`, without which all visitors share one login limit.
 
 ## [2.1.0] - 2026-12-24
 
