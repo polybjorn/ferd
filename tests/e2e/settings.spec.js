@@ -12,6 +12,27 @@ async function openSettings(/** @type {import('@playwright/test').Page} */ page)
   await expect(page.locator('#settings-tabs [data-tab="general"]')).toHaveAttribute('aria-pressed', 'true');
 }
 
+/** The sync state the store keeps on the device, after writing `next` over it when given. */
+function savedSync(/** @type {import('@playwright/test').Page} */ page, /** @type {any} */ next = null) {
+  return page.evaluate(value => new Promise((resolve, reject) => {
+    const open = indexedDB.open('ferd');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result, tx = db.transaction('meta', 'readwrite'), meta = tx.objectStore('meta');
+      /** @type {any} */
+      let found = null;
+      meta.openCursor().onsuccess = e => {
+        const cur = /** @type {IDBRequest<IDBCursorWithValue | null>} */ (e.target).result;
+        if (!cur) return;
+        if (String(cur.key).startsWith('sync::')) { found = cur.value; if (value) cur.update(value); }
+        cur.continue();
+      };
+      tx.oncomplete = () => { db.close(); resolve(found); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    };
+  }), next);
+}
+
 test('a radio preference survives a reload', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   await signUp(page, info);
@@ -103,6 +124,29 @@ test('a hand-marked country is added, listed and removed in Settings', async ({ 
   await expect(row).toBeVisible();
   await row.locator('.country-remove').click();
   await expect(row).toHaveCount(0);
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('a country marked elsewhere while this device ran 2.0 arrives after the update', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+  await expect.poll(() => savedSync(page)).toBeTruthy();
+
+  // Off the app, so nothing syncs while the other device writes.
+  await page.goto('/site-config.json');
+  const res = await page.request.post('/api/sync/batch', { data: { changes: [{ kind: 'country', op: 'put', id: 'IT', data: {} }] } });
+  expect(res.ok(), `batch answered ${res.status()}`).toBe(true);
+  const head = await (await page.request.get('/api/sync/changes?since=0')).json();
+  expect(head.changes.map((/** @type {any} */ c) => c.id)).toContain('IT');
+  // What 2.0 saves after a pull that held a kind it skips.
+  await savedSync(page, { rev: head.rev, epoch: head.epoch });
+
+  await page.goto('/');
+  await openSettings(page);
+  await page.locator('#s-manage-countries').click();
+  await expect(page.locator('#s-country-list .ui-list-item', { hasText: 'Italy' })).toBeVisible();
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);

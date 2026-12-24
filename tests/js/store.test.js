@@ -11,7 +11,7 @@ const app = require('./app-source');
 const m = /STORE-CORE-BEGIN[^\n]*\n([\s\S]*?)\n\s*\/\/ STORE-CORE-END/.exec(app);
 assert.ok(m, 'STORE-CORE markers not found in app/');
 const source = m[1] + `
-globalThis.__s = { emptyMem, buildManifest, manifestItems, applyChanges, applyPull,
+globalThis.__s = { emptyMem, buildManifest, manifestItems, applyChanges, applyPull, pullSince,
   pushPending, nextBatch, drainGpxOps, labelChanges, ROUTE_OPS, pkey, stripUi, opScope, scopesOverlap };
 globalThis.__setMem = v => { mem = v; };`;
 
@@ -74,7 +74,7 @@ test('a pull leaves items with a pending edit alone, and a reset keeps them', ()
     { kind: 'place', id: 'bbbbbbb1', pos: 2, rev: 5, data: { id: 'bbbbbbb1', name: 'Other' } },
   ] });
   assert.equal(memOf(ctx, 'place').find(([id]) => id === 'aaaaaaa1')[1].data.name, 'Mine');
-  assert.deepEqual(plain(ctx.syncState), { rev: 5, epoch: 'e1' });
+  assert.deepEqual(plain(ctx.syncState), { rev: 5, epoch: 'e1', kinds: ctx.KINDS.join() });
   const echo = s.applyPull({ rev: 5, next: 5, epoch: 'e1', changes: [
     { kind: 'place', id: 'bbbbbbb1', pos: 2, rev: 5, data: { id: 'bbbbbbb1', name: 'Other' } },
   ] });
@@ -391,4 +391,25 @@ test('hand-marked countries are keyed items that pull, queue and reset like the 
   assert.deepEqual(memOf(ctx, 'country').map(([id]) => id).sort(), ['IT', 'NO']);
   s.applyPull({ reset: true, rev: 9, next: 9, epoch: 'e2', changes: [] });
   assert.deepEqual(memOf(ctx, 'country').map(([id]) => id), ['IT'], 'only the pending mark survives a reset');
+});
+
+test('a copy last synced by a build with other kinds reads everything once more', () => {
+  const { s, ctx } = makeEnv();
+  s.applyChanges([{ kind: 'place', id: 'aaaaaaa1', op: 'put', data: { id: 'aaaaaaa1', name: 'Mine' } }], true);
+  const country = { kind: 'country', id: 'NO', pos: 1, rev: 3, data: {} };
+  const place = { kind: 'place', id: 'aaaaaaa1', pos: 1, rev: 2, data: { id: 'aaaaaaa1', name: 'Theirs' } };
+
+  // 2.0 saved no kinds, and later builds name the ones they knew.
+  for (const saved of [{ rev: 9, epoch: 'e1' }, { rev: 9, epoch: 'e1', kinds: 'place,area' }]) {
+    ctx.syncState = saved;
+    assert.equal(s.pullSince(), 0);
+  }
+  s.applyPull({ rev: 9, next: 2, epoch: 'e1', more: true, changes: [place] });
+  assert.equal(s.pullSince(), 2, 'a read cut off between pages goes on where it stopped');
+  s.applyPull({ rev: 9, next: 9, epoch: 'e1', changes: [country] });
+  assert.equal(s.pullSince(), 9, 'the next pull asks only for what is new');
+
+  assert.deepEqual(memOf(ctx, 'country').map(([id]) => id), ['NO']);
+  assert.equal(memOf(ctx, 'place')[0][1].data.name, 'Mine', 'an edit still waiting is kept');
+  assert.equal(ctx.pendingMap.size, 1);
 });

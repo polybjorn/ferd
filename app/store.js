@@ -218,7 +218,7 @@ let mem = emptyMem();
 /** @type {Map<string, PendingRec>} */
 let pendingMap = new Map();
 let opsCount = 0;
-/** @type {{ rev: number, epoch: string | null, more?: boolean }} */
+/** @type {{ rev: number, epoch: string | null, more?: boolean, kinds?: string }} */
 let syncState = { rev: 0, epoch: null };
 let _seq = 0;
 function nextSeq() { _seq = Math.max(_seq + 1, Date.now() * 1000); return _seq; }
@@ -496,6 +496,11 @@ function labelChanges(incoming) {
   return out;
 }
 
+// The revision to pull from. applyPull skips kinds this build does not know but
+// still moves the revision past them, so a copy last synced by a build with
+// other kinds reads everything once more or it never gets those items.
+function pullSince() { return syncState.kinds === KINDS.join() ? syncState.rev : 0; }
+
 // One page of /sync/changes into the in-memory copy. Items with a local
 // change still waiting to be pushed keep the local version. `changed`
 // counts items whose data differs from the copy here, so the echo of this
@@ -530,7 +535,7 @@ function applyPull(page) {
       /** @type {ItemRec[]} */ (w.items).push({ ns: NS, kind: c.kind, id: c.id, data: c.data, pos: c.pos });
     }
   }
-  syncState = { rev: page.next != null ? page.next : page.rev, epoch: page.epoch || null };
+  syncState = { rev: page.next != null ? page.next : page.rev, epoch: page.epoch || null, kinds: KINDS.join() };
   if (page.more) syncState.more = true;
   w.meta = [['sync::' + NS, syncState]];
   return { w, kinds, changed };
@@ -839,7 +844,7 @@ export function sync() {
 }
 /** @param {string} ns */
 async function pull(ns) {
-  let since = syncState.rev, epoch = syncState.epoch, changed = 0;
+  let since = pullSince(), epoch = syncState.epoch, changed = 0;
   for (;;) {
     const qs = '?since=' + since + '&limit=5000' + (epoch ? '&epoch=' + encodeURIComponent(epoch) : '');
     /** @type {SyncPage} */
