@@ -21,6 +21,10 @@ works for any self-hosted instance.
 - **Plain HTTP**: allowed (common on a LAN), but the picker warns that your
   sign-in token is sent unencrypted. Use it only on a network you trust.
 
+## Beta versions
+
+Beta versions install as a separate "Ferd beta" app with its own data, so a beta never touches the stable app. To get them in Obtainium, add the repo a second time with "Include prereleases" on and "Filter release titles by regular expression" set to `beta`.
+
 ## Build
 
 Requires JDK 17 and the Android SDK (platform 37). From this `android/`

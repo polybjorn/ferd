@@ -4,15 +4,34 @@ Your own map of where you've been, where you want to go, and the journeys betwee
 
 *Ferd is Norwegian for "journey".*
 
-Ferd shows a world map with clustered place pins, GPX route polylines and area polygons found by name or imported from GeoJSON. Route detail has an elevation profile and route stats, and a history page journals your visited places and completed routes. You can browse and import community-curated places from the site catalog or extend it with your own, and filter and browse by category, country, visit status, region, and route completion.
+## What it does
 
-Each account is its own map, with per-user data isolation. You can optionally publish your map as a read-only public page anyone can view by link. Admin tools cover user management, site stats, and registration and publishing toggles.
+- Places as pins, with a category, tags, and whether you have been there or want to go
+- Routes from GPX files, with an elevation profile and stats
+- Areas such as national parks and counties, found by name or imported from GeoJSON
+- A history page of the places you have visited and the routes you have completed
+- A catalog of places, long-distance trails and national parks to add from, which you can extend with your own
+- Filters by category, country, region, visit status and route completion
+- Your map as a read-only public page, if you choose to publish it
 
-Ferd installs to your device and launches in its own window. It works offline: reads (app shell, last loaded data, downloaded GPX, previously viewed OpenTopoMap tiles) and edits, which queue on-device and sync when the connection returns. Account and admin actions still need network. A local-only mode runs entirely on-device with no server or account.
+## Why Ferd
+
+Many travel maps are an account on someone else's service, which decides what happens to your history. Ferd keeps that record with you.
+
+- **Yours alone.** Your map stays on your server or your device, private until you publish it. There are no analytics.
+- **Works without a signal.** Your map opens offline, and edits made there sync when the connection returns.
+- **Small to run.** One Python process and one SQLite file, with no build step and no database server.
+- **Easy to leave.** Export everything as a zip, or your places, areas and routes as GeoJSON.
+- **Room for others.** Each account on a server has its own separate map.
+
+## What you need
+
+- For a server: Python 3.11 or later, or Docker, on a computer that stays on
+- To use it: a modern browser, or the Android app
+- For a phone without a server: the Android app alone
+- To install it from the browser on a phone: an HTTPS address, see [PWA](docs/pwa.md#serving-over-https)
 
 ## Install
-
-**Requirements:** Python 3.11+ (or Docker), a modern browser. No build step, no Node, no database server (SQLite file).
 
 ### Python
 
@@ -42,15 +61,28 @@ Open http://localhost:8090 and register the first account. See [docker.md](docs/
 
 ### Android
 
-Android client, server-connected or fully on-device. Use an APK manager to auto-update, or download the [latest release](https://github.com/polybjorn/ferd/releases/latest) APK directly.
+The app connects to your server or keeps the map on the phone. Install it through Obtainium, which also updates it, or download the APK from the [latest release](https://github.com/polybjorn/ferd/releases/latest). Beta versions are a separate app, see [Ferd for Android](android/README.md#beta-versions).
 
 [<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/polybjorn/ferd)
 
-Beta versions install as a separate "Ferd beta" app with its own data, so a beta never touches the stable app. To get them in Obtainium, add the repo a second time with "Include prereleases" on and "Filter release titles by regular expression" set to `beta`.
-
 ## Docs
 
-Full documentation is in [docs/](docs/). Planned work is in [docs/roadmap.md](docs/roadmap.md).
+- [Python](docs/python.md): running it as a service, securing the first start, updating and backups
+- [Docker](docs/docker.md): which tag to pick, the compose file, reverse proxies, updating and backups
+- [PWA](docs/pwa.md): installing it on a phone from the browser, and what works offline
+- [Configuration](docs/configure.md): every setting in the two config files
+- [Catalog](docs/catalog.md): the places, routes and areas it ships with, and adding your own
+- [Themes](docs/themes.md): the bundled themes, and making one
+- [Troubleshooting](docs/troubleshooting.md): console messages you can ignore
+- [All documentation](docs/README.md): also the API, the architecture and releasing
+- [Contributing](CONTRIBUTING.md), [Security](SECURITY.md) and the [roadmap](docs/roadmap.md)
+
+## Limits
+
+- Only the OpenTopoMap base map works offline, for the parts you have already viewed.
+- Signing in, publishing and admin tools need a connection.
+- Trails and national parks from the catalog can only be added through a server, which fetches their shape from OpenStreetMap.
+- The interface is in English and Norwegian.
 
 ## License
 
