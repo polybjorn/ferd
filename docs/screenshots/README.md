@@ -1,19 +1,12 @@
 # Screenshots
 
-Images referenced by the project README and docs. Suggested set for launch:
+`route.png`, a route detail page with its elevation profile, is the one image in the project `README.md`.
 
-- `map.png` - unified map view with both place pins and routes visible, the default view after sign-in (referenced by the project `README.md`).
-- `filters.png` - filter panel open, showing category toggles and visited / want chips.
-- `route.png` - route detail with elevation profile.
-- `history.png` - History tab with entries across at least two years.
-- `sign-in.png` - sign-in dialog.
-- `mobile.png` - mobile chrome / map view.
-
-Use PNG, 1600x1080, with no window frame or shadow margin. Each screenshot is one image split by a diagonal: light mode in the top-left half, dark mode in the bottom-right half, same view in both, with 16 px rounded corners cut in as transparent pixels (GitHub strips CSS from a README, so the rounding has to live in the file). See [Light/dark composite](#lightdark-composite) and [Rounded corners](#rounded-corners).
+Use PNG, 1600x1080, with no window frame or shadow margin. The screenshot is one image split by a diagonal: light mode in the top-left half, dark mode in the bottom-right half, same view in both, with 16 px rounded corners cut in as transparent pixels (GitHub strips CSS from a README, so the rounding has to live in the file). See [Light/dark composite](#lightdark-composite) and [Rounded corners](#rounded-corners).
 
 ## Demo data
 
-Capture from a throwaway instance loaded with the demo dataset, never from a real account. `scripts/demo-data.py` writes an import zip with invented places, four synthetic routes with elevation (one planned, three completed), and visit and completion dates across 2023-2025 so History has several years. Nothing in it is real geography beyond the base map it sits on. The screenshots use this default set. `--large` adds what a preview needs to exercise the map, and is not for screenshots: a dense region of about 150 places for clustering, invented places in real cities in seven countries for Visited countries, three areas (Lake Basin holds places and a route) and four more routes, one of them 72 km long.
+Capture from a throwaway instance loaded with the demo dataset, never from a real account. `scripts/demo-data.py` writes an import zip with invented places, four synthetic routes with elevation (one planned, three completed), and visit and completion dates across 2023-2025 so History has several years. Nothing in it is real geography beyond the base map it sits on. The screenshot uses this default set. `--large` adds what a preview needs to exercise the map, and is not for screenshots: a dense region of about 150 places for clustering, invented places in real cities in seven countries for Visited countries, three areas (Lake Basin holds places and a route) and four more routes, one of them 72 km long.
 
 From the repo root:
 
@@ -43,12 +36,7 @@ curl -s -b "$D/jar" -H 'Content-Type: application/zip' \
 
 The import answers with `"places": 8, "gpx": 4` and `"manifest": {"ran": true, ...}`. Open http://127.0.0.1:8092, sign in as `demo`, and set the browser window so the page is 1600x1080.
 
-- `map.png`: the map as it opens after sign-in, which fits all the demo places and routes.
-- `route.png`: Ridge Climb's detail page (`#/routes/route/Demo%20Highlands%2FRidge%20Climb`), which shows its elevation profile.
-- `history.png`: the History tab (`#/history`).
-- `filters.png`: the map with the Places tab of the bottom-left panel open, which shows the category toggles and the Visited / Planned chips.
-- `sign-in.png`: the start page while signed out (sign out first, or use a private window).
-- `mobile.png`: the map at a 500x1080 page, the narrowest the capture tooling allows and inside the 600 px mobile breakpoint. See [Mobile](#mobile) for how it is laid out.
+Capture Ridge Climb's detail page (`#/routes/route/Demo%20Highlands%2FRidge%20Climb`), which shows its elevation profile.
 
 The demo user stays local and unpublished. When done, stop the server and `rm -rf /tmp/ferd-demo`.
 
@@ -74,14 +62,4 @@ magick -size 1600x1080 xc:black -fill white -draw "roundrectangle 0,0 1599,1079 
 magick route.png -alpha off round.png -compose CopyOpacity -composite route.png
 ```
 
-Only the corner pixels change. To keep the file small without touching any other pixel, recompress it losslessly with `oxipng -o 4 --strip safe route.png`. A fresh capture can go through `pngquant 256` first instead, as `map.png` did.
-
-### Mobile
-
-A phone-width capture split on the diagonal is too narrow to read, so `mobile.png` sets the two captures side by side instead, light on the left and dark on the right, on a transparent 1600x1080 canvas. Round each capture before it goes on the canvas, not the canvas itself:
-
-```sh
-magick -size 500x1080 xc:black -fill white -draw "roundrectangle 0,0 499,1079 16,16" round-m.png
-for c in light dark; do magick $c.png -alpha off round-m.png -compose CopyOpacity -composite $c-r.png; done
-magick -size 1600x1080 xc:none light-r.png -geometry +280+0 -composite dark-r.png -geometry +820+0 -composite mobile.png
-```
+Only the corner pixels change. To keep the file small without touching any other pixel, recompress it losslessly with `oxipng -o 4 --strip safe route.png`. A fresh capture can go through `pngquant 256` first instead.
