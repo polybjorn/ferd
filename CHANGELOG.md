@@ -4,6 +4,8 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-24
+
 ### Added
 - Optional error reporting to Sentry or GlitchTip. With the `sentry-sdk` package installed and `SENTRY_DSN` set, the API reports its unhandled exceptions, leaving out request bodies, cookies, query strings, users and local variables. Without either, nothing changes and nothing is sent; see [docs/configure.md](docs/configure.md#error-reporting).
 - An area catalog. Add > Browse areas, and the Areas list's Add, list national parks (Cairngorms, Hardangervidda, Jotunheimen, the Lake District and Triglav to start). Importing one has the server fetch the park's boundary from OpenStreetMap, simplify it to at most 5,000 points and save it as an area credited to OpenStreetMap. As with the route catalog, your browser never contacts OpenStreetMap, the catalog ships no geometry, import needs a connection and a server, and an empty `overpass_url` turns it off.
