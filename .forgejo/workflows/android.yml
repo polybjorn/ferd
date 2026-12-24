@@ -41,6 +41,8 @@ jobs:
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
       - name: JDK and Android SDK
         run: bash scripts/android-ci-setup.sh
+      - name: Fetch the Gradle wrapper jar
+        run: bash scripts/android-wrapper.sh
       - name: Build the debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon --stacktrace

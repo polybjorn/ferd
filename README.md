@@ -75,7 +75,7 @@ The app connects to your server or keeps the map on the phone. Install it throug
 - [Themes](docs/themes.md): the bundled themes, and making one
 - [Troubleshooting](docs/troubleshooting.md): console messages you can ignore
 - [All documentation](docs/README.md): also the API, the architecture and releasing
-- [Contributing](CONTRIBUTING.md), [Security](SECURITY.md) and the [roadmap](docs/roadmap.md)
+- [Contributing](CONTRIBUTING.md) (bug reports and ideas go to the [issue tracker](https://github.com/polybjorn/ferd/issues)), [Security](SECURITY.md) and the [roadmap](docs/roadmap.md)
 
 ## Limits
 
@@ -86,4 +86,4 @@ The app connects to your server or keeps the map on the phone. Install it throug
 
 ## License
 
-GPL-3.0, see [LICENSE](LICENSE).
+GPL-3.0-or-later, see [LICENSE](LICENSE).

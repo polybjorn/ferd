@@ -9,3 +9,4 @@ local.properties
 .cxx/
 captures/
 .idea/
+gradle/wrapper/gradle-wrapper.jar

@@ -8,7 +8,7 @@ FROM python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe96
 LABEL org.opencontainers.image.title="Ferd" \
       org.opencontainers.image.description="Self-hosted personal map for places and GPX routes." \
       org.opencontainers.image.source="https://github.com/polybjorn/ferd" \
-      org.opencontainers.image.licenses="GPL-3.0-only"
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
 
 # tini gives clean signal handling. gosu drops privileges in the entrypoint
 # after handling PUID/PGID. No bash; gpx-manifest.sh is POSIX sh.

@@ -27,10 +27,12 @@ Beta versions install as a separate "Ferd beta" app with its own data, so a beta
 
 ## Build
 
-Requires JDK 17 and the Android SDK (platform 37). From this `android/`
-directory:
+Requires JDK 17 and the Android SDK (platform 37). From the repo
+root, fetch the Gradle wrapper jar once (it is not tracked, and the script checks
+it against a pinned checksum), then from this `android/` directory:
 
 ```
+bash ../scripts/android-wrapper.sh
 ./gradlew assembleDebug
 ```
 

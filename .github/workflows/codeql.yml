@@ -72,6 +72,10 @@ jobs:
               - tests
               - .site-sheet
 
+      - name: Fetch the Gradle wrapper jar
+        if: matrix.language == 'java-kotlin'
+        run: bash scripts/android-wrapper.sh
+
       - name: Build Android app (manual build for CodeQL tracing)
         if: matrix.language == 'java-kotlin'
         working-directory: android

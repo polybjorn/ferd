@@ -90,4 +90,4 @@ The tests above start from a fresh database and the current frontend, so they do
 
 ## Reporting issues
 
-Open a GitHub issue with: what you did, what happened, what you expected, and the API server log if relevant. If it's a security issue, please email instead of filing publicly.
+Open a GitHub issue with: what you did, what happened, what you expected, and the API server log if relevant. If it's a security issue, do not file it publicly: follow [SECURITY.md](SECURITY.md), which prefers GitHub private vulnerability reporting.
