@@ -4,6 +4,8 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-24
+
 ### Changed
 - Ferd has a new icon, a road leading to a map pin, in the browser tab, on the home screen and in the Android app, which also gets a one-colour version for themed icons. An installed web app may keep the old icon until it is reinstalled.
 
