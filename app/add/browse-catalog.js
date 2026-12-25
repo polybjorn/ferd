@@ -89,7 +89,7 @@ export function BrowseCatalog({ kind, strings, load, have, importEntry, after })
               <span title=${e.name} class="route-browse-name">${e.name}</span>
               ${src && html`<a href=${src} target="_blank" rel="noopener" class="row-src">${t('browse.source')}</a>`}
             </span>
-            <span class="route-browse-meta">${countryShown(e.country, e.country_code)}</span>
+            <span class="route-browse-meta">${countryShown(e.country)}</span>
             ${e.note && html`<span class="row-note">${e.note}</span>`}
           </span>
           ${importable && html`<button type="button" class=${`ui-button browse-${kind}-import`} disabled=${had || busy !== null}
