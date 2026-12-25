@@ -4,6 +4,9 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+- The Android app pauses its page when you leave it or turn the screen off, resumes when you return, and ends the page when you back out of the app. Until now nothing told the page to stop, so it could keep using the battery in the background.
+
 ## [2.1.2] - 2026-12-24
 
 ### Changed

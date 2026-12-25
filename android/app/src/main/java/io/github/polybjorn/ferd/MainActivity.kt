@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
+import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.SslErrorHandler
@@ -312,6 +313,30 @@ class MainActivity : AppCompatActivity() {
   private fun hasLocationPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
       PackageManager.PERMISSION_GRANTED
+
+  // A stopped activity leaves its WebView running unless told otherwise, which
+  // drains the battery with the screen off. Stop rather than pause, so the page
+  // stays live behind a permission dialog.
+  override fun onStop() {
+    webView.onPause()
+    // Timers pause for the whole process, and a closing activity can stop after
+    // its replacement has started. onDestroy ends the page there instead.
+    if (!isFinishing) webView.pauseTimers()
+    super.onStop()
+  }
+
+  override fun onStart() {
+    super.onStart()
+    webView.resumeTimers()
+    webView.onResume()
+  }
+
+  // The process outlives the activity, and an undestroyed page lives on in it.
+  override fun onDestroy() {
+    (webView.parent as? ViewGroup)?.removeView(webView)
+    webView.destroy()
+    super.onDestroy()
+  }
 
   override fun onSaveInstanceState(outState: Bundle) {
     super.onSaveInstanceState(outState)
