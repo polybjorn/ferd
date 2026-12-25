@@ -88,6 +88,10 @@ The tests above start from a fresh database and the current frontend, so they do
 - **An offline edit queued before the update.** A queue the previous frontend wrote still syncs through `POST /api/sync/batch` once the server or the page has updated.
 - **Links and files people keep.** Published maps at `/u/<username>/`, signed-in sessions and API tokens (no forced re-login), and the file names in the export zip.
 
+## Changelog entries
+
+A user-visible change (behaviour, features, install or config changes, security fixes, deprecations, fixes to documented commands or values) adds one file, `changelog.d/<issue>.<category>.md`, for example `changelog.d/498.fixed.md`. The category is one of `added`, `changed`, `deprecated`, `removed`, `fixed` or `security`, and the content is the entry text, stating the impact rather than the file. Do not edit `CHANGELOG.md`: separate files are what keep open pull requests from conflicting. `scripts/changelog-release.py` folds them into a dated section at release.
+
 ## Reporting issues
 
 Open an issue on [CodeFloe](https://codefloe.com/polybjorn/ferd/issues), the preferred home, or on GitHub, which is fine too, with: what you did, what happened, what you expected, and the API server log if relevant. If it's a security issue, do not file it publicly: follow [SECURITY.md](SECURITY.md), which goes by email.

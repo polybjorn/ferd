@@ -10,7 +10,7 @@ Deprecate before removing where reasonable.
 
 ## Stable release
 
-1. Bump `VERSION` and move `[Unreleased]` in `CHANGELOG.md` into a dated section. Commit both to `main`.
+1. Bump `VERSION`, then run `python3 scripts/changelog-release.py`. It folds the files in `changelog.d/` and the entries under `[Unreleased]` into a dated section of `CHANGELOG.md` and removes the files. Check the section, then commit `VERSION`, `CHANGELOG.md` and the removed files to `main`. `--dry-run` prints the result without writing.
 2. Tag the commit, signed and annotated:
 
    ```sh

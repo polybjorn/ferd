@@ -88,6 +88,7 @@ tools/
 vendor/                    # vendored third-party libs (see vendor/NOTICES.md)
 
 CHANGELOG.md               # release notes
+changelog.d/               # one file per unreleased entry, folded into CHANGELOG.md at release
 CODE_OF_CONDUCT.md         # contributor conduct policy
 CONTRIBUTING.md            # how to run, test, and submit changes
 LICENSE

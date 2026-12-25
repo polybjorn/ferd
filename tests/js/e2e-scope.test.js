@@ -18,7 +18,7 @@ test('a merge runs when the pull request result is missing, failed or still pend
 
 test('a change to Markdown alone skips, on a pull request or a push', () => {
   for (const event of ['pull_request', 'push']) {
-    assert.equal(decide({ event, ref: main, changed: ['CHANGELOG.md', 'docs/pwa.md'], prState: null }).run, false);
+    assert.equal(decide({ event, ref: main, changed: ['CHANGELOG.md', 'docs/pwa.md', 'changelog.d/498.fixed.md'], prState: null }).run, false);
   }
 });
 
