@@ -44,10 +44,12 @@ function formatLogRow(r) {
     case 'user.publish_toggle':
       msg = tx(d.published ? 'logs.madePublic' : 'logs.madePrivate', { actor });
       break;
-    case 'user.import':
-      msg = tx('logs.imported', { actor, places: d.places || 0, gpx: d.gpx || 0 });
+    case 'user.import': {
+      const list = [t('account.importedPlaces', { count: d.places || 0 }), t('account.importedRoutes', { count: d.gpx || 0 })].join(', ');
+      msg = tx('logs.imported', { actor, list });
       detail = t('logs.mode', { mode: d.mode });
       break;
+    }
     case 'admin.user_role_change':
       msg = tx(d.is_admin ? 'logs.promoted' : 'logs.demoted', { actor, target });
       break;

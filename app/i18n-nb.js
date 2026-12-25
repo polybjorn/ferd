@@ -350,7 +350,7 @@ export const NB = {
   'logs.registeredFirst': '{actor} registrerte seg (første bruker)',
   'logs.madePublic': '{actor} gjorde kartet offentlig',
   'logs.madePrivate': '{actor} gjorde kartet privat',
-  'logs.imported': '{actor} importerte {places} steder, {gpx} ruter',
+  'logs.imported': '{actor} importerte {list}',
   'logs.promoted': '{actor} gjorde {target} til admin',
   'logs.demoted': '{actor} fjernet {target} som admin',
   'logs.forceUnpublished': '{actor} tvangsavpubliserte {target}',

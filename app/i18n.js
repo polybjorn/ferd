@@ -351,7 +351,7 @@ const STRINGS = {
   'logs.registeredFirst': '{actor} registered (first user)',
   'logs.madePublic': '{actor} made map public',
   'logs.madePrivate': '{actor} made map private',
-  'logs.imported': '{actor} imported {places} places, {gpx} routes',
+  'logs.imported': '{actor} imported {list}',
   'logs.promoted': '{actor} promoted {target}',
   'logs.demoted': '{actor} demoted {target}',
   'logs.forceUnpublished': '{actor} force-unpublished {target}',

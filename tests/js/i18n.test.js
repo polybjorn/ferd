@@ -155,3 +155,10 @@ test('imported counts read right with one place and one route', async () => {
   await setLanguage('nb');
   try { assert.equal(list(1, 1), '1 sted, 1 rute'); } finally { await setLanguage('en'); }
 });
+
+test('the import log line takes a pre-pluralised list', async () => {
+  const { t, setLanguage } = await load();
+  assert.equal(t('logs.imported', { actor: 'ann', list: '1 place, 2 routes' }), 'ann imported 1 place, 2 routes');
+  await setLanguage('nb');
+  try { assert.equal(t('logs.imported', { actor: 'ann', list: '1 sted, 2 ruter' }), 'ann importerte 1 sted, 2 ruter'); } finally { await setLanguage('en'); }
+});
