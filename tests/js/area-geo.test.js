@@ -65,18 +65,18 @@ test('other geometry types are counted as ignored', () => {
 });
 
 test('a file without polygons or with bad JSON is an error', () => {
-  assert.throws(() => g.parseAreaGeoJson('{nope'), /not valid GeoJSON/);
-  assert.throws(() => g.parseAreaGeoJson('[]'), /not valid GeoJSON/);
-  assert.throws(() => g.parseAreaGeoJson('null'), /not valid GeoJSON/);
-  assert.throws(() => parse({ type: 'Point', coordinates: [5, 60] }), /no polygons/);
-  assert.throws(() => parse({ type: 'FeatureCollection', features: [] }), /no polygons/);
+  assert.throws(() => g.parseAreaGeoJson('{nope'), /area.err.notGeojson/);
+  assert.throws(() => g.parseAreaGeoJson('[]'), /area.err.notGeojson/);
+  assert.throws(() => g.parseAreaGeoJson('null'), /area.err.notGeojson/);
+  assert.throws(() => parse({ type: 'Point', coordinates: [5, 60] }), /area.err.noPolygons/);
+  assert.throws(() => parse({ type: 'FeatureCollection', features: [] }), /area.err.noPolygons/);
 });
 
 test('a projected file is refused and the message names the fix', () => {
   const utm = [[300000, 6700000], [310000, 6700000], [310000, 6710000], [300000, 6700000]];
-  assert.throws(() => parse(polygon(utm)), /UTM33.*WGS84/);
+  assert.throws(() => parse(polygon(utm)), /area.err.projected/);
   const named = { ...feature(polygon(SQUARE)), crs: { type: 'name', properties: { name: 'urn:ogc:def:crs:EPSG::25833' } } };
-  assert.throws(() => parse(named), /25833.*WGS84/);
+  assert.throws(() => parse(named), /area.err.crs/);
 });
 
 test('both spellings of WGS84 pass the crs check', () => {
@@ -93,12 +93,12 @@ test('Z values are dropped and open rings are closed', () => {
 test('a ring too short to enclose anything is dropped, a hole alone', () => {
   const tiny = [[5, 60], [6, 60]];
   assert.deepEqual(parse(polygon(SQUARE, tiny)).features[0].polygons, [[SQUARE]]);
-  assert.throws(() => parse(polygon(tiny)), /no polygons/);
+  assert.throws(() => parse(polygon(tiny)), /area.err.noPolygons/);
 });
 
 test('a malformed coordinate is an error, not a silent drop', () => {
-  assert.throws(() => parse(polygon([[5, 60], ['a', 60], [6, 61], [5, 60]])), /malformed/);
-  assert.throws(() => parse(polygon([[5], [6, 60], [6, 61], [5, 60]])), /malformed/);
+  assert.throws(() => parse(polygon([[5, 60], ['a', 60], [6, 61], [5, 60]])), /area.err.coordinate/);
+  assert.throws(() => parse(polygon([[5], [6, 60], [6, 61], [5, 60]])), /area.err.coordinate/);
 });
 
 test('a geometry under the target comes through unchanged', () => {

@@ -57,7 +57,12 @@ class BodyTooLarge(Exception):
 
 
 class ValidationError(Exception):
-  pass
+  """A refused value. `code` is an optional stable identifier the API sends
+  beside the message so a client can translate it."""
+
+  def __init__(self, message: str = "", code: str | None = None):
+    super().__init__(message)
+    self.code = code
 
 
 class ImportTooLarge(ValidationError):

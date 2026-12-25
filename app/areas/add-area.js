@@ -263,7 +263,7 @@ export function AddArea() {
       }) +
         (points > AREA_TARGET_POINTS ? ' ' + t('area.simplified') : '') +
         (result.ignored ? ' ' + t('area.ignored', { count: result.ignored, n: grpNum(result.ignored) }) : ''));
-    }).catch(err => setError(err.message));
+    }).catch(err => setError(t(err.message, err.vars)));
   };
 
   const submit = (/** @type {Event} */ e) => {

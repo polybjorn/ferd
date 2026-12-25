@@ -5,12 +5,16 @@
 // key to the table and call t(). A change that removes some fails too, until
 // the ceiling is lowered to match, so the slack can't be spent again.
 //
-// Three counts, each with ceilings of its own:
+// Four counts, each with ceilings of its own:
 // - TEMPLATES: text in the static parts of html`...` templates.
 // - LITERALS: English in plain string literals assigned to textContent,
 //   title, placeholder or ariaLabel, or passed to setAttribute for title,
 //   aria-label or placeholder. Text built some other way is not counted, so
 //   treat the numbers as a floor.
+// - MESSAGES: English text a function returns (`return 'No region'`) or puts
+//   in `new Error('...')`, which reaches the user when a view shows err.message.
+//   An error that only a developer reads is not text: give it a key anyway, or
+//   keep it under a ceiling. Capitalised sentences and words are counted.
 // - INNER_HTML: assignments to innerHTML, which go when a view moves to Preact.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -22,6 +26,10 @@ const dir = path.join(__dirname, '..', '..', 'app');
 // Lower these as views move to t(). Never raise them, and drop a line at 0.
 const TEMPLATES = {};
 const LITERALS = {
+};
+// Platform names (Android, Windows, Linux), which are the same in every language.
+const MESSAGES = {
+  'app/settings/settings.js': 3,
 };
 const INNER_HTML = {
 };
@@ -145,6 +153,16 @@ function countLiterals(src) {
   return n;
 }
 
+const MESSAGE = /\breturn\s+(['"])([^'"\n]*)\1|\bnew Error\(\s*(['"])([^'"\n]*)\3/g;
+const isMessage = (/** @type {string} */ s) => isEnglish(s) && /^[A-Z][a-z]/.test(s);
+
+/** @param {string} src */
+function countMessages(src) {
+  let n = 0;
+  for (const m of src.matchAll(MESSAGE)) if (isMessage(m[2] ?? m[4])) n++;
+  return n;
+}
+
 function countInnerHtml(src) {
   return (src.match(/\.innerHTML\s*=(?!=)/g) || []).length;
 }
@@ -162,6 +180,7 @@ function counts(count) {
 const RATCHETS = [
   ['hard-coded template strings', TEMPLATES, countStrings, 'TEMPLATES', 'add a key to app/i18n.js and call t() instead'],
   ['hard-coded literal strings', LITERALS, countLiterals, 'LITERALS', 'add a key to app/i18n.js and call t() instead'],
+  ['hard-coded returned or thrown messages', MESSAGES, countMessages, 'MESSAGES', 'add a key to app/i18n.js and call t() instead'],
   ['innerHTML writes', INNER_HTML, countInnerHtml, 'INNER_HTML', 'render it with Preact or build the nodes instead'],
 ];
 
@@ -211,4 +230,15 @@ test('counts English literals written to text and labelling properties', () => {
   // parts; not keys, names, comparisons, CSS, other attributes or punctuation.
   assert.equal(countLiterals(src), 6);
   assert.equal(countInnerHtml(src), 1);
+});
+
+test('counts returned and thrown English text, not keys or class names', () => {
+  const src = [
+    "function a() { return 'No region'; }",
+    "throw new Error('This file is not valid GeoJSON.');",
+    "return 'area.err.polygon'; return 'ui-button'; return ''; return x ? 'Yes' : 'n';",
+    "throw new Error(t('x.y')); throw new Error('area.err.crs');",
+  ].join('\n');
+  // "No region" and the GeoJSON error; not keys, class names or ternaries.
+  assert.equal(countMessages(src), 2);
 });

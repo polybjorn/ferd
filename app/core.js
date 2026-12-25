@@ -237,7 +237,7 @@ function categoryFallbackLabel(slug) {
 
 /** @param {string | null | undefined} cat */
 export function displayCategory(cat) {
-  if (!cat) return 'Uncategorized';
+  if (!cat) return t('category.none');
   const labels = (state.config && state.config.category_labels) || {};
   const entry = labels[cat];
   if (entry && entry.label) return entry.label;
@@ -246,7 +246,7 @@ export function displayCategory(cat) {
 
 /** @param {string | null | undefined} name */
 export function displayRegion(name) {
-  return name || 'No region';
+  return name || t('region.none');
 }
 
 /** @param {string} url */

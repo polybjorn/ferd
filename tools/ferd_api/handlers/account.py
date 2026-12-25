@@ -126,7 +126,7 @@ class AccountMixin:
     try:
       raw = self._read_raw(IMPORT_MAX_BYTES)
     except BodyTooLarge as e:
-      return self._error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f"body too large ({e.length} > {e.cap})")
+      return self._error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f"body too large ({e.length} > {e.cap})", "body_too_large")
     except ValueError as e:
       return self._error(HTTPStatus.BAD_REQUEST, str(e))
     if not raw:
@@ -135,9 +135,9 @@ class AccountMixin:
     try:
       payload = parse_payloads(stage_archive(raw), mode)
     except ImportTooLarge as e:
-      return self._error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, str(e))
+      return self._error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, str(e), "import.too_large")
     except ValidationError as e:
-      return self._error(HTTPStatus.BAD_REQUEST, str(e))
+      return self._error(HTTPStatus.BAD_REQUEST, str(e), e.code)
 
     udir = self._user_dir(user["username"])
     try:

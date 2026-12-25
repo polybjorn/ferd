@@ -8,7 +8,14 @@ export const AREA_CATEGORY_KINDS = new Set([
   'city', 'country', 'county', 'island', 'municipality', 'national-park', 'nature-reserve',
   'park', 'province', 'region', 'state', 'town', 'village',
 ]);
-const AREA_PROJECTED_MSG = 'Coordinates are outside the lon/lat range, so the file is probably in a projected system such as UTM33 (EPSG:25833). Reproject it to WGS84.';
+// Parse errors carry a t() key as their message and any slots in `vars`, so
+// the caller shows t(err.message, err.vars) in the active language.
+/** @param {string} key @param {Record<string, string>} [vars] */
+function _keyed(key, vars) {
+  const e = /** @type {Error & { vars?: Record<string, string> }} */ (new Error(key));
+  if (vars) e.vars = vars;
+  return e;
+}
 
 /**
  * [lon, lat] in degrees, GeoJSON's order.
@@ -50,10 +57,10 @@ const AREA_PROJECTED_MSG = 'Coordinates are outside the lon/lat range, so the fi
  * @returns {Position}
  */
 function _areaPosition(pos) {
-  if (!Array.isArray(pos) || pos.length < 2) throw new Error('The file has a malformed coordinate.');
+  if (!Array.isArray(pos) || pos.length < 2) throw _keyed('area.err.coordinate');
   const lon = pos[0], lat = pos[1];
-  if (typeof lon !== 'number' || typeof lat !== 'number') throw new Error('The file has a malformed coordinate.');
-  if (!(lon >= -180 && lon <= 180 && lat >= -90 && lat <= 90)) throw new Error(AREA_PROJECTED_MSG);
+  if (typeof lon !== 'number' || typeof lat !== 'number') throw _keyed('area.err.coordinate');
+  if (!(lon >= -180 && lon <= 180 && lat >= -90 && lat <= 90)) throw _keyed('area.err.projected');
   return [lon, lat];
 }
 /**
@@ -61,7 +68,7 @@ function _areaPosition(pos) {
  * @returns {Ring}
  */
 function _areaRing(ring) {
-  if (!Array.isArray(ring)) throw new Error('The file has a malformed polygon.');
+  if (!Array.isArray(ring)) throw _keyed('area.err.polygon');
   const out = ring.map(_areaPosition);
   if (!out.length) return out;
   const a = out[0], b = out[out.length - 1];
@@ -99,17 +106,17 @@ export function areaHasGeometry(area) {
 /** @param {string} text */
 export function parseAreaGeoJson(text) {
   let doc;
-  try { doc = JSON.parse(text); } catch { throw new Error('This file is not valid GeoJSON.'); }
-  if (!doc || typeof doc !== 'object') throw new Error('This file is not valid GeoJSON.');
+  try { doc = JSON.parse(text); } catch { throw _keyed('area.err.notGeojson'); }
+  if (!doc || typeof doc !== 'object') throw _keyed('area.err.notGeojson');
   const crs = doc.crs && doc.crs.properties && doc.crs.properties.name;
   if (typeof crs === 'string' && !/CRS84|EPSG:+4326/i.test(crs)) {
-    throw new Error('The file is in ' + crs + '. Reproject it to WGS84.');
+    throw _keyed('area.err.crs', { crs });
   }
   let items;
   if (doc.type === 'FeatureCollection' && Array.isArray(doc.features)) items = doc.features;
   else if (doc.type === 'Feature') items = [doc];
   else if (typeof doc.type === 'string' && Array.isArray(doc.coordinates)) items = [{ geometry: doc }];
-  else throw new Error('This file is not valid GeoJSON.');
+  else throw _keyed('area.err.notGeojson');
   const features = [];
   let ignored = 0;
   for (const item of items) {
@@ -118,7 +125,7 @@ export function parseAreaGeoJson(text) {
     const name = item.properties && item.properties.name;
     features.push({ name: typeof name === 'string' ? name.trim().slice(0, 200) : '', polygons });
   }
-  if (!features.length) throw new Error('The file has no polygons.');
+  if (!features.length) throw _keyed('area.err.noPolygons');
   // Nominatim states its licence in `licence`, Overpass in `copyright`.
   const osm = /openstreetmap/i.test(String(doc.licence || doc.copyright || ''));
   return { features, ignored, osm };

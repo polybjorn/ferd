@@ -26,8 +26,19 @@ test('every key a view asks for is in the table', async () => {
 
 test('every key in the table is used by a view', async () => {
   const { stringKeys } = await load();
-  const unused = [...new Set(stringKeys().map(base))].filter(k => !source.includes("'" + k + "'"));
+  const unused = [...new Set(stringKeys().map(base))].filter(k => !k.startsWith('err.') && !source.includes("'" + k + "'"));
   assert.deepEqual(unused, []);
+});
+
+// apiError() builds err.<code> keys at run time, so no view names them. The
+// codes docs/api.md lists are the ones the server sends.
+test('every API error code the docs list has an err.* key', async () => {
+  const { stringKeys } = await load();
+  const doc = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'api.md'), 'utf8');
+  const line = doc.split('\n').find(l => l.startsWith('- Errors are'));
+  const codes = [...line.matchAll(/`([a-z_]+(?:\.[a-z_]+)?)`/g)].map(m => m[1]).filter(c => c !== 'error' && c !== 'code');
+  assert.ok(codes.length >= 8, 'found few codes: ' + codes);
+  assert.deepEqual(codes.filter(c => !stringKeys().includes('err.' + c)), []);
 });
 
 test('t fills slots and picks the plural by count', async () => {

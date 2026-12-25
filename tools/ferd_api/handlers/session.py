@@ -47,9 +47,9 @@ class SessionMixin:
     supplied_token = (body.get("setup_token") or "").strip()
     with self.write_lock:
       if not registration_open(self.conn):
-        return self._error(HTTPStatus.FORBIDDEN, "registration is closed")
+        return self._error(HTTPStatus.FORBIDDEN, "registration is closed", "auth.registration_closed")
       if find_user(self.conn, username):
-        return self._error(HTTPStatus.CONFLICT, "username taken")
+        return self._error(HTTPStatus.CONFLICT, "username taken", "auth.username_taken")
       first_user = user_count(self.conn) == 0
       # First-run setup-token gate: only relevant before the first user exists.
       # The boot-time token is missing when the instance started with users or
@@ -74,7 +74,7 @@ class SessionMixin:
   def _h_login(self):
     ip = self._client_ip()
     if self.login_limiter.is_blocked(ip):
-      return self._error(HTTPStatus.TOO_MANY_REQUESTS, "too many failed login attempts; try again later")
+      return self._error(HTTPStatus.TOO_MANY_REQUESTS, "too many failed login attempts; try again later", "auth.too_many_attempts")
     body = self._read_body_or_400()
     if body is None:
       return
@@ -87,12 +87,12 @@ class SessionMixin:
       self.login_limiter.record_failure(ip)
       log_event(self.conn, actor=None, action="auth.login_failure",
                 target=username, details={"ip": ip, "reason": "no_such_user"})
-      return self._error(HTTPStatus.UNAUTHORIZED, "invalid credentials")
+      return self._error(HTTPStatus.UNAUTHORIZED, "invalid credentials", "auth.invalid_credentials")
     if not verify_password(password, user["pw_salt"], user["pw_hash"]):
       self.login_limiter.record_failure(ip)
       log_event(self.conn, actor=None, action="auth.login_failure",
                 target=user["username"], details={"ip": ip, "reason": "bad_password"})
-      return self._error(HTTPStatus.UNAUTHORIZED, "invalid credentials")
+      return self._error(HTTPStatus.UNAUTHORIZED, "invalid credentials", "auth.invalid_credentials")
     self.login_limiter.clear(ip)
     token = session_create(self.conn, user["id"], ip=ip, user_agent=self.headers.get("User-Agent"))
     log_event(self.conn, actor=user["username"], action="auth.login_success",
@@ -120,7 +120,7 @@ class SessionMixin:
     new_pw = body.get("new_password") or ""
     row = self.conn.execute("SELECT pw_salt, pw_hash FROM users WHERE id=?", (user["id"],)).fetchone()
     if not verify_password(current, row["pw_salt"], row["pw_hash"]):
-      return self._error(HTTPStatus.UNAUTHORIZED, "current password is wrong")
+      return self._error(HTTPStatus.UNAUTHORIZED, "current password is wrong", "auth.current_password_wrong")
     if not _valid_password(new_pw):
       return self._error(HTTPStatus.BAD_REQUEST, f"password must be {PASSWORD_MIN}-{PASSWORD_MAX} characters")
     salt, digest = hash_password(new_pw)

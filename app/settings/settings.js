@@ -17,7 +17,7 @@ import {
   getStoredTheme, getTileFilter, getTrailWeightKey,
 } from '../theme.js';
 import { api, apiUrl, refreshAuthState, renderAuthWidget } from '../auth.js';
-import { LANGUAGES, t } from '../i18n.js';
+import { LANGUAGES, apiError, t } from '../i18n.js';
 import { localBackup } from '../backup.js';
 import { saveDownload } from '../download.js';
 import { openManageCategoriesModal } from './categories.js';
@@ -493,7 +493,7 @@ function BackupPanel() {
       a.href = url; a.download = 'ferd-local-export.zip';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }).catch(e => setError(t('backup.exportFailed', { message: e.message })))
+    }).catch(e => setError(t('backup.exportFailed', { message: t(e.message) })))
       .finally(() => setBusy(false));
   };
   /**
@@ -508,7 +508,7 @@ function BackupPanel() {
         : t('account.nothingImported'),
       reloading: true,
     };
-  }, e => { throw new Error(t('backup.importFailed', { message: e.message })); });
+  }, e => { throw new Error(t('backup.importFailed', { message: t(e.message) })); });
   return html`
     <h3 class="settings-h">${t('backup.export')}</h3>
     <div class="ui-control-row">
@@ -565,7 +565,7 @@ function ExportSection() {
     fetch(apiUrl(f.path), applyAuth({})).then(async r => {
       if (!r.ok) {
         let msg = 'HTTP ' + r.status;
-        try { const j = await r.json(); if (j && j.error) msg = j.error; } catch {}
+        try { const j = await r.json(); if (j && j.error) msg = apiError(j, r.status); } catch {}
         throw new Error(msg);
       }
       const m = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '');
@@ -597,7 +597,7 @@ function runServerImport(file, mode) {
     body: file,
   })).then(async r => {
     const data = await r.json().catch(/** @returns {null} */ () => null);
-    if (!r.ok) throw new Error((data && data.error) || ('HTTP ' + r.status));
+    if (!r.ok) throw new Error(apiError(data, r.status));
     const c = /** @type {ImportResponse} */ (data).imported || {};
     const list = importedList(c);
     sync().then(() => { wrappedRouter(); });

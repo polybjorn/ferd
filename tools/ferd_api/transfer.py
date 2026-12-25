@@ -73,7 +73,7 @@ def stage_archive(raw: bytes) -> dict[str, bytes]:
   try:
     zf = zipfile.ZipFile(io.BytesIO(raw))
   except zipfile.BadZipFile as e:
-    raise ValidationError(f"invalid zip: {e}")
+    raise ValidationError(f"invalid zip: {e}", "import.invalid_zip")
   staged: dict[str, bytes] = {}
   total_declared = 0
   total_read = 0

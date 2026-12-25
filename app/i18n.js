@@ -4,6 +4,25 @@
 // shares. English is the full set the tests hold the views to.
 
 const STRINGS = {
+  'category.none': 'Uncategorized',
+  'region.none': 'No region',
+  'err.readOnly': 'This map is read-only.',
+  'err.auth.invalid_credentials': 'Wrong username or password.',
+  'err.auth.current_password_wrong': 'The current password is wrong.',
+  'err.auth.too_many_attempts': 'Too many failed sign-in attempts. Try again later.',
+  'err.auth.registration_closed': 'Registration is closed.',
+  'err.auth.username_taken': 'That username is taken.',
+  'err.import.invalid_zip': 'This file is not a valid zip.',
+  'err.import.too_large': 'The zip is too large to import.',
+  'err.body_too_large': 'The file is too large.',
+  'area.err.notGeojson': 'This file is not valid GeoJSON.',
+  'area.err.crs': 'The file is in {crs}. Reproject it to WGS84.',
+  'area.err.noPolygons': 'The file has no polygons.',
+  'area.err.coordinate': 'The file has a malformed coordinate.',
+  'area.err.polygon': 'The file has a malformed polygon.',
+  'area.err.projected': 'Coordinates are outside the lon/lat range, so the file is probably in a projected system such as UTM33 (EPSG:25833). Reproject it to WGS84.',
+  'backup.err.notZip': 'This is not a zip file.',
+  'backup.err.compression': 'The zip uses an unsupported compression.',
   'common.close': 'Close',
   'common.copy': 'Copy',
   'common.copied': 'Copied',
@@ -797,6 +816,16 @@ export function setLanguage(code) {
 // (2026-11-08) in every language, which reads the same in both.
 export function language() { return active; }
 
+// The text for an API error: the translation of its stable `code` when the
+// app has one, else the server's own message (an unknown code, or an older
+// server that sends none).
+/** @param {{ error?: string, code?: string } | null | undefined} data @param {number} [status] */
+export function apiError(data, status) {
+  const key = data && data.code ? 'err.' + data.code : '';
+  if (key && lookup(key) !== undefined) return t(key);
+  return (data && data.error) || ('HTTP ' + status);
+}
+
 /** @param {string} k @param {string} lang */
 function lookupIn(k, lang) {
   const table = TABLES[lang];
@@ -812,7 +841,7 @@ function category(lang, count) {
 // A key's template. With a count, the form is the active language's plural
 // category for it, then its .other, then the bare key. A key the active table
 // lacks falls back to English, whose forms are chosen by English rules.
-/** @param {string} key @param {number | undefined} count */
+/** @param {string} key @param {number} [count] */
 function lookup(key, count) {
   for (const lang of active === 'en' ? ['en'] : [active, 'en']) {
     if (typeof count === 'number') {

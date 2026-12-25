@@ -47,7 +47,7 @@ async function _zipRead(buf) {
   const dv = new DataView(buf), bytes = new Uint8Array(buf);
   let p = buf.byteLength - 22;
   while (p >= 0 && dv.getUint32(p, true) !== 0x06054b50) p--;
-  if (p < 0) throw new Error('not a zip file');
+  if (p < 0) throw new Error('backup.err.notZip');
   const count = dv.getUint16(p + 10, true);
   let cd = dv.getUint32(p + 16, true);
   const out = [];
@@ -63,7 +63,7 @@ async function _zipRead(buf) {
     let data;
     if (method === 0) data = comp;
     else if (method === 8) data = await _inflateRaw(comp);
-    else throw new Error('unsupported zip compression');
+    else throw new Error('backup.err.compression');
     out.push({ name, data });
     cd += 46 + nameLen + extraLen + commentLen;
   }

@@ -236,8 +236,11 @@ class TestState(unittest.TestCase):
 class TestAuth(unittest.TestCase):
   def test_login_wrong_password(self):
     c = Client(_server.base_url)  # type: ignore[union-attr]
-    status, _ = c.login(SEED_USER, "nope")
+    status, body = c.login(SEED_USER, "nope")
     self.assertEqual(status, 401)
+    # `error` stays for API clients; `code` is what the app translates.
+    self.assertEqual(body["error"], "invalid credentials")
+    self.assertEqual(body["code"], "auth.invalid_credentials")
 
   def test_login_unknown_user(self):
     c = Client(_server.base_url)  # type: ignore[union-attr]
@@ -1538,6 +1541,10 @@ class TestImport(unittest.TestCase):
       (self._make_zip({"category-labels.json": b'{"a": 1}'}), 400, "category-labels.json: category_labels['a'] must be an object"),
       (self._make_zip({"gpx/t.gpx": b"<gpx"}), 400, None),
     ]
+    status, body = self._post_zip(self.c, "merge", b"not a zip")
+    self.assertEqual(body["code"], "import.invalid_zip")
+    status, body = self._post_zip(self.c, "merge", self._make_zip({"places.json": b"{}"}))
+    self.assertNotIn("code", body)
     for payload, want_status, want_error in cases:
       status, body = self._post_zip(self.c, "merge", payload)
       self.assertEqual(status, want_status, body)

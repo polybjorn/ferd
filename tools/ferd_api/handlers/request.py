@@ -238,8 +238,13 @@ class RequestMixin:
     self.end_headers()
     self.wfile.write(body)
 
-  def _error(self, status: int, message: str) -> None:
-    self._send_json(status, {"error": message})
+  def _error(self, status: int, message: str, code: str | None = None) -> None:
+    """`error` is the English text API clients already read; `code`, when
+    given, is a stable identifier a client may translate."""
+    payload = {"error": message}
+    if code:
+      payload["code"] = code
+    self._send_json(status, payload)
 
   def _admin_body(self):
     """(admin row, parsed body) for an admin-only JSON endpoint, or None once

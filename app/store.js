@@ -1,6 +1,6 @@
 import { batch, signal } from '@preact/signals';
 import { state } from './core.js';
-import { t } from './i18n.js';
+import { apiError, t } from './i18n.js';
 import { applyAuth, categoryLabelsUrl, dataUrl, hasServer, isReadOnly } from './server.js';
 import { api, apiUrl } from './auth.js';
 import { normalizePlaceTags, normalizeTags } from './tags.js';
@@ -791,7 +791,7 @@ export async function open() {
 async function commit(changes) {
   // A public map's copy mirrors the owner's; an edit here would show until
   // the next load and then vanish.
-  if (isReadOnly()) throw Object.assign(new Error('This map is read-only'), { status: 403 });
+  if (isReadOnly()) throw Object.assign(new Error(t('err.readOnly')), { status: 403 });
   const queue = isOwnerServer();
   const { w, kinds } = applyChanges(changes, queue);
   publish(kinds);
@@ -869,7 +869,7 @@ function _gpxUploadRequest(a) {
   const body = a.file != null ? a.file : new Blob([a.text], { type: 'application/gpx+xml' });
   return fetch(apiUrl('/gpx') + qs, applyAuth({ method: 'POST', headers: { 'Content-Type': 'application/gpx+xml' }, body })).then(async r => {
     const data = await r.json().catch(() => /** @type {any} */ (null));
-    if (!r.ok) { const e = /** @type {import('./auth.js').ApiError} */ (new Error((data && data.error) || ('HTTP ' + r.status))); e.status = r.status; throw e; }
+    if (!r.ok) { const e = /** @type {import('./auth.js').ApiError} */ (new Error(apiError(data, r.status))); e.status = r.status; throw e; }
     return data;
   });
 }

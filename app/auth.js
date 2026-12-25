@@ -8,7 +8,7 @@ import { openLogsModal, openSettingsModal } from './lazy-open.js';
 import { openConfirmModal } from './select.js';
 import { closeModal } from './modal.js';
 import { openSignInModal } from './sign-in.js';
-import { t, tx } from './i18n.js';
+import { apiError, t, tx } from './i18n.js';
 import { DialogHead, html, openViewModal } from './view.js';
 import { markupText, trustedHtml } from './trusted-types.js';
 
@@ -42,7 +42,7 @@ export function api(method, path, body) {
     let data = null;
     try { data = await r.json(); } catch {}
     if (!r.ok) {
-      const err = /** @type {ApiError} */ (new Error((data && data.error) || ('HTTP ' + r.status)));
+      const err = /** @type {ApiError} */ (new Error(apiError(data, r.status)));
       err.status = r.status;
       err.body = data;
       throw err;
