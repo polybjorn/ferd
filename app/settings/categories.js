@@ -1,6 +1,6 @@
 import { COLORS, state } from '../core.js';
 import { dataLayer } from '../store.js';
-import { t, tx } from '../i18n.js';
+import { t, tx, compareNames } from '../i18n.js';
 import { refreshPlacesPresentation } from '../map/index.js';
 import { openConfirmModal } from '../select.js';
 import { closeTopModal } from '../modal.js';
@@ -286,7 +286,7 @@ export function openManageCategoriesModal() {
     const oa = labels[a] && typeof labels[a].order === 'number' ? labels[a].order : Infinity;
     const ob = labels[b] && typeof labels[b].order === 'number' ? labels[b].order : Infinity;
     if (oa !== ob) return oa - ob;
-    return a.localeCompare(b);
+    return compareNames(a, b);
   });
   /** @type {Record<string, number>} */
   const placeCountBySlug = {};

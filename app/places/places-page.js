@@ -15,7 +15,8 @@ import {
 import { CategoryDot, IndexControls, FilterSelect, ListTabs, TagFilterButton, useFilters, useNavAdd, withCurrent } from '../list-controls.js';
 import { listView } from '../history.js';
 import { Fragment, html, mountPage, useEffect, useRef } from '../view.js';
-import { t } from '../i18n.js';
+import { t, compareNames } from '../i18n.js';
+import { compareCountries, countryShown } from '../countries.js';
 
 // PLACE-LIST-BEGIN (tests/js/list-filter.test.js runs this block)
 /**
@@ -217,7 +218,7 @@ function PlacesPage() {
   const showImage = getShowField('image');
   const showNote = getShowField('note');
   const cats = withCurrent(sortedCategorySlugs(Object.keys(state.categoryColors)), f.category);
-  const countries = withCurrent([...new Set(all.map((/** @type {any} */ p) => p.country).filter(Boolean))].sort((a, b) => a.localeCompare(b)), f.country);
+  const countries = withCurrent([...new Set(all.map((/** @type {any} */ p) => p.country).filter(Boolean))].sort(compareCountries), f.country);
   const tagOptions = collectTags(all);
   // Editors only, and only while catalog updates are pending.
   const pending = canAdd ? placesWithCatalogUpdates().length : 0;
@@ -228,9 +229,10 @@ function PlacesPage() {
   const byLetter = mode === 'letter';
   const { grouped, keys } = groupAndSort(
     filtered,
-    (/** @type {any} */ p) => byCategory ? p.category : byLetter ? letterBucket(p.name) : (p.country || t('places.noCountry')),
+    (/** @type {any} */ p) => byCategory ? p.category : byLetter ? letterBucket(p.name) : (p.country ? countryShown(p.country, p.country_code) : t('places.noCountry')),
     (/** @type {any} */ p) => p.name,
-    byLetter
+    byLetter,
+    byCategory || byLetter ? null : compareNames
   );
 
   const filterCount = /** @type {string[]} */ (['status', 'country', 'category', 'catalog']).filter(k => /** @type {Record<string, any>} */ (f)[k] !== 'all').length
@@ -248,7 +250,7 @@ function PlacesPage() {
         <option value="want">${t('lists.want')}</option>
       <//>
       ${countries.length > 0 && html`<${FilterSelect} id="filter-country" value=${f.country} label=${t('lists.country')} onChange=${(/** @type {string} */ v) => patch({ country: v })}>
-        ${countries.map((/** @type {string} */ c) => html`<option key=${c} value=${c}>${c}</option>`)}
+        ${countries.map((/** @type {string} */ c) => html`<option key=${c} value=${c}>${countryShown(c)}</option>`)}
       <//>`}
       <${FilterSelect} id="filter-category" value=${f.category} label=${t('lists.category')} onChange=${(/** @type {string} */ v) => patch({ category: v })}>
         ${cats.map((/** @type {string} */ c) => html`<option key=${c} value=${c}>${displayCategory(c)}</option>`)}

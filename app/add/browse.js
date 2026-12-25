@@ -5,7 +5,8 @@ import { wireFilterPopover } from '../map/index.js';
 import { fetchCatalog } from '../places-list.js';
 import { enhanceSelectsIn, openConfirmModal } from '../select.js';
 import { closeModal } from '../modal.js';
-import { t } from '../i18n.js';
+import { t, compareNames } from '../i18n.js';
+import { compareCountries, countryShown } from '../countries.js';
 import { ErrorBox, html, useEffect, useRef, useState } from '../view.js';
 
 // The catalogue cache is a loose field on the shared state. Read at call
@@ -41,15 +42,15 @@ function notYetImported(raw) {
 
 /** @param {{ entries: any[] }} props */
 function BrowseList({ entries }) {
-  const meta = (/** @type {any} */ e) => [e.category, e.country].filter(Boolean).join(' · ');
+  const meta = (/** @type {any} */ e) => [e.category, countryShown(e.country, e.country_code)].filter(Boolean).join(' · ');
   // Filter dimensions drawn from the entries actually on offer (after
   // dedup), so the dropdowns never list a value with no matching row.
   // Categories are slugs; label them via displayCategory. Tags are empty
   // until catalog entries ship them, so that select self-hides.
   const fCats = [...new Set(entries.map(e => e.category).filter(Boolean))]
-    .sort((a, b) => displayCategory(a).localeCompare(displayCategory(b)));
+    .sort((a, b) => compareNames(displayCategory(a), displayCategory(b)));
   const fCountries = [...new Set(entries.map(e => e.country).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b));
+    .sort(compareCountries);
   const fTags = collectTags(entries);
   const hasFilters = fCats.length > 1 || fCountries.length > 1 || fTags.length > 0;
 
@@ -143,7 +144,7 @@ function BrowseList({ entries }) {
           ${fCats.length > 1 && html`<div class="ui-field"><select id="bf-category"><option value="all">${t('form.category')}</option>
             ${fCats.map(c => html`<option key=${c} value=${c}>${displayCategory(c)}</option>`)}</select></div>`}
           ${fCountries.length > 1 && html`<div class="ui-field"><select id="bf-country"><option value="all">${t('form.country')}</option>
-            ${fCountries.map(c => html`<option key=${c} value=${c}>${c}</option>`)}</select></div>`}
+            ${fCountries.map(c => html`<option key=${c} value=${c}>${countryShown(c)}</option>`)}</select></div>`}
           ${fTags.length > 0 && html`<div class="ui-field"><select id="bf-tag"><option value="all">${t('browse.tag')}</option>
             ${fTags.map(x => html`<option key=${x} value=${x}>${x}</option>`)}</select></div>`}
           <button type="button" class="filter-clear" id="browse-clear">${t('browse.clearFilters')}</button>

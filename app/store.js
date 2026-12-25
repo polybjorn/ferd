@@ -1,6 +1,6 @@
 import { batch, signal } from '@preact/signals';
 import { state } from './core.js';
-import { apiError, t } from './i18n.js';
+import { apiError, t, compareNames } from './i18n.js';
 import { applyAuth, categoryLabelsUrl, dataUrl, hasServer, isReadOnly } from './server.js';
 import { api, apiUrl } from './auth.js';
 import { normalizePlaceTags, normalizeTags } from './tags.js';
@@ -265,8 +265,8 @@ function buildManifest(routeMap, metaMap) {
     const name = data.region || '';
     (regions[name] = regions[name] || { name, routes: [] }).routes.push(entry);
   }
-  const out = Object.values(regions).sort((a, b) => (a.name === '' ? 1 : 0) - (b.name === '' ? 1 : 0) || a.name.localeCompare(b.name));
-  for (const r of out) r.routes.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const out = Object.values(regions).sort((a, b) => (a.name === '' ? 1 : 0) - (b.name === '' ? 1 : 0) || compareNames(a.name, b.name));
+  for (const r of out) r.routes.sort((a, b) => compareNames(a.name || '', b.name || ''));
   return { regions: out };
 }
 // Split a routes.json manifest into route items and metadata items, the

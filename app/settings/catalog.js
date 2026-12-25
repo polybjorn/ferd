@@ -1,7 +1,7 @@
 import { state } from '../core.js';
 import { reloadCatalogCache } from '../places-list.js';
 import { api } from '../auth.js';
-import { t } from '../i18n.js';
+import { t, compareNames } from '../i18n.js';
 import { renderAdminCatalog } from './account.js';
 import { openConfirmModal } from '../select.js';
 import { closeModal } from '../modal.js';
@@ -90,7 +90,7 @@ function CatalogManager() {
   const changed = () => { catalogChanged(); setVersion((/** @type {number} */ n) => n + 1); };
   const q = filter.trim().toLowerCase();
   const items = res.status === 'ok' && Array.isArray(res.data)
-    ? /** @type {AdminCatalogEntry[]} */ (res.data).slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')) : [];
+    ? /** @type {AdminCatalogEntry[]} */ (res.data).slice().sort((a, b) => compareNames(a.name || '', b.name || '')) : [];
   const clear = () => {
     openConfirmModal({
       title: t('catalog.removeAllTitle'),
@@ -145,7 +145,7 @@ export function openCatalogPicker() {
       alert(t('catalog.allIn'));
       return;
     }
-    places.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    places.sort((a, b) => compareNames(a.name || '', b.name || ''));
     openViewModal(html`<${CatalogPicker} places=${places} />`, { phone: 'fullscreen' });
   }).catch((/** @type {Error} */ err) => alert(t('catalog.pickerLoadFailed', { message: err.message })));
 }

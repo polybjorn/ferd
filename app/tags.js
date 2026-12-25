@@ -1,3 +1,4 @@
+import { compareNames } from './i18n.js';
 // Parse a comma-separated input into a trimmed, de-blanked array, or null if empty.
 /**
  * @param {string} str
@@ -59,7 +60,7 @@ export function collectTags(items) {
     const k = t.toLowerCase();
     if (!m.has(k)) m.set(k, t);
   }
-  return [...m.values()].sort((a, b) => a.localeCompare(b));
+  return [...m.values()].sort((a, b) => compareNames(a, b));
 }
 // Case-insensitive membership test for a filter value ('all' always matches).
 /** @param {string[] | undefined} tags @param {string} want */

@@ -1,10 +1,10 @@
 import { state } from './core.js';
-import { t } from './i18n.js';
+import { t, language, compareNames } from './i18n.js';
 import { featureVisible, placesEnabled } from './prefs.js';
 import { _selectCoarsePointer } from './select.js';
 
 /** @typedef {import('./core.js').Place} Place */
-/** @typedef {{ code: string, name: string }} Country */
+/** `name` is the listed (stored) English name, `label` what the user reads. @typedef {{ code: string, name: string, label: string }} Country */
 /** Normalised country names and aliases, each to its ISO code. @typedef {Object<string, string>} CountryNames */
 /** @typedef {{ countries: Country[], names: CountryNames }} CountryPick */
 /** @typedef {{ shapes: object, names: CountryNames }} CountryData */
@@ -42,10 +42,11 @@ function countryMatches(query, countries, names) {
   const note = (code, r) => { const had = rank.get(code); if (had === undefined || had > r) rank.set(code, r); };
   if (names[q]) note(names[q], 0);
   for (const c of countries) {
-    const n = normCountryName(c.name);
-    if (n.startsWith(q)) note(c.code, 1);
-    else if (n.includes(' ' + q)) note(c.code, 2);
-    else if (n.includes(q)) note(c.code, 3);
+    const n = normCountryName(c.label || c.name);
+    const own = normCountryName(c.name);
+    if (n.startsWith(q) || own.startsWith(q)) note(c.code, 1);
+    else if (n.includes(' ' + q) || own.includes(' ' + q)) note(c.code, 2);
+    else if (n.includes(q) || own.includes(q)) note(c.code, 3);
   }
   for (const key in names) if (key.startsWith(q)) note(names[key], 4);
   return countries.filter(c => rank.has(c.code)).sort((a, b) => (rank.get(a.code) ?? 0) - (rank.get(b.code) ?? 0));
@@ -78,10 +79,38 @@ function countryCodeOf(value, countries, names) {
  */
 function findCountry(value, countries, names) {
   const q = normCountryName(value);
-  return countries.find(c => c.code === names[q] || normCountryName(c.name) === q);
+  return countries.find(c => c.code === names[q] || normCountryName(c.name) === q || (!!c.label && normCountryName(c.label) === q));
 }
 // COUNTRY-MATCH-END
 export { countryCodeOf };
+/** @type {Intl.DisplayNames | null} */
+let displayNames = null;
+let displayNamesFor = '';
+/** The country's name in the active language by ISO code, or `fallback`. @param {string} code @param {string} fallback */
+export function countryLabel(code, fallback) {
+  if (!code) return fallback;
+  try {
+    if (displayNamesFor !== language()) {
+      displayNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames([language()], { type: 'region', fallback: 'none' }) : null;
+      displayNamesFor = language();
+    }
+    return (displayNames && displayNames.of(code.toUpperCase())) || fallback;
+  } catch { return fallback; }
+}
+/** @type {CountryNames | null} */
+let knownNames = null;
+/**
+ * A stored country as shown: translated by its code, or by a name the loaded
+ * list knows, else as stored. The stored value itself never changes.
+ * @param {string | undefined} name @param {string} [code]
+ */
+export function countryShown(name, code) {
+  if (!name) return '';
+  const c = code || (knownNames ? knownNames[normCountryName(name)] : '');
+  return c ? countryLabel(c, name) : name;
+}
+/** Comparison of two stored countries by what the user reads. @param {string} a @param {string} b */
+export function compareCountries(a, b) { return compareNames(countryShown(a), countryShown(b)); }
 /** @param {string} f @returns {Promise<any>} */
 function fetchCountryFile(f) {
   return fetch(COUNTRY_DATA_URL + f).then(r => {
@@ -91,13 +120,18 @@ function fetchCountryFile(f) {
 }
 /** @returns {Promise<CountryPick>} */
 export function loadCountryPick() {
+  if (state._countryPickLang !== language()) { state._countryPick = null; }
   if (!state._countryPick) {
+    state._countryPickLang = language();
     state._countryPick = Promise.all(['country-list.json', 'country-names.json'].map(fetchCountryFile))
-      .then(([list, names]) => ({
-        names,
-        countries: Object.entries(list).map(([code, name]) => ({ code, name }))
-          .sort((a, b) => a.name.localeCompare(b.name)),
-      }));
+      .then(([list, names]) => {
+        knownNames = names;
+        return {
+          names,
+          countries: Object.entries(list).map(([code, name]) => ({ code, name, label: countryLabel(code, name) }))
+            .sort((a, b) => compareNames(a.label, b.label)),
+        };
+      });
     state._countryPick.catch(() => { state._countryPick = null; });
   }
   return state._countryPick;
@@ -118,6 +152,10 @@ export function wireCountryPicker(id) {
 function mountCountryPicker(input, { countries, names }) {
   // An older place can hold a name off the list; it stays until replaced.
   let accepted = input.value.trim();
+  // The field shows the name in the active language; the form is handed the listed one.
+  const shownOf = (/** @type {string} */ v) => { const c = countries.find(x => x.name === v); return c ? c.label : v; };
+  const storedOf = (/** @type {string} */ v) => { const c = countries.find(x => x.label === v); return c ? c.name : v; };
+  if (input.value) input.value = shownOf(input.value);
   /** @type {Country[]} */
   let rows = [];
   let active = -1;
@@ -152,13 +190,13 @@ function mountCountryPicker(input, { countries, names }) {
     el.className = 'select-option';
     el.setAttribute('role', 'option');
     el.dataset.index = String(i);
-    const at = typed ? c.name.toLowerCase().indexOf(typed) : -1;
+    const at = typed ? c.label.toLowerCase().indexOf(typed) : -1;
     if (at < 0) {
-      el.textContent = c.name;
+      el.textContent = c.label;
     } else {
       const strong = document.createElement('strong');
-      strong.textContent = c.name.slice(at, at + typed.length);
-      el.append(c.name.slice(0, at), strong, c.name.slice(at + typed.length));
+      strong.textContent = c.label.slice(at, at + typed.length);
+      el.append(c.label.slice(0, at), strong, c.label.slice(at + typed.length));
     }
     return el;
   };
@@ -194,15 +232,17 @@ function mountCountryPicker(input, { countries, names }) {
   /** @param {string} name */
   const accept = name => {
     const changed = input.value !== name;
-    input.value = name;
     accepted = name;
+    // The form reads the listed name from this event, then renders it back as the label.
+    input.value = name;
     if (changed) input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.value = shownOf(name);
   };
   // Text that names no country reverts, so a form never holds an unlisted
   // name the user typed, and saving needs no extra check.
   const commit = () => {
     const typed = input.value.trim();
-    if (typed === accepted) { input.value = accepted; return; }
+    if (storedOf(typed) === accepted) { input.value = shownOf(accepted); return; }
     accept(typed ? canonicalCountry(typed, countries, names) ?? accepted : '');
   };
   // scrollIntoView would pan the whole page, map included, since a modal
@@ -232,7 +272,7 @@ function mountCountryPicker(input, { countries, names }) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       // A saved name would filter the list down to itself; show every choice.
-      if (list.hidden) open(input.value.trim() === accepted);
+      if (list.hidden) open(storedOf(input.value.trim()) === accepted);
       if (rows.length) setActive((active + (e.key === 'ArrowDown' ? 1 : rows.length - 1 + (active < 0 ? 1 : 0))) % rows.length);
     } else if (e.key === 'Escape' && !list.hidden) {
       e.preventDefault();

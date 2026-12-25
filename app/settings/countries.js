@@ -1,7 +1,7 @@
 import { dataLayer, visitedCountries } from '../store.js';
 import { countryCodeOf, loadCountryPick } from '../countries.js';
 import { CountryInput } from '../form-fields.js';
-import { t } from '../i18n.js';
+import { t, compareNames } from '../i18n.js';
 import { DialogHead, html, openViewModal, useEffect, useState } from '../view.js';
 
 /** @typedef {import('../countries.js').CountryPick} CountryPick */
@@ -27,7 +27,7 @@ function MarkedCountriesView() {
   const codes = visitedCountries.value;
   const nameOf = (/** @type {string} */ code) => {
     const hit = pick && pick.countries.find((/** @type {{ code: string }} */ c) => c.code === code);
-    return hit ? hit.name : code;
+    return hit ? hit.label : code;
   };
   const code = pick ? countryCodeOf(name, pick.countries, pick.names) : null;
   const add = () => {
@@ -38,7 +38,7 @@ function MarkedCountriesView() {
     if (input) input.blur();
   };
   const rows = codes.map((/** @type {string} */ c) => ({ code: c, name: nameOf(c) }))
-    .sort((/** @type {{ name: string }} */ a, /** @type {{ name: string }} */ b) => a.name.localeCompare(b.name));
+    .sort((/** @type {{ name: string }} */ a, /** @type {{ name: string }} */ b) => compareNames(a.name, b.name));
   return html`
     <${DialogHead} title=${t('settings.general.markedCountries')} />
     <div class="ui-dialog-body">

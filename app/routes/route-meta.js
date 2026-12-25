@@ -4,7 +4,7 @@ import { DoneFields, SelectOrNew, difficultyOptions } from '../form-fields.js';
 import { getShowField } from '../prefs.js';
 import { deleteRouteItem } from '../map/index.js';
 import { closeModal } from '../modal.js';
-import { t } from '../i18n.js';
+import { t, compareNames } from '../i18n.js';
 import { DialogHead, ErrorBox, Field, RadioPills, html, openViewModal, useState } from '../view.js';
 import { editRoutePlan, routeMetaValues } from './route-payload.js';
 
@@ -54,7 +54,7 @@ const valueOf = e => /** @type {HTMLInputElement} */ (e.currentTarget).value;
 function EditRoute({ route, regionName }) {
   const key = routeMetadataKey(route);
   const regions = ((state.manifest && state.manifest.regions) || [])
-    .map((/** @type {any} */ r) => r.name).filter(Boolean).sort((/** @type {string} */ a, /** @type {string} */ b) => a.localeCompare(b));
+    .map((/** @type {any} */ r) => r.name).filter(Boolean).sort((/** @type {string} */ a, /** @type {string} */ b) => compareNames(a, b));
   const [v, setV] = useState(() => routeMetaValues(route, regionName, regions));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

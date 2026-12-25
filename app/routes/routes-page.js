@@ -11,7 +11,7 @@ import { attachContextMenu } from '../context-menu.js';
 import { openAddModal } from '../lazy-open.js';
 import { IndexControls, FilterSelect, ListTabs, TagFilterButton, useFilters, useNavAdd, withCurrent } from '../list-controls.js';
 import { Fragment, html, mountPage, useEffect, useRef } from '../view.js';
-import { t } from '../i18n.js';
+import { t, compareNames } from '../i18n.js';
 
 // ROUTE-LIST-BEGIN (tests/js/list-filter.test.js runs this block)
 /**
@@ -116,7 +116,7 @@ function RoutesPage() {
   const regionNames = regions.map((/** @type {any} */ r) => r.name).slice().sort((/** @type {string} */ a, /** @type {string} */ b) => {
     if (a === '') return 1;
     if (b === '') return -1;
-    return a.localeCompare(b);
+    return compareNames(a, b);
   });
   const regionValues = withCurrent(regionNames.map((/** @type {string} */ n) => n.toLowerCase()), f.region);
   const regionLabel = new Map(regionNames.map((/** @type {string} */ n) => [n.toLowerCase(), displayRegion(n)]));
@@ -132,7 +132,7 @@ function RoutesPage() {
     (/** @type {string} */ a, /** @type {string} */ b) => {
       if (a === '') return 1;
       if (b === '') return -1;
-      return a.localeCompare(b);
+      return compareNames(a, b);
     }
   );
   const filterCount = /** @type {string[]} */ (['status', 'region', 'difficulty', 'rating']).filter(k => /** @type {Record<string, any>} */ (f)[k] !== 'all').length

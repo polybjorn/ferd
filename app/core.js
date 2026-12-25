@@ -1,7 +1,7 @@
 import { detectViewer, isReadOnly } from './server.js';
 import { dataLayer, syncSettled } from './store.js';
 import { DEFAULT_CONFIG, isImperial } from './prefs.js';
-import { language, t } from './i18n.js';
+import { language, t, compareNames } from './i18n.js';
 
 // Tableau 20 categorical palette, reordered: indices 0-9 are the saturated
 // hues in hue-spread order (blue, orange, green, red, teal, purple, gold,
@@ -224,6 +224,7 @@ export const state = {
   _glRoutesDraw: /** @type {(() => void) | null} */ (null),
   // Set by countries.js: the picker's list and the map layer's boundaries,
   // each fetched once per page load.
+  _countryPickLang: '',
   _countryPick: /** @type {Promise<import('./countries.js').CountryPick> | null} */ (null),
   _countryData: /** @type {Promise<import('./countries.js').CountryData> | null} */ (null),
   // map-phone: a search pick made off the map, replayed once the map is up.
@@ -309,7 +310,7 @@ export function sortedCategorySlugs(slugs) {
   return [...slugs].sort((a, b) => {
     if (a === '') return 1;
     if (b === '') return -1;
-    return a.localeCompare(b);
+    return compareNames(a, b);
   });
 }
 

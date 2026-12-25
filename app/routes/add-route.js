@@ -3,7 +3,7 @@ import { dataLayer } from '../store.js';
 import { DoneFields, FilePick, SelectOrNew, difficultyOptions } from '../form-fields.js';
 import { getShowField } from '../prefs.js';
 import { closeModal } from '../modal.js';
-import { t } from '../i18n.js';
+import { t, compareNames } from '../i18n.js';
 import { ErrorBox, Field, RadioPills, Toggle, html, useState } from '../view.js';
 import { gpxUploadPlan, routeMetaValues } from './route-payload.js';
 
@@ -14,7 +14,7 @@ const valueOf = e => /** @type {HTMLInputElement} */ (e.currentTarget).value;
 export function AddRoute() {
   // Skip the synthetic no-region group ("") when listing existing regions.
   const regions = (state.manifest ? state.manifest.regions.map((/** @type {any} */ r) => r.name).filter(Boolean) : [])
-    .sort((/** @type {string} */ a, /** @type {string} */ b) => a.localeCompare(b));
+    .sort((/** @type {string} */ a, /** @type {string} */ b) => compareNames(a, b));
   const [v, setV] = useState(() => routeMetaValues(null, '', regions));
   const [file, setFile] = useState(/** @type {File | null} */ (null));
   const [strip, setStrip] = useState(false);

@@ -1,6 +1,6 @@
 import { state } from '../core.js';
 import { dataLayer } from '../store.js';
-import { t } from '../i18n.js';
+import { t, compareNames } from '../i18n.js';
 import { closeTopModal } from '../modal.js';
 import { wrappedRouter } from '../router.js';
 import { DialogHead, ErrorBox, HideToggle, RowTag, html, openViewModal, useState } from '../view.js';
@@ -40,7 +40,7 @@ function RegionsView({ regions }) {
   const [rows, setRows] = /** @type {[RegionRowData[], SetRegionRows]} */ (useState(() => regions
     .filter(r => r.name)
     .map(r => ({ original: r.name, count: r.routes.length }))
-    .sort((a, b) => a.original.localeCompare(b.original))));
+    .sort((a, b) => compareNames(a.original, b.original))));
   // Edited names, keyed by the region's saved name.
   const [names, setNames] = /** @type {[Object<string, string>, (next: (n: Object<string, string>) => Object<string, string>) => void]} */ (useState({}));
   const [removed, setRemoved] = /** @type {[RegionRowData[], SetRegionRows]} */ (useState([]));

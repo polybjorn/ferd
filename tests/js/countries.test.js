@@ -79,3 +79,26 @@ test('the filled countries are those of visited places plus the ones marked by h
   assert.deepEqual([...filledCountryCodes([], ['IT'], names)], ['IT']);
   assert.equal(filledCountryCodes([], [], names).size, 0);
 });
+
+// Shown names: the picker matches typed text against the active language's
+// names, and the stored value stays the listed English name.
+test('a translated label is matched, and the listed name stays the stored one', () => {
+  const nb = new Intl.DisplayNames(['nb'], { type: 'region' });
+  const labelled = countries.map(c => ({ ...c, label: nb.of(c.code) }));
+  const hit = Array.from(countryMatches('Tysk', labelled, names))[0];
+  assert.equal(hit.label, 'Tyskland');
+  assert.equal(hit.name, 'Germany');
+  assert.equal(canonicalCountry('Tyskland', labelled, names), 'Germany');
+  assert.equal(countryCodeOf('Tyskland', labelled, names), 'DE');
+});
+
+test('names sort Å after Z in Norwegian whatever the browser language', () => {
+  const sorted = ['Åland', 'Zambia', 'Austria'].sort(new Intl.Collator('nb').compare);
+  assert.deepEqual(sorted, ['Austria', 'Zambia', 'Åland']);
+});
+
+test('a label that no alias knows still finds its country', () => {
+  const labelled = countries.map(c => ({ ...c, label: c.code === 'DE' ? 'Qzland' : c.name }));
+  assert.equal(Array.from(countryMatches('Qzl', labelled, names))[0].name, 'Germany');
+  assert.equal(canonicalCountry('Qzland', labelled, names), 'Germany');
+});

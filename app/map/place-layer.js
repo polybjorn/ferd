@@ -17,6 +17,7 @@ import { getMarkerSize, getPinStyle } from '../theme.js';
 import { bindSearchKeys } from './search-keys.js';
 import { html, renderFresh } from '../view.js';
 import { t } from '../i18n.js';
+import { countryShown } from '../countries.js';
 
 /** @typedef {import('./route-layer.js').LeafletMap} LeafletMap */
 /** @typedef {import('../core.js').Place} Place */
@@ -743,7 +744,7 @@ function dotMarker(category) {
 }
 /** @param {Place} p */
 function placeRow(p) {
-  return resultRow({ 'data-type': 'place', 'data-name': p.name }, dotMarker(/** @type {string} */ (p.category)), p.name, p.country || '');
+  return resultRow({ 'data-type': 'place', 'data-name': p.name }, dotMarker(/** @type {string} */ (p.category)), p.name, countryShown(p.country, p.country_code));
 }
 /** @param {Area} a */
 function areaRow(a) {

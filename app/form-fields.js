@@ -1,7 +1,7 @@
 import { html, Toggle, useEffect, useRef, useState } from './view.js';
 import { t } from './i18n.js';
 import { getShowField } from './prefs.js';
-import { wireCountryPicker } from './countries.js';
+import { wireCountryPicker, countryShown } from './countries.js';
 import { sortedCategorySlugs } from './core.js';
 import { areas, places } from './store.js';
 
@@ -133,7 +133,7 @@ export function DoneFields({ ids, label, dateLabel, on, onToggle, date, onDate, 
 /** @param {{ id: string, value: string, onInput: (s: string) => void, label?: string }} props */
 export function CountryInput({ id, value, onInput, label }) {
   useEffect(() => { wireCountryPicker(id); }, []);
-  return html`<div><input type="text" id=${id} aria-label=${label} value=${value} onInput=${(/** @type {Event} */ e) => onInput(valueOf(e))} /></div>`;
+  return html`<div><input type="text" id=${id} aria-label=${label} value=${countryShown(value)} onInput=${(/** @type {Event} */ e) => onInput(valueOf(e))} /></div>`;
 }
 
 /**

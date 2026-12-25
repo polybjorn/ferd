@@ -816,6 +816,15 @@ export function setLanguage(code) {
 // (2026-11-08) in every language, which reads the same in both.
 export function language() { return active; }
 
+/** @type {Record<string, Intl.Collator>} */
+const collators = {};
+/** The one collator for names shown in the active language, so lists sort by Ferd's language rather than the browser's. */
+export function nameCollator() {
+  return collators[active] ??= new Intl.Collator(active, { sensitivity: 'base' });
+}
+/** Compares two shown names in the active language. @param {string} a @param {string} b */
+export function compareNames(a, b) { return nameCollator().compare(a || '', b || ''); }
+
 // The text for an API error: the translation of its stable `code` when the
 // app has one, else the server's own message (an unknown code, or an older
 // server that sends none).

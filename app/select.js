@@ -4,7 +4,7 @@ import {
 import { areaHasGeometry } from './area-geo.js';
 import { closeTopModal, modalStack, popoverHost } from './modal.js';
 import { DialogHead, html, openViewModal } from './view.js';
-import { t } from './i18n.js';
+import { t, compareNames } from './i18n.js';
 import { effect, untracked } from '@preact/signals';
 import * as store from './store.js';
 
@@ -339,8 +339,8 @@ export function bindStoreToState() {
   effect(() => {
     const data = /** @type {import('./core.js').Manifest} */ (store.routes.value);
     untracked(() => {
-      for (const region of data.regions) region.routes.sort((a, b) => a.name.localeCompare(b.name));
-      data.regions.sort((a, b) => a.name.localeCompare(b.name));
+      for (const region of data.regions) region.routes.sort((a, b) => compareNames(a.name, b.name));
+      data.regions.sort((a, b) => compareNames(a.name, b.name));
       state.manifest = data;
       assignTrailSlugs(state.manifest);
     });

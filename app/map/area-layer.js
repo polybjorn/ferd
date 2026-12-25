@@ -1,5 +1,6 @@
 import { manifestRoutes, reduceMotion, state } from '../core.js';
 import { gpxUrlFor, routeStatusColor } from '../server.js';
+import { compareNames } from '../i18n.js';
 import {
   areaBbox, areaContains, areaSize, bboxesOverlap, placesInArea, tracksTouchArea,
 } from '../area-geo.js';
@@ -223,7 +224,7 @@ export function routesInArea(area, routes) {
 /** @param {LeafletMap} map @param {Area} area @param {{ lat: number, lng: number }} latlng */
 function openAreaPopup(map, area, latlng) {
   const entry = (state._areaLayers || []).find(x => x.area.id === area.id);
-  const byLabel = (/** @type {{ label: string }} */ x, /** @type {{ label: string }} */ y) => x.label.localeCompare(y.label);
+  const byLabel = (/** @type {{ label: string }} */ x, /** @type {{ label: string }} */ y) => compareNames(x.label, y.label);
   const places = placesInArea(area.geometry, state.places || [])
     .map(p => ({ label: p.name, done: p.visited, go: () => goToPlace(map, p) })).sort(byLabel);
   const routes = routesInArea(area, manifestRoutes()).then(found => found

@@ -16,7 +16,7 @@ import { dataLayer } from './store.js';
 import { loadedMap } from './map/load.js';
 import { api } from './auth.js';
 import { closeModal } from './modal.js';
-import { language, t } from './i18n.js';
+import { language, t, nameCollator } from './i18n.js';
 import {
   DialogHead, ErrorBox, html, openViewModal, useEffect, useRef, useState,
 } from './view.js';
@@ -419,11 +419,7 @@ export function letterBucket(name) {
 }
 // Sorted in the chosen language's collation, so the order matches the UI
 // rather than the browser (Norwegian: Æ Ø Å after Z). "#" bucket always last.
-/** @type {Record<string, Intl.Collator>} */
-const collators = {};
-export function nameCollator() {
-  return collators[language()] ??= new Intl.Collator(language(), { sensitivity: 'base' });
-}
+export { nameCollator };
 /**
  * @param {string} a
  * @param {string} b
