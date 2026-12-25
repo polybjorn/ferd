@@ -133,5 +133,22 @@ class RequestTest(unittest.TestCase):
                 prune.request("https://api.github.com/x", "t")
 
 
+class PruneReleasesTest(unittest.TestCase):
+    def test_only_superseded_beta_pages_go_on_the_given_host(self):
+        api = prune.RELEASE_APIS["codefloe"]
+        releases = [{"id": i, "tag_name": t, "prerelease": "beta" in t} for i, t in
+                    enumerate(["v2.1.0-beta.1", "v2.1.0-beta.2", "v2.1.0"])]
+        calls = []
+
+        def fake(url, token, method="GET", **_):
+            calls.append((method, url))
+            return releases if url.endswith("&page=1") else None
+
+        with mock.patch.object(prune, "request", side_effect=fake):
+            prune.prune_releases(api, "o/r", "t", dry_run=False)
+        self.assertEqual([c for c in calls if c[0] == "DELETE"],
+                         [("DELETE", "https://codefloe.com/api/v1/repos/o/r/releases/0")])
+
+
 if __name__ == "__main__":
     unittest.main()

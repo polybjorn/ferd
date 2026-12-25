@@ -1,17 +1,17 @@
-# The forge is origin and GitHub is a fast-forward copy with the full history.
-# Nothing is forced, so a commit made on GitHub stops the sync until it is
-# pulled into the forge. The sync waits for the attribution and prose checks,
-# the unit tests, the browser tests and the Lighthouse floors. A v* tag then
-# builds the ghcr images and the release APK here and publishes them to
-# GitHub, where self-hosters pull and Obtainium installs from.
+# The forge is origin, and CodeFloe and GitHub are fast-forward copies with the
+# full history. Nothing is forced, so a commit made on either copy stops its
+# sync until it is pulled into the forge. Both syncs wait for the attribution
+# and prose checks, ShellCheck, Semgrep, the unit tests, the browser tests and
+# the Lighthouse floors. A v* tag then builds the images and the release APK
+# here and publishes them to both hosts, once both have the tag.
 #
 # ci-actions is cloned through $GITHUB_SERVER_URL and its scripts run directly,
 # not through `uses:`. That form needs the CI host written out, this file goes
 # to GitHub with the history, and the denylist gate refuses the host name.
 #
 # NO_FORGE_REFS refuses forge issue refs in commit messages: commits sync to
-# GitHub, where one names another issue or none. `Closes #N` goes in the PR
-# description instead.
+# CodeFloe and GitHub, where one names another issue or none and a closing
+# keyword could close it. `Closes #N` goes in the PR description instead.
 name: CI
 
 on:
@@ -293,9 +293,51 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/commit-gate/commit-gate.sh"
 
+  shellcheck:
+    runs-on: docker
+    timeout-minutes: 5
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: ShellCheck
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq shellcheck >/dev/null
+          files=$(git ls-files | xargs grep -lIE '^#!.*sh' || true)
+          [ -n "$files" ] || { echo "no shell files found" >&2; exit 1; }
+          echo "$files" | xargs shellcheck -x
+
+  # Fails on findings the push or pull request adds. Older ones do not count,
+  # because the rules report safe code too, such as every variable URL.
+  # A tag has no earlier commit to compare with, so there it only reports.
+  semgrep:
+    runs-on: semgrep
+    timeout-minutes: 10
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+          DEPTH: "0"
+          EXTRA_REFS: ${{ github.event.pull_request.base.ref }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: Self-test the gate
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/semgrep-scan/selftest.sh"
+      - name: Scan for new findings
+        env:
+          RULESETS: default python javascript
+          FAIL_ON: new
+          BASELINE_COMMIT: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/semgrep-scan/scan.sh"
+
   github-sync:
     if: github.event_name == 'push'
-    needs: [attribution, prose, test, python-oldest, python-newest, e2e, lighthouse]
+    needs: [attribution, prose, test, python-oldest, python-newest, e2e, lighthouse, shellcheck, semgrep]
     runs-on: docker
     timeout-minutes: 10
     steps:
@@ -312,6 +354,32 @@ jobs:
         env:
           DEPLOY_KEY: ${{ secrets.PUBLISH_DEPLOY_KEY }}
           DENYLIST: ${{ secrets.DEPLOY_DENYLIST }}
+          REPO: polybjorn/ferd
+          REF: ${{ github.ref }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/github-sync/github-sync.sh"
+
+  # CodeFloe gets the same history and tags as GitHub. A separate job, so one
+  # host being down does not hold back the other's copy of main.
+  codefloe-sync:
+    if: github.event_name == 'push'
+    needs: [attribution, prose, test, python-oldest, python-newest, e2e, lighthouse, shellcheck, semgrep]
+    runs-on: docker
+    timeout-minutes: 10
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+          DEPTH: "0"
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: Self-test github-sync
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/github-sync/selftest.sh"
+      - name: Push to CodeFloe
+        env:
+          DEPLOY_KEY: ${{ secrets.CODEFLOE_DEPLOY_KEY }}
+          DENYLIST: ${{ secrets.DEPLOY_DENYLIST }}
+          HOST: codefloe.com
           REPO: polybjorn/ferd
           REF: ${{ github.ref }}
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/github-sync/github-sync.sh"
@@ -351,10 +419,12 @@ jobs:
   # Stable vX.Y.Z pushes X.Y.Z, X.Y, X and latest; a beta pushes X.Y.Z-beta.N
   # and beta only, so nobody on latest or a version line gets one. The token
   # is a GitHub classic PAT with write:packages and delete:packages, the
-  # latter for the prune.
+  # latter for the prune. ghcr.io is the address the docs give, since CodeFloe's
+  # download quota is shared by the whole account; CodeFloe gets a copy of the
+  # stable images only.
   image:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [release-gate, github-sync]
+    needs: [release-gate, github-sync, codefloe-sync]
     runs-on: docker
     timeout-minutes: 20
     env:
@@ -367,10 +437,10 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
-      - name: Install buildah and qemu
+      - name: Install buildah, qemu and skopeo
         run: |
           apt-get update -qq
-          apt-get install -y -qq buildah qemu-user-static >/dev/null
+          apt-get install -y -qq buildah qemu-user-static skopeo >/dev/null
       - name: Build both architectures
         run: |
           for arch in amd64 arm64; do
@@ -426,24 +496,43 @@ jobs:
             b manifest push --all --format v2s2 localhost/ferd:release "docker://$IMAGE:$t"
             echo "pushed $IMAGE:$t"
           done
+      # Copied rather than pushed again, so both registries serve one digest.
+      # No betas: nothing prunes images on CodeFloe.
+      - name: Copy a stable image to CodeFloe
+        env:
+          CODEFLOE_PACKAGE_TOKEN: ${{ secrets.CODEFLOE_PACKAGE_TOKEN }}
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          [[ $v =~ ^([0-9]+)\.([0-9]+)\.[0-9]+$ ]] || { echo "$v is a beta, not copied"; exit 0; }
+          tags="$v ${BASH_REMATCH[1]}.${BASH_REMATCH[2]} ${BASH_REMATCH[1]} latest"
+          [ -n "$CODEFLOE_PACKAGE_TOKEN" ] || { echo "the CODEFLOE_PACKAGE_TOKEN secret is not set" >&2; exit 1; }
+          auth="${RUNNER_TEMP:-/tmp}/codefloe-auth.json"
+          printf '%s' "$CODEFLOE_PACKAGE_TOKEN" \
+            | skopeo login --authfile "$auth" -u polybjorn --password-stdin codefloe.com
+          for t in $tags; do
+            skopeo copy -q --all --preserve-digests --dest-authfile "$auth" \
+              "docker://$IMAGE:$v" "docker://codefloe.com/polybjorn/ferd:$t"
+            echo "copied to codefloe.com/polybjorn/ferd:$t"
+          done
       # Superseded betas and untagged manifests no kept tag references
       # (scripts/prune-releases.py).
       - name: Delete superseded images
         env:
-          GITHUB_TOKEN: ${{ secrets.GHCR_TOKEN }}
-          GITHUB_REPOSITORY: polybjorn/ferd
+          TOKEN: ${{ secrets.GHCR_TOKEN }}
+          REPO: polybjorn/ferd
         run: python3 scripts/prune-releases.py images
 
-  # The signed release APK, attached to the tag's GitHub release, where
-  # Obtainium installs from. A beta tag builds the beta app (its own app ID)
-  # as a pre-release. Needs github-sync because a release for a tag GitHub
-  # lacks would create the tag there. The keystore is the permanent one in
-  # the Vault (reference.md, Android app); the release token is a GitHub
-  # fine-grained PAT with contents: write on polybjorn/ferd. No Gradle cache,
-  # so a signed build restores nothing another run wrote.
+  # The signed release APK, one build attached to the tag's release on both
+  # hosts, where Obtainium installs from. A beta tag builds the beta app (its
+  # own app ID) as a pre-release. Needs both syncs because a release for a tag
+  # the host lacks would create the tag there. The keystore is the permanent
+  # one in the Vault (reference.md, Android app); the release tokens are a
+  # GitHub fine-grained PAT with contents: write on polybjorn/ferd and a
+  # CodeFloe token that may write releases. No Gradle cache, so a signed build
+  # restores nothing another run wrote.
   apk:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [release-gate, github-sync]
+    needs: [release-gate, github-sync, codefloe-sync]
     runs-on: docker
     timeout-minutes: 20
     steps:
@@ -477,6 +566,7 @@ jobs:
       # Without the keystore the build comes out unsigned, and this fails it
       # rather than shipping one.
       - name: Verify the APK is signed
+        id: signed
         run: |
           apk=android/app/build/outputs/apk/release/app-release.apk
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
@@ -484,12 +574,25 @@ jobs:
           cp "$apk" "ferd-${GITHUB_REF_NAME#v}.apk"
       - name: Attach the APK to the GitHub release
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
-          GITHUB_REPOSITORY: polybjorn/ferd
-        run: python3 scripts/github-release.py "$GITHUB_REF_NAME" "ferd-${GITHUB_REF_NAME#v}.apk"
-      # The newest beta and every tag stay (scripts/prune-releases.py).
-      - name: Delete superseded beta releases
+          TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+          REPO: polybjorn/ferd
+        run: python3 scripts/publish-apk.py github "$GITHUB_REF_NAME" "ferd-${GITHUB_REF_NAME#v}.apk"
+      # Runs even when GitHub refused the upload, so one host's outage costs
+      # only its own release. The job is red either way.
+      - name: Attach the APK to the CodeFloe release
+        if: always() && steps.signed.outcome == 'success'
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
-          GITHUB_REPOSITORY: polybjorn/ferd
+          TOKEN: ${{ secrets.CODEFLOE_RELEASE_TOKEN }}
+          REPO: polybjorn/ferd
+        run: python3 scripts/publish-apk.py codefloe "$GITHUB_REF_NAME" "ferd-${GITHUB_REF_NAME#v}.apk"
+      # The newest beta and every tag stay (scripts/prune-releases.py).
+      - name: Delete superseded beta releases on GitHub
+        env:
+          TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+          REPO: polybjorn/ferd
         run: python3 scripts/prune-releases.py releases
+      - name: Delete superseded beta releases on CodeFloe
+        env:
+          TOKEN: ${{ secrets.CODEFLOE_RELEASE_TOKEN }}
+          REPO: polybjorn/ferd
+        run: python3 scripts/prune-releases.py releases --host codefloe

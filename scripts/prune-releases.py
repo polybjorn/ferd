@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Delete superseded beta releases and container images on GitHub.
+"""Delete superseded beta releases and container images.
 
-    python3 scripts/prune-releases.py releases [--dry-run]
+    python3 scripts/prune-releases.py releases [--host codefloe] [--dry-run]
     python3 scripts/prune-releases.py images --keep-commits 20 [--dry-run]
 
-releases: deletes the GitHub release of every beta a stable release has
-superseded. The newest beta stays even then, because beta testers' Obtainium
-filters release titles on "beta" and reports an error when none match. Tags
-are never touched.
+releases: deletes the release page of every beta a stable release has
+superseded, on GitHub unless --host says otherwise. The newest beta stays even
+then, because beta testers' Obtainium filters release titles on "beta" and
+reports an error when none match. Tags are never touched.
 
-images: deletes every ghcr version nothing keeps: superseded betas, commit
-builds past the newest --keep-commits, and untagged manifests that no kept
-tag references. Stable, latest, beta and dev tags always stay, and an untagged
+images: deletes every version on ghcr.io that nothing keeps: superseded betas,
+commit builds past the newest --keep-commits, and untagged manifests that no
+kept tag references. Stable, latest, beta and dev tags always stay, and an untagged
 manifest younger than an hour stays, since it may belong to a push still in
 progress.
 
-Reads GITHUB_TOKEN and GITHUB_REPOSITORY, as set in a workflow.
+Reads TOKEN and REPO (owner/name).
 """
 import argparse
 import base64
@@ -29,6 +29,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 API = "https://api.github.com"
+RELEASE_APIS = {"github": API, "codefloe": "https://codefloe.com/api/v1"}
 STABLE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 BETA = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)-beta\.(\d+)$")
 COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
@@ -115,10 +116,12 @@ def request(url, token, method="GET", accept="application/vnd.github+json", auth
 
 
 def paged(url, token):
+    # GitHub reads per_page and Forgejo limit, and each ignores the other. A host
+    # may cap the page below 100, so only an empty page ends the loop.
     page = 1
     while True:
         sep = "&" if "?" in url else "?"
-        batch = request(f"{url}{sep}per_page=100&page={page}", token)
+        batch = request(f"{url}{sep}per_page=100&limit=100&page={page}", token)
         if not batch:
             return
         yield from batch
@@ -133,14 +136,14 @@ def delete(url, token):
             raise
 
 
-def prune_releases(repo, token, dry_run):
-    releases = list(paged(f"{API}/repos/{repo}/releases", token))
+def prune_releases(api, repo, token, dry_run):
+    releases = list(paged(f"{api}/repos/{repo}/releases", token))
     old = superseded_betas([r["tag_name"] for r in releases])
     for r in releases:
         if r["tag_name"] in old and r["prerelease"]:
             print(f"delete release {r['tag_name']}")
             if not dry_run:
-                delete(f"{API}/repos/{repo}/releases/{r['id']}", token)
+                delete(f"{api}/repos/{repo}/releases/{r['id']}", token)
 
 
 def registry_token(repo, token):
@@ -179,12 +182,13 @@ def prune_images(repo, token, keep_commits, dry_run):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", choices=["releases", "images"])
+    ap.add_argument("--host", choices=list(RELEASE_APIS), default="github")
     ap.add_argument("--keep-commits", type=int, default=20)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
-    token, repo = os.environ["GITHUB_TOKEN"], os.environ["GITHUB_REPOSITORY"]
+    token, repo = os.environ["TOKEN"], os.environ["REPO"]
     if args.what == "releases":
-        prune_releases(repo, token, args.dry_run)
+        prune_releases(RELEASE_APIS[args.host], repo, token, args.dry_run)
     else:
         prune_images(repo, token, args.keep_commits, args.dry_run)
 

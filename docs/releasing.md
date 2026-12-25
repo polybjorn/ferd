@@ -18,15 +18,28 @@ Deprecate before removing where reasonable.
    git push origin main vX.Y.Z
    ```
 
-3. Once the forge CI's `apk` job has attached the APK, the release exists on GitHub. Set its title and notes:
+3. Once the forge CI's `apk` job has attached the APK, the release exists on GitHub and CodeFloe, titled "Ferd X.Y.Z". Add the notes on GitHub, then paste the same text on [CodeFloe](https://codefloe.com/polybjorn/ferd/releases) with the release's Edit button:
 
    ```sh
-   gh release edit vX.Y.Z --title "Ferd X.Y.Z" --notes-file <notes>
+   gh release edit vX.Y.Z --repo polybjorn/ferd --notes-file <notes>
    ```
 
-The tag runs the forge CI (`.forgejo/workflows/ci.yml`). After the tests pass and the tag reaches GitHub, its `image` job pushes the images `:X`, `:X.Y`, `:X.Y.Z` and `:latest` to ghcr, and its `apk` job attaches the signed Android APK to the GitHub release. Both publish with GitHub tokens kept as forge secrets: `GHCR_TOKEN` (a classic token with `write:packages` and `delete:packages`) and `GH_RELEASE_TOKEN` (a fine-grained token with contents write on `polybjorn/ferd`). The `apk` job also reads the four `ANDROID_*` keystore secrets.
+The tag runs the forge CI (`.forgejo/workflows/ci.yml`). After the tests pass, `github-sync` and `codefloe-sync` push the tag to both hosts. Then the `image` job pushes the images `:X`, `:X.Y`, `:X.Y.Z` and `:latest` to ghcr and copies them to CodeFloe with the same digests, and the `apk` job attaches one signed Android APK to the release on each host. ghcr stays the address in the docs, since CodeFloe's monthly download quota is shared by the whole account.
 
-After the release, both jobs prune what it superseded with `scripts/prune-releases.py`. `apk` deletes the release pages of older betas, keeping the newest beta, since beta testers' Obtainium filters on "beta" in the title and reports an error when no release matches. `image` deletes superseded beta images, and the untagged platform images a kept tag no longer references. Tags stay: deleting one on GitHub alone would not hold anyway, since the forge sync pushes it back. A beta line that never shipped as its own stable, such as `1.6.0-beta.*` that became 2.0.0, counts as superseded by the stable that absorbed it. `--dry-run` lists what a run would delete.
+A host that refuses the tag, the APK or an image turns the run red. If a sync fails, no image or APK is published on either host. Rerun the failed jobs once the host answers. `apk` then builds a new APK and replaces it on both hosts, so they keep the same file.
+
+The forge holds the publishing secrets:
+
+| Secret | What it is |
+| --- | --- |
+| `PUBLISH_DEPLOY_KEY`, `CODEFLOE_DEPLOY_KEY` | deploy keys that push `main` and the tags to GitHub and CodeFloe |
+| `GHCR_TOKEN` | GitHub classic token with `write:packages` and `delete:packages` |
+| `GH_RELEASE_TOKEN` | GitHub fine-grained token with contents write on `polybjorn/ferd` |
+| `CODEFLOE_PACKAGE_TOKEN` | CodeFloe token that writes packages |
+| `CODEFLOE_RELEASE_TOKEN` | CodeFloe token that writes releases |
+| `ANDROID_*` (four) | the APK signing keystore and its passwords |
+
+After the release, both jobs prune what it superseded with `scripts/prune-releases.py`. `apk` deletes the release pages of older betas on both hosts, keeping the newest beta, since beta testers' Obtainium filters on "beta" in the title and reports an error when no release matches. `image` deletes superseded beta images, and the untagged platform images a kept tag no longer references. Tags stay: deleting one on GitHub or CodeFloe alone would not hold anyway, since the forge sync pushes it back. A beta line that never shipped as its own stable, such as `1.6.0-beta.*` that became 2.0.0, counts as superseded by the stable that absorbed it. `--dry-run` lists what a run would delete.
 
 Both publish jobs wait for the tests and `release-gate`, which together fail the release unless:
 
@@ -45,4 +58,4 @@ git tag -s -a vX.Y.Z-beta.N -m "Ferd X.Y.Z-beta.N"
 git push origin vX.Y.Z-beta.N
 ```
 
-`apk` builds the beta app (`io.github.polybjorn.ferd.beta`, shown as "Ferd beta") as a pre-release, and `image` pushes only `:X.Y.Z-beta.N` and `:beta`. Put the notes on the pre-release with `--title "Ferd X.Y.Z-beta.N"`. The title must contain "beta": the README tells Obtainium beta testers to filter release titles on it.
+`apk` builds the beta app (`io.github.polybjorn.ferd.beta`, shown as "Ferd beta") as a pre-release, and `image` pushes only `:X.Y.Z-beta.N` and `:beta`, to ghcr alone. Add the notes on both hosts as for a stable release, and keep the title "Ferd X.Y.Z-beta.N". It must contain "beta": the README tells Obtainium beta testers to filter release titles on it.

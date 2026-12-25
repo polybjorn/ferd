@@ -1,0 +1,8 @@
+# Replaces Semgrep's built-in ignore list, so everything not named here is
+# scanned.
+
+# Upstream code, updated by version (scripts/vendor-versions.json).
+vendor/
+# The tests build URLs and patterns at run time against a local server, which
+# the rules report on every new test.
+tests/
