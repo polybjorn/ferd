@@ -7,7 +7,7 @@ If you'd rather run in a container, see [docker.md](docker.md).
 ## Install
 
 ```sh
-git clone https://github.com/polybjorn/ferd.git
+git clone https://codefloe.com/polybjorn/ferd.git
 cd ferd
 cp tools/config.example.json tools/config.json
 python3 tools/api.py

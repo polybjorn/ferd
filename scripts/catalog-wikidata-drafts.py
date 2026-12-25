@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SPARQL = "https://query.wikidata.org/sparql"
-USER_AGENT = "ferd-catalog-drafts/1.0 (https://github.com/polybjorn/ferd)"
+USER_AGENT = "ferd-catalog-drafts/1.0 (https://codefloe.com/polybjorn/ferd)"
 THUMB_WIDTH = 1280
 
 _spec = importlib.util.spec_from_file_location("catalog_image_credits", Path(__file__).resolve().parent / "catalog-image-credits.py")

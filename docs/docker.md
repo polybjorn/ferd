@@ -10,7 +10,7 @@ If you'd rather run it as a plain Python process, see [python.md](python.md).
 ## Quickstart
 
 ```sh
-git clone https://github.com/polybjorn/ferd.git
+git clone https://codefloe.com/polybjorn/ferd.git
 cd ferd
 mkdir -p data
 cp site-config.example.json data/site-config.json
@@ -24,7 +24,7 @@ To reach it from other devices on your LAN, the container already listens on eve
 
 ## Which tag to pick
 
-Ferd publishes multi-arch (amd64, arm64) images to GitHub Container Registry:
+Ferd publishes multi-arch (amd64, arm64) images to GitHub Container Registry. CodeFloe carries a copy of each under `codefloe.com/polybjorn/ferd` with the same tags, which you can use in place of `ghcr.io/polybjorn/ferd` when `ghcr.io` is unavailable:
 
 | Tag | What it is | When to pick it |
 |---|---|---|

@@ -114,7 +114,7 @@ def fetch_overpass(relation: int, url: str = OVERPASS_URL, query=overpass_query)
   """POST `query(relation)` to Overpass and return the parsed answer.
   Raises ValidationError on a network error, a non-200 or a bad body."""
   data = urlencode({"data": query(relation)}).encode()
-  req = urllib.request.Request(url, data=data, headers={"User-Agent": "Ferd catalog import (https://github.com/polybjorn/ferd)"})
+  req = urllib.request.Request(url, data=data, headers={"User-Agent": "Ferd catalog import (https://codefloe.com/polybjorn/ferd)"})
   try:
     with urllib.request.urlopen(req, timeout=OVERPASS_TIMEOUT_S) as resp:
       body = resp.read(OVERPASS_MAX_BYTES + 1)

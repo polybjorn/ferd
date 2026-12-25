@@ -36,7 +36,7 @@ Many travel maps are an account on someone else's service, which decides what ha
 ### Python
 
 ```sh
-git clone https://github.com/polybjorn/ferd.git
+git clone https://codefloe.com/polybjorn/ferd.git
 cd ferd
 cp tools/config.example.json tools/config.json
 python3 tools/api.py
@@ -49,7 +49,7 @@ Open http://localhost:8091 and register the first account. See [python.md](docs/
 Quickstart against [`compose.yml`](compose.yml):
 
 ```sh
-git clone https://github.com/polybjorn/ferd.git
+git clone https://codefloe.com/polybjorn/ferd.git
 cd ferd
 mkdir -p data
 cp site-config.example.json data/site-config.json
@@ -61,7 +61,7 @@ Open http://localhost:8090 and register the first account. See [docker.md](docs/
 
 ### Android
 
-The app connects to your server or keeps the map on the phone. Install it through Obtainium, which also updates it, or download the APK from the [latest release](https://github.com/polybjorn/ferd/releases/latest). Beta versions are a separate app, see [Ferd for Android](android/README.md#beta-versions).
+The app connects to your server or keeps the map on the phone. Install it through Obtainium, which also updates it, or download the APK from the [latest release](https://codefloe.com/polybjorn/ferd/releases/latest). Beta versions are a separate app, see [Ferd for Android](android/README.md#beta-versions).
 
 [<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/polybjorn/ferd)
 
@@ -75,7 +75,7 @@ The app connects to your server or keeps the map on the phone. Install it throug
 - [Themes](docs/themes.md): the bundled themes, and making one
 - [Troubleshooting](docs/troubleshooting.md): console messages you can ignore
 - [All documentation](docs/README.md): also the API, the architecture and releasing
-- [Contributing](CONTRIBUTING.md) (bug reports and ideas go to the [issue tracker](https://github.com/polybjorn/ferd/issues)), [Security](SECURITY.md) and the [roadmap](docs/roadmap.md)
+- [Contributing](CONTRIBUTING.md) (bug reports and ideas go to the [issue tracker](https://codefloe.com/polybjorn/ferd/issues)), [Security](SECURITY.md) and the [roadmap](docs/roadmap.md)
 
 ## Limits
 

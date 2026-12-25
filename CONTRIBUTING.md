@@ -90,4 +90,8 @@ The tests above start from a fresh database and the current frontend, so they do
 
 ## Reporting issues
 
-Open a GitHub issue with: what you did, what happened, what you expected, and the API server log if relevant. If it's a security issue, do not file it publicly: follow [SECURITY.md](SECURITY.md), which prefers GitHub private vulnerability reporting.
+Open an issue on [CodeFloe](https://codefloe.com/polybjorn/ferd/issues), the preferred home, or on GitHub, which is fine too, with: what you did, what happened, what you expected, and the API server log if relevant. If it's a security issue, do not file it publicly: follow [SECURITY.md](SECURITY.md), which goes by email.
+
+## Where issues and pull requests go
+
+CodeFloe is Ferd's home and the preferred place for both; GitHub is fine too. A GitHub issue is answered where it was opened and tracked on the maintainer's own forge. A pull request from either host is applied there with its author kept, reaches both hosts through the sync, and is then closed with a link to the commit. Nothing is merged on GitHub or CodeFloe, since a merge there would stop the sync, so expect your pull request to close rather than merge.

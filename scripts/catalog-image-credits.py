@@ -21,7 +21,7 @@ from pathlib import Path
 
 API = "https://commons.wikimedia.org/w/api.php"
 # Commons asks automated clients for a descriptive User-Agent.
-USER_AGENT = "ferd-catalog-credits/1.0 (https://github.com/polybjorn/ferd)"
+USER_AGENT = "ferd-catalog-credits/1.0 (https://codefloe.com/polybjorn/ferd)"
 BATCH = 50
 NO_AUTHOR = re.compile(r"^No machine-readable author provided\. (.+?)(?:~commonswiki)? assumed\b")
 COMMONS_PATH = re.compile(r"^/wikipedia/commons/(?:thumb/)?[0-9a-f]/[0-9a-f]{2}/([^/]+)")
