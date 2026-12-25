@@ -145,8 +145,7 @@ const STRINGS = {
   'backup.exportFailed': 'Export failed: {message}',
   'backup.import': 'Import',
   'backup.importFailed': 'Import failed: {message}',
-  'backup.imported': 'Imported {places} places and {routes} routes. Reloading…',
-  'backup.importedAreas': 'Imported {places} places, {areas} areas and {routes} routes. Reloading…',
+  'backup.imported': 'Imported {list}. Reloading…',
   'backup.replaceBody': 'This replaces your current on-device map (places and routes) with the contents of the zip.',
   'backup.exportRead': 'Could not read export',
 
@@ -161,9 +160,12 @@ const STRINGS = {
   'account.geojsonDesc': 'Download places, areas and routes for QGIS and other map tools.',
   'account.import': 'Import',
   'account.replaceBody': 'This replaces all of your current places, routes, and preferences with the contents of the zip. It cannot be undone.',
-  'account.importedPlaces': '{n} places',
-  'account.importedAreas': '{n} areas',
-  'account.importedRoutes': '{n} routes',
+  'account.importedPlaces.one': '{count} place',
+  'account.importedPlaces.other': '{count} places',
+  'account.importedAreas.one': '{count} area',
+  'account.importedAreas.other': '{count} areas',
+  'account.importedRoutes.one': '{count} route',
+  'account.importedRoutes.other': '{count} routes',
   'account.imported': 'Imported {list}.',
   'account.nothingImported': 'Nothing was imported.',
   'account.password': 'Password',
@@ -427,10 +429,14 @@ const STRINGS = {
   'area.countryMarked': '{name} is already marked as visited.',
   'area.markCountry': 'Mark as visited',
   'area.fallbackName': 'Area {n}',
-  'area.parsed.one': '{polygons} polygon, {points} points.',
-  'area.parsed.other': '{polygons} polygons, {points} points.',
+  'area.polygons.one': '{n} polygon',
+  'area.polygons.other': '{n} polygons',
+  'area.points.one': '{n} point',
+  'area.points.other': '{n} points',
+  'area.parsed': '{polygons}, {points}.',
   'area.simplified': 'Simplified on save.',
-  'area.ignored': 'Ignored {count} without a polygon.',
+  'area.ignored.one': 'Ignored {n} without a polygon.',
+  'area.ignored.other': 'Ignored {n} without a polygon.',
   'area.noBoundary': 'No boundary found. Try the full name, or add the region or country.',
   'area.searchFailed': 'The search failed. Check your connection, or use a file.',
   'area.fileTooBig': 'The file is over 25 MB.',
@@ -747,6 +753,13 @@ const TABLES = { en: STRINGS };
 // their own whatever the UI is in now.
 export const LANGUAGES = /** @type {[string, string][]} */ ([['en', 'English'], ['nb', 'Norsk bokmål']]);
 
+// Adds a language's table without a file behind it, so a test can try a
+// language the app does not ship.
+/** @param {string} code @param {Record<string, string>} table */
+export function registerTable(code, table) {
+  LOADERS[code] = () => Promise.resolve(table);
+}
+
 let active = 'en';
 
 // The table code for a BCP 47 tag such as navigator.language. Nynorsk and
@@ -784,23 +797,39 @@ export function setLanguage(code) {
 // (2026-11-08) in every language, which reads the same in both.
 export function language() { return active; }
 
-/** @param {string} k */
-function lookup(k) {
-  const table = TABLES[active];
-  if (table && k in table) return table[k];
-  return k in STRINGS ? /** @type {Record<string, string>} */ (STRINGS)[k] : undefined;
+/** @param {string} k @param {string} lang */
+function lookupIn(k, lang) {
+  const table = TABLES[lang];
+  return table && k in table ? table[k] : undefined;
+}
+
+// The plural category a language gives a count: one, few, many, other...
+/** @param {string} lang @param {number} count */
+function category(lang, count) {
+  try { return new Intl.PluralRules(lang).select(count); } catch { return 'other'; }
+}
+
+// A key's template. With a count, the form is the active language's plural
+// category for it, then its .other, then the bare key. A key the active table
+// lacks falls back to English, whose forms are chosen by English rules.
+/** @param {string} key @param {number | undefined} count */
+function lookup(key, count) {
+  for (const lang of active === 'en' ? ['en'] : [active, 'en']) {
+    if (typeof count === 'number') {
+      const found = lookupIn(key + '.' + category(lang, count), lang) ?? lookupIn(key + '.other', lang);
+      if (found !== undefined) return found;
+    }
+    const plain = lookupIn(key, lang);
+    if (plain !== undefined) return plain;
+  }
+  return undefined;
 }
 
 // Splits a template at its {name} slots, so a slot can hold a vnode as well
-// as text. A `count` var picks the .one or .other variant of the key.
+// as text. A numeric `count` var picks the key's plural form for the language.
 /** @param {string} key @param {Record<string, unknown>} [vars] */
 function parts(key, vars) {
-  let k = key;
-  if (vars && typeof vars.count === 'number') {
-    const variant = key + (vars.count === 1 ? '.one' : '.other');
-    if (lookup(variant) !== undefined) k = variant;
-  }
-  const template = lookup(k) ?? key;
+  const template = lookup(key, vars && typeof vars.count === 'number' ? vars.count : undefined) ?? key;
   return template.split(/\{(\w+)\}/).map((piece, i) => {
     if (i % 2 === 0) return piece;
     return vars && piece in vars ? vars[piece] : '{' + piece + '}';

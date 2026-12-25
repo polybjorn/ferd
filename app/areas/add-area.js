@@ -257,9 +257,12 @@ export function AddArea() {
       setV((/** @type {any} */ prev) => prev.name.trim() ? prev
         : { ...prev, name: (n === 1 && result.features[0].name) || f.name.replace(/\.(geo)?json$/i, '') });
       const points = result.features.reduce((sum, x) => sum + _areaPointCount(x.polygons), 0);
-      setInfo(t('area.parsed', { count: n, polygons: grpNum(n), points: grpNum(points) }) +
+      setInfo(t('area.parsed', {
+        polygons: t('area.polygons', { count: n, n: grpNum(n) }),
+        points: t('area.points', { count: points, n: grpNum(points) }),
+      }) +
         (points > AREA_TARGET_POINTS ? ' ' + t('area.simplified') : '') +
-        (result.ignored ? ' ' + t('area.ignored', { count: grpNum(result.ignored) }) : ''));
+        (result.ignored ? ' ' + t('area.ignored', { count: result.ignored, n: grpNum(result.ignored) }) : ''));
     }).catch(err => setError(err.message));
   };
 

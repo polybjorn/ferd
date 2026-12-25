@@ -503,9 +503,9 @@ function BackupPanel() {
   const runImport = (file, mode) => localBackup.importZip(file, mode).then(res => {
     setTimeout(() => location.reload(), 900);
     return {
-      message: res.areas
-        ? t('backup.importedAreas', { places: res.places, areas: res.areas, routes: res.routes })
-        : t('backup.imported', { places: res.places, routes: res.routes }),
+      message: importedList({ places: res.places, areas: res.areas, gpx: res.routes })
+        ? t('backup.imported', { list: importedList({ places: res.places, areas: res.areas, gpx: res.routes }) })
+        : t('account.nothingImported'),
       reloading: true,
     };
   }, e => { throw new Error(t('backup.importFailed', { message: e.message })); });
@@ -599,13 +599,21 @@ function runServerImport(file, mode) {
     const data = await r.json().catch(/** @returns {null} */ () => null);
     if (!r.ok) throw new Error((data && data.error) || ('HTTP ' + r.status));
     const c = /** @type {ImportResponse} */ (data).imported || {};
-    const parts = [];
-    if (c.places) parts.push(t('account.importedPlaces', { n: c.places }));
-    if (c.areas) parts.push(t('account.importedAreas', { n: c.areas }));
-    if (c.gpx) parts.push(t('account.importedRoutes', { n: c.gpx }));
+    const list = importedList(c);
     sync().then(() => { wrappedRouter(); });
-    return { message: parts.length ? t('account.imported', { list: parts.join(', ') }) : t('account.nothingImported') };
+    return { message: list ? t('account.imported', { list }) : t('account.nothingImported') };
   });
+}
+
+// "1 place, 2 routes" from import counts, each with its own plural form;
+// empty when nothing was imported.
+/** @param {{ places?: number, areas?: number, gpx?: number }} c */
+function importedList(c) {
+  const parts = [];
+  if (c.places) parts.push(t('account.importedPlaces', { count: c.places }));
+  if (c.areas) parts.push(t('account.importedAreas', { count: c.areas }));
+  if (c.gpx) parts.push(t('account.importedRoutes', { count: c.gpx }));
+  return parts.join(', ');
 }
 
 /** @param {{ onChanged: () => void }} props */

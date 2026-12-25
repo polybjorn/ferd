@@ -11,7 +11,8 @@ const dir = path.join(__dirname, '..', '..', 'app');
 const files = fs.readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.js') && !/^i18n(-\w+)?\.js$/.test(f));
 const source = files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 
-const base = key => key.replace(/\.(one|other)$/, '');
+const FORM = /\.(zero|one|two|few|many|other)$/;
+const base = key => key.replace(FORM, '');
 const load = () => import(path.join(dir, 'i18n.js'));
 
 test('every key a view asks for is in the table', async () => {
@@ -101,10 +102,45 @@ test('every language table matches the English keys, slots and plurals', async (
     assert.deepEqual(extra, [], code + ' has keys English lacks');
     const mismatched = stringKeys().filter(k => slots(table[k]) !== slots(en[k]));
     assert.deepEqual(mismatched, [], code + ' slot names differ');
-    const plural = /\.(one|other)$/;
-    const pairs = t => new Set(Object.keys(t).filter(k => plural.test(k)).map(k => k.replace(plural, '')));
-    const unpaired = [...pairs(table)].filter(b => !(b + '.one' in table && b + '.other' in table));
-    assert.deepEqual(unpaired, [], code + ' has a plural without both forms');
+    const pairs = t => new Set(Object.keys(t).filter(k => FORM.test(k)).map(base));
+    // Each plural key carries the forms its own language needs, plus .other.
+    const needed = new Set(new Intl.PluralRules(code).resolvedOptions().pluralCategories.concat('other'));
+    const wrong = [...pairs(table)].filter(b => {
+      const have = Object.keys(table).filter(k => base(k) === b && k !== b).map(k => k.slice(b.length + 1));
+      return have.length !== needed.size || !have.every(f => needed.has(f));
+    });
+    assert.deepEqual(wrong, [], code + ' has a plural without the forms it needs');
     assert.deepEqual([...pairs(table)].sort(), [...pairs(en)].sort());
   }
+});
+
+test('a language with more plural forms picks each one', async () => {
+  const i18n = await load();
+  i18n.registerTable('pl', {
+    'x.one': '{count} plik',
+    'x.few': '{count} pliki',
+    'x.many': '{count} plików',
+    'x.other': '{count} pliku',
+  });
+  try {
+    await i18n.setLanguage('pl');
+    assert.equal(i18n.t('x', { count: 1 }), '1 plik');
+    assert.equal(i18n.t('x', { count: 2 }), '2 pliki');
+    assert.equal(i18n.t('x', { count: 5 }), '5 plików');
+    assert.equal(i18n.t('x', { count: 22 }), '22 pliki');
+    assert.equal(i18n.t('x', { count: 1.5 }), '1.5 pliku');
+    // A key the table lacks reads English, by English rules.
+    assert.equal(i18n.t('account.importedRoutes', { count: 22 }), '22 routes');
+    assert.equal(i18n.t('account.importedRoutes', { count: 1 }), '1 route');
+  } finally {
+    await i18n.setLanguage('en');
+  }
+});
+
+test('imported counts read right with one place and one route', async () => {
+  const { t, setLanguage } = await load();
+  const list = (p, r) => [t('account.importedPlaces', { count: p }), t('account.importedRoutes', { count: r })].join(', ');
+  assert.equal(list(1, 1), '1 place, 1 route');
+  await setLanguage('nb');
+  try { assert.equal(list(1, 1), '1 sted, 1 rute'); } finally { await setLanguage('en'); }
 });

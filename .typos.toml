@@ -4,3 +4,4 @@ extend-exclude = ["vendor/", "catalog.json", "app/i18n-nb.js"]
 [default.extend-words]
 ba = "ba"
 nam = "nam"
+rute = "rute"

@@ -4,6 +4,9 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+- Counted text picks its plural form with the language's own rules, so a language with more than one and many (Polish, for example) can be translated. The import messages now give each count its own form, so importing one place and one route reads correctly.
+
 ### Fixed
 - The Android app pauses its page when you leave it or turn the screen off, resumes when you return, and ends the page when you back out of the app. Until now nothing told the page to stop, so it could keep using the battery in the background.
 
