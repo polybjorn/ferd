@@ -11,7 +11,8 @@ function block(name) {
   return m[1];
 }
 const tagsIncludeAll = (tags, wants) => wants.every(w => (tags || []).includes(w));
-const ctx = vm.createContext({ tagsIncludeAll });
+const countryShown = (name, code) => (code === 'NO' ? 'Norge' : name);
+const ctx = vm.createContext({ tagsIncludeAll, countryShown });
 vm.runInContext(block('PLACE-LIST') + block('ROUTE-LIST') + ';this.placeMatches = placeMatches; this.routeMatches = routeMatches;', ctx);
 
 const all = { search: '', status: 'all', category: 'all', country: 'all', catalog: 'all', tags: [] };
@@ -20,6 +21,12 @@ const place = { name: 'Kjerag', note: 'Boulder', category: 'hike', country: 'Nor
 test('a place matches the search on name, note, category, country or tag', () => {
   for (const q of ['kjer', 'boulder', 'HIKE', 'norw', 'wild']) assert.ok(ctx.placeMatches(place, { ...all, search: q }, () => false), q);
   assert.ok(!ctx.placeMatches(place, { ...all, search: 'sweden' }, () => false));
+});
+
+test('a place matches the search on its country name in the chosen language', () => {
+  const no = { ...place, country_code: 'NO' };
+  assert.ok(ctx.placeMatches(no, { ...all, search: 'norg' }, () => false));
+  assert.ok(!ctx.placeMatches(place, { ...all, search: 'norg' }, () => false));
 });
 
 test('place filters narrow by status, category, country, catalog and tags', () => {

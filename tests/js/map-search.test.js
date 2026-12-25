@@ -13,7 +13,7 @@ function fn(name) {
 }
 
 function search(q, { state, places = true }) {
-  const ctx = { state, placesEnabled: () => places };
+  const ctx = { state, placesEnabled: () => places, countryShown: (name, code) => (code === 'NO' ? 'Norge' : name) };
   vm.createContext(ctx);
   vm.runInContext(`${fn('searchMatches')}\nglobalThis.__r = searchMatches(${JSON.stringify(q)});`, ctx);
   return ctx.__r;
@@ -31,6 +31,12 @@ const state = {
     { name: 'Alps', routes: [{ key: 'r3', name: 'Fjord view' }] },
   ] },
 };
+
+test('matches a place on its translated country name', () => {
+  const st = { ...state, places: [{ name: 'Preikestolen', category: 'viewpoint', country: 'Norway', country_code: 'NO' }] };
+  assert.deepEqual(search('norge', { state: st }).places.map(p => p.name), ['Preikestolen']);
+  assert.deepEqual(search('norge', { state }).places, []);
+});
 
 test('matches a place on its note, country and category, ignoring case', () => {
   assert.deepEqual(search('FJORD', { state }).places.map(p => p.name), ['Kjeragbolten']);

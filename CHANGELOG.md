@@ -5,6 +5,7 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 ## [Unreleased]
 
 ### Changed
+- The places search and the map search also match a place's country by its name in the chosen language, so "Norge" finds places in Norway in a Norwegian interface.
 - Counted text picks its plural form with the language's own rules, so a language with more than one and many (Polish, for example) can be translated. The import messages now give each count its own form, so importing one place and one route reads correctly.
 - A translated interface no longer shows English for places without a category, routes without a region, refused GeoJSON files and zips, or sign-in errors. The API adds a stable `code` beside `error` for the common errors; `error` is unchanged.
 - Country names show in the chosen language in the country picker, the places list and filters and the catalog browser, and typing finds them (in Norwegian, "Tysk" finds Tyskland). The place still stores the English name, so exports and the API do not change. Lists of names sort by the chosen language, so Å sorts after Z whatever the browser's language.

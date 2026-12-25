@@ -31,7 +31,7 @@ function placeMatches(p, f, hasUpdate) {
     p.name.toLowerCase().includes(q) ||
     (p.note && p.note.toLowerCase().includes(q)) ||
     p.category.toLowerCase().includes(q) ||
-    (p.country && p.country.toLowerCase().includes(q)) ||
+    (p.country && (p.country.toLowerCase().includes(q) || countryShown(p.country, p.country_code).toLowerCase().includes(q))) ||
     (Array.isArray(p.tags) && p.tags.some((/** @type {string} */ t) => t.toLowerCase().includes(q)))
   )) return false;
   if (f.status === 'visited' && !p.visited) return false;

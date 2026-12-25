@@ -720,7 +720,7 @@ export function searchMatches(q) {
     p.name.toLowerCase().includes(lower)
     || (p.note && p.note.toLowerCase().includes(lower))
     || /** @type {string} */ (p.category).toLowerCase().includes(lower)
-    || (p.country && p.country.toLowerCase().includes(lower))
+    || (p.country && (p.country.toLowerCase().includes(lower) || countryShown(p.country, p.country_code).toLowerCase().includes(lower)))
   ).slice(0, 6) : [];
   const areas = (state.areas && placesEnabled()) ? state.areas.filter(a =>
     a.name.toLowerCase().includes(lower)
