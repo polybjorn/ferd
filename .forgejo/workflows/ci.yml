@@ -416,7 +416,8 @@ jobs:
   # is a GitHub classic PAT with write:packages and delete:packages, the
   # latter for the prune. ghcr.io is the address the docs give, since CodeFloe's
   # download quota is shared by the whole account; CodeFloe gets a copy of the
-  # stable images only.
+  # stable images only. skopeo signs rather than cosign, since cosign 3 can
+  # store a signature as an untagged manifest, which the prune would delete.
   image:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [github-sync, codefloe-sync]
@@ -432,10 +433,23 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
-      - name: Install buildah, qemu and skopeo
+      - name: Install buildah, qemu, skopeo and cosign
         run: |
           apt-get update -qq
-          apt-get install -y -qq buildah qemu-user-static skopeo >/dev/null
+          apt-get install -y -qq buildah qemu-user-static skopeo cosign >/dev/null
+      # Before the build, so a wrong key stops the run with nothing published.
+      - name: Check the signing key against the published one
+        env:
+          IMAGE_SIGNING_KEY: ${{ secrets.IMAGE_SIGNING_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.IMAGE_SIGNING_PASSPHRASE }}
+        run: |
+          [ -n "$IMAGE_SIGNING_KEY" ] || { echo "the IMAGE_SIGNING_KEY secret is not set" >&2; exit 1; }
+          cosign public-key --key env://IMAGE_SIGNING_KEY > "${RUNNER_TEMP:-/tmp}/signing.pub"
+          diff -B docs/image-signing.pub "${RUNNER_TEMP:-/tmp}/signing.pub" \
+            || { echo "IMAGE_SIGNING_KEY does not match docs/image-signing.pub" >&2; exit 1; }
+          mkdir -p "${RUNNER_TEMP:-/tmp}/registries.d"
+          printf 'default-docker:\n  use-sigstore-attachments: true\n' \
+            > "${RUNNER_TEMP:-/tmp}/registries.d/default.yaml"
       - name: Build both architectures
         run: |
           for arch in amd64 arm64; do
@@ -469,29 +483,46 @@ jobs:
           done
           cat "${RUNNER_TEMP:-/tmp}/smoke.log"
           exit 1
-      - name: Push to ghcr
+      # The moving tags come last, so latest never points at an unsigned image.
+      - name: Push to ghcr and sign
         env:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          IMAGE_SIGNING_KEY: ${{ secrets.IMAGE_SIGNING_KEY }}
+          IMAGE_SIGNING_PASSPHRASE: ${{ secrets.IMAGE_SIGNING_PASSPHRASE }}
         run: |
           [ -n "$GHCR_TOKEN" ] || { echo "the GHCR_TOKEN secret is not set" >&2; exit 1; }
           v=${GITHUB_REF_NAME#v}
           if [[ $v =~ ^([0-9]+)\.([0-9]+)\.[0-9]+$ ]]; then
-            tags="$v ${BASH_REMATCH[1]}.${BASH_REMATCH[2]} ${BASH_REMATCH[1]} latest"
+            moving="${BASH_REMATCH[1]}.${BASH_REMATCH[2]} ${BASH_REMATCH[1]} latest"
           elif [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]; then
-            tags="$v beta"
+            moving="beta"
           else
             echo "$GITHUB_REF_NAME is neither vX.Y.Z nor vX.Y.Z-beta.N" >&2; exit 1
           fi
           b() { buildah --storage-driver vfs "$@"; }
+          # buildah and skopeo do not share a login by default.
+          export REGISTRY_AUTH_FILE="${RUNNER_TEMP:-/tmp}/ghcr-auth.json"
           printf '%s' "$GHCR_TOKEN" | b login -u polybjorn --password-stdin ghcr.io
           b manifest create localhost/ferd:release
           b manifest add localhost/ferd:release localhost/ferd:amd64
           b manifest add localhost/ferd:release localhost/ferd:arm64
-          for t in $tags; do
-            b manifest push --all --format v2s2 localhost/ferd:release "docker://$IMAGE:$t"
-            echo "pushed $IMAGE:$t"
-          done
+          push() {
+            b manifest push --all --format v2s2 localhost/ferd:release "docker://$IMAGE:$1"
+            echo "pushed $IMAGE:$1"
+          }
+          push "$v"
+          keys=$(mktemp -d)
+          trap 'rm -rf "$keys"' EXIT
+          printf '%s\n' "$IMAGE_SIGNING_KEY" > "$keys/key"
+          printf '%s' "$IMAGE_SIGNING_PASSPHRASE" > "$keys/passphrase"
+          skopeo --registries.d "${RUNNER_TEMP:-/tmp}/registries.d" copy -q --all --preserve-digests \
+            --sign-by-sigstore-private-key "$keys/key" --sign-passphrase-file "$keys/passphrase" \
+            "docker://$IMAGE:$v" "docker://$IMAGE:$v"
+          cosign verify --key docs/image-signing.pub --insecure-ignore-tlog "$IMAGE:$v" >/dev/null
+          echo "signed $IMAGE:$v"
+          for t in $moving; do push "$t"; done
       # Copied rather than pushed again, so both registries serve one digest.
+      # registries.d makes skopeo carry the signatures along.
       # No betas: nothing prunes images on CodeFloe.
       - name: Copy a stable image to CodeFloe
         env:
@@ -505,10 +536,14 @@ jobs:
           printf '%s' "$CODEFLOE_PACKAGE_TOKEN" \
             | skopeo login --authfile "$auth" -u polybjorn --password-stdin codefloe.com
           for t in $tags; do
-            skopeo copy -q --all --preserve-digests --dest-authfile "$auth" \
+            skopeo --registries.d "${RUNNER_TEMP:-/tmp}/registries.d" copy -q --all \
+              --preserve-digests --dest-authfile "$auth" \
               "docker://$IMAGE:$v" "docker://codefloe.com/polybjorn/ferd:$t"
             echo "copied to codefloe.com/polybjorn/ferd:$t"
           done
+          cosign verify --key docs/image-signing.pub --insecure-ignore-tlog \
+            "codefloe.com/polybjorn/ferd:$v" >/dev/null
+          echo "the signature verifies on codefloe.com"
       # Superseded betas and untagged manifests no kept tag references
       # (scripts/prune-releases.py).
       - name: Delete superseded images

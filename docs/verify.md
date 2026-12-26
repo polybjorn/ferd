@@ -55,17 +55,27 @@ Android makes the same check on every update: it refuses an APK signed with anot
 
 ## The Docker image
 
-The images are not signed. What you can check is that both registries serve the same image for a stable release:
+Images from 2.2.0 on are signed, betas included. The public key is [`docs/image-signing.pub`](image-signing.pub). It is part of the source, so the signed tag you checked above covers it. Run [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) from that clone:
 
 ```sh
-docker buildx imagetools inspect ghcr.io/polybjorn/ferd:2.1.2
-docker buildx imagetools inspect codefloe.com/polybjorn/ferd:2.1.2
+git show v2.2.0:docs/image-signing.pub > /tmp/ferd-images.pub
+cosign verify --key /tmp/ferd-images.pub --insecure-ignore-tlog ghcr.io/polybjorn/ferd:2.2.0
 ```
 
-The `Digest:` line near the top is the same in both. Beta images are on ghcr only. To run only what the signed tag covers, build the image from the source you checked above:
+It says that the signatures were verified against the specified public key, and prints the signed name and digest. `docker-reference` ends in the version you asked for. An older version there means the registry served an old image under a new tag. Any error, such as `no signatures found` or `invalid signature`, means the image should not be used.
+
+`--insecure-ignore-tlog` is needed because the signatures are not entered in Sigstore's public log. The signature is still checked against the key. cosign 3 calls the flag deprecated but accepts it.
+
+The tag can be moved after you check it. To run exactly the image you checked, put the digest from `docker-manifest-digest` in `compose.yml`, as `ghcr.io/polybjorn/ferd@sha256:...`.
+
+Stable images are also on CodeFloe with the same digest and signature, so the same command works with `codefloe.com/polybjorn/ferd:2.2.0`. Its `docker-reference` still says `ghcr.io`, where the image was signed.
+
+CI signs the images, so the signature shows that an image came from Ferd's CI. It does not show what went into it. To run only what the signed tag covers, build the image from the source you checked above:
 
 ```sh
 docker build -t ferd:local .
 ```
+
+Images before 2.2.0 are not signed, and neither is 2.2.0-beta.1.
 
 If a check fails, do not install the release, and email security@polybjorn.com.

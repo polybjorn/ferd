@@ -10,8 +10,8 @@ then, because beta testers' Obtainium filters release titles on "beta" and
 reports an error when none match. Tags are never touched.
 
 images: deletes every version on ghcr.io that nothing keeps: superseded betas,
-commit builds past the newest --keep-commits, and untagged manifests that no
-kept tag references. Stable, latest, beta and dev tags always stay, and an untagged
+commit builds past the newest --keep-commits, untagged manifests that no kept
+tag references, and signatures of images that are gone. Stable, latest, beta and dev tags always stay, and an untagged
 manifest younger than an hour stays, since it may belong to a push still in
 progress.
 
@@ -35,6 +35,8 @@ BETA = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)-beta\.(\d+)$")
 COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 # A major tag is short; a commit tag is seven characters and can be all digits.
 PROTECTED = re.compile(r"^(latest|beta|dev|\d{1,4}|\d+\.\d+|\d+\.\d+\.\d+)$")
+# The tag a signature is stored under names the digest it signs.
+SIGNATURE = re.compile(r"^sha256-([0-9a-f]{64})\.sig$")
 INDEX_TYPES = ",".join([
     "application/vnd.oci.image.index.v1+json",
     "application/vnd.docker.distribution.manifest.list.v2+json",
@@ -53,6 +55,12 @@ def superseded_betas(tags):
     newest_stable = max(stables)
     newest_beta = max(betas, key=betas.get)
     return {t for t, v in betas.items() if v[:3] <= newest_stable and t != newest_beta}
+
+
+def signed_digest(version):
+    """The digest this version is a signature of, or None for an image."""
+    m = SIGNATURE.match(version["tags"][0]) if len(version["tags"]) == 1 else None
+    return f"sha256:{m[1]}" if m else None
 
 
 def droppable(versions, keep_commits, now):
@@ -85,6 +93,9 @@ def plan_images(versions, children, keep_commits, now):
     referenced = {c for v in versions if v["id"] not in drop
                   for c in children.get(v["digest"], ())}
     doomed = [v for v in versions if v["id"] in drop and v["digest"] not in referenced]
+    kept = {v["digest"] for v in versions} - {v["digest"] for v in doomed}
+    doomed += [v for v in versions if (signed := signed_digest(v)) and signed not in kept
+               and now - v["created"] > GRACE]
     for v in doomed:
         hit = [t for t in v["tags"] if PROTECTED.match(t)]
         if hit:
@@ -166,7 +177,7 @@ def prune_images(repo, token, keep_commits, dry_run):
     reg = registry_token(f"{owner}/{name}", token)
     children = {}
     for v in versions:
-        if v["tags"] and v["id"] not in drop:
+        if v["tags"] and v["id"] not in drop and not signed_digest(v):
             man = request(f"https://ghcr.io/v2/{owner}/{name}/manifests/{v['digest']}",
                           reg, accept=INDEX_TYPES)
             children[v["digest"]] = [m["digest"] for m in man.get("manifests", [])]

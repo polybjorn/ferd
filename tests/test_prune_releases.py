@@ -72,6 +72,24 @@ class PlanImagesTest(unittest.TestCase):
     def test_an_unknown_tag_keeps_its_version(self):
         self.assertEqual(self.plan([version("pr", ["pr-12"])]), set())
 
+    def test_a_signature_goes_with_the_image_it_signs(self):
+        digest = {k: k * 64 for k in "abcde"}
+        def image(k, tags, hours_ago=48):
+            return {**version(k, tags, hours_ago), "digest": f"sha256:{digest[k]}"}
+        def signature(k, hours_ago=48):
+            return version(f"sig-{k}", [f"sha256-{digest[k]}.sig"], hours_ago)
+        versions = [image("a", ["2.0.0", "latest"]), image("b", []),
+                    image("c", ["2.0.0-beta.1"]), image("d", []),
+                    image("e", ["2.0.0-beta.2", "beta"]),
+                    *map(signature, digest)]
+        children = {f"sha256:{digest['a']}": [f"sha256:{digest['b']}"]}
+        self.assertEqual(self.plan(versions, children), {"c", "d", "sig-c", "sig-d"})
+
+    def test_a_signature_without_its_image_goes_after_the_grace_period(self):
+        versions = [version("old", [f"sha256-{'a' * 64}.sig"]),
+                    version("fresh", [f"sha256-{'b' * 64}.sig"], hours_ago=0.5)]
+        self.assertEqual(self.plan(versions), {"old"})
+
     def test_a_moved_tag_keeps_a_superseded_beta(self):
         versions = [version("x", ["2.0.0-beta.1", "beta"]), version("y", ["2.0.0-beta.2"]),
                     version("s", ["2.0.0"])]

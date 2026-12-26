@@ -10,7 +10,7 @@ Why Ferd meets its security requirements. The requirements and the threat model 
 4. **The server and the browser.** Text from users, catalogs and map services is untrusted when the page shows it.
 5. **The process and the host.** The container drops to an unprivileged user, and the shipped systemd unit runs Ferd as its own user with write access to its data folder only.
 6. **The Android app and the server.** The app talks to the server its user names. A self-signed certificate is accepted only after the user confirms it, and is then pinned for that host.
-7. **The hosts and the installer.** CodeFloe, GitHub and the image registries could serve something else than what was released. [Verifying a release](verify.md) says what can be checked, and that the Docker images are not signed.
+7. **The hosts and the installer.** CodeFloe, GitHub and the image registries could serve something else than what was released. [Verifying a release](verify.md) says what can be checked: the tags, the Android app and the Docker images are signed.
 
 ## Secure design principles
 
