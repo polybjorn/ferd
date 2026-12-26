@@ -259,3 +259,38 @@ test('a file that is not a zip is refused and the map is left alone', async ({ p
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
 });
+
+test('a zip with no backup in it, or a damaged one, never replaces the map', async ({ page, baseURL }) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await openLocalMap(page);
+  await addPlace(page, 'Safe place');
+  await openBackup(page);
+  const backup = await exportZip(page);
+  // One letter of the stored place name, so the JSON still parses.
+  const flipped = Buffer.from(backup);
+  flipped[flipped.indexOf('Safe place')] ^= 1;
+  // The first entry of the zip's directory, so none of its files are listed.
+  const unlisted = Buffer.from(backup);
+  unlisted[unlisted.indexOf('PK\x01\x02')] = 0;
+
+  const noData = 'Import failed: This zip has no Ferd data.';
+  const damaged = 'Import failed: The zip is damaged.';
+  for (const [what, zip, message] of /** @type {[string, Buffer, string][]} */ ([
+    ['unrelated', deflated({ 'holiday.txt': 'hi' }), noData],
+    ['not JSON', deflated({ 'places.json': '[{"name": "Cut o', 'areas.json': '[]' }), damaged],
+    ['wrong shape', deflated({ 'places.json': '{}' }), damaged],
+    ['flipped bit', flipped, damaged],
+    ['broken directory', unlisted, damaged],
+  ])) {
+    await test.step(what, async () => {
+      await startImport(page, zip, 'replace');
+      await dialog(page).getByRole('button', { name: 'Replace', exact: true }).click();
+      await expect(page.locator('#s-local-import-error')).toHaveText(message);
+      await expect(page.locator('#s-local-import-btn')).toBeEnabled();
+      expect(mapIn(await exportZip(page))).toEqual(mapIn(backup));
+    });
+  }
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});

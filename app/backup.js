@@ -52,8 +52,9 @@ async function _zipRead(buf) {
   let cd = dv.getUint32(p + 16, true);
   const out = [];
   for (let i = 0; i < count; i++) {
-    if (dv.getUint32(cd, true) !== 0x02014b50) break;
+    if (dv.getUint32(cd, true) !== 0x02014b50) throw new Error('backup.err.damaged');
     const method = dv.getUint16(cd + 10, true);
+    const crc = dv.getUint32(cd + 16, true);
     const compSize = dv.getUint32(cd + 20, true);
     const nameLen = dv.getUint16(cd + 28, true), extraLen = dv.getUint16(cd + 30, true), commentLen = dv.getUint16(cd + 32, true);
     const lho = dv.getUint32(cd + 42, true);
@@ -64,6 +65,7 @@ async function _zipRead(buf) {
     if (method === 0) data = comp;
     else if (method === 8) data = await _inflateRaw(comp);
     else throw new Error('backup.err.compression');
+    if (_crc32(data) !== crc) throw new Error('backup.err.damaged');
     out.push({ name, data });
     cd += 46 + nameLen + extraLen + commentLen;
   }
@@ -93,19 +95,27 @@ export const localBackup = {
       /** @type {Record<string, Uint8Array>} */
       const byName = {};
       for (const e of entries) byName[e.name] = e.data;
-      const parse = (/** @type {string} */ n) => { if (!byName[n]) return null; try { return JSON.parse(dec.decode(byName[n])); } catch { return null; } };
-      const areas = parse('areas.json');
+      // "Replace all" deletes whatever the zip leaves out, so a file that cannot
+      // be read has to stop the import rather than count as absent.
+      const parse = (/** @type {string} */ n, /** @type {boolean} */ list) => {
+        if (!byName[n]) return null;
+        let v;
+        try { v = JSON.parse(dec.decode(byName[n])); } catch {}
+        if (!v || typeof v !== 'object' || Array.isArray(v) !== list) throw new Error('backup.err.damaged');
+        return v;
+      };
+      const places = parse('places.json', true);
+      const areas = parse('areas.json', true);
+      const metadata = parse('metadata.json', false);
+      const labels = parse('category-labels.json', false);
+      const countries = parse('visited-countries.json', true);
       const gpx = [];
       for (const name in byName) {
         if (name.startsWith('gpx/') && name.endsWith('.gpx')) gpx.push({ file: name.slice(4), text: dec.decode(byName[name]) });
       }
+      if (!places && !areas && !metadata && !labels && !countries && !gpx.length) throw new Error('backup.err.noData');
       return importLocal({
-        places: parse('places.json'),
-        areas: Array.isArray(areas) ? areas.filter(areaHasGeometry) : null,
-        metadata: parse('metadata.json'),
-        labels: parse('category-labels.json'),
-        countries: parse('visited-countries.json'),
-        gpx,
+        places, areas: areas && areas.filter(areaHasGeometry), metadata, labels, countries, gpx,
       }, mode);
     });
   },

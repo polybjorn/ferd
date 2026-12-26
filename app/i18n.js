@@ -25,6 +25,8 @@ const STRINGS = {
   'area.err.projected': 'Coordinates are outside the lon/lat range, so the file is probably in a projected system such as UTM33 (EPSG:25833). Reproject it to WGS84.',
   'backup.err.notZip': 'This is not a zip file.',
   'backup.err.compression': 'The zip uses an unsupported compression.',
+  'backup.err.noData': 'This zip has no Ferd data.',
+  'backup.err.damaged': 'The zip is damaged.',
   'common.close': 'Close',
   'common.copy': 'Copy',
   'common.copied': 'Copied',

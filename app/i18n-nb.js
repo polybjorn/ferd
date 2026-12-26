@@ -24,6 +24,8 @@ export const TABLE = {
   'area.err.projected': 'Koordinatene ligger utenfor lengde- og breddegradene, så filen er trolig i et projisert system som UTM33 (EPSG:25833). Projiser den om til WGS84.',
   'backup.err.notZip': 'Dette er ikke en zip-fil.',
   'backup.err.compression': 'Zip-filen bruker en komprimering som ikke støttes.',
+  'backup.err.noData': 'Zip-filen inneholder ingen Ferd-data.',
+  'backup.err.damaged': 'Zip-filen er skadet.',
   'common.close': 'Lukk',
   'common.copy': 'Kopier',
   'common.copied': 'Kopiert',
