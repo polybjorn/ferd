@@ -4,15 +4,22 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-26
+
 ### Changed
 - The places search and the map search also match a place's country by its name in the chosen language, so "Norge" finds places in Norway in a Norwegian interface.
 - Counted text picks its plural form with the language's own rules, so a language with more than one and many (Polish, for example) can be translated. The import messages now give each count its own form, so importing one place and one route reads correctly.
 - A translated interface no longer shows English for places without a category, routes without a region, refused GeoJSON files and zips, or sign-in errors. The API adds a stable `code` beside `error` for the common errors; `error` is unchanged.
 - Country names show in the chosen language in the country picker, the places list and filters and the catalog browser, and typing finds them (in Norwegian, "Tysk" finds Tyskland). The place still stores the English name, so exports and the API do not change. Lists of names sort by the chosen language, so Å sorts after Z whatever the browser's language.
 - Ferd's home is now [CodeFloe](https://codefloe.com/polybjorn/ferd); GitHub stays as a mirror. The README, docs, the About page's source link and the user agent of the app and catalog import point there, and CONTRIBUTING says issues and pull requests are welcome on either host. Security reports go by email only. Existing Docker and Obtainium installs keep working: `ghcr.io/polybjorn/ferd` is still the default image and the GitHub releases still carry the APK. To switch, point `git clone` at `https://codefloe.com/polybjorn/ferd.git`, or in Obtainium add `https://codefloe.com/polybjorn/ferd` as the source; the Docker image can come from `codefloe.com/polybjorn/ferd` if `ghcr.io` is unavailable.
+- A translator can add a language by adding one file, and Ferd picks the first language in the browser's list that it has, matching a regional tag such as pt-BR before the bare language. A language's table is downloaded only when it is in use, and stays available offline.
+- The admin activity log gives each import count its own plural form, so one place and one route read correctly, in every language.
 
 ### Fixed
 - The Android app pauses its page when you leave it or turn the screen off, resumes when you return, and ends the page when you back out of the app. Until now nothing told the page to stop, so it could keep using the battery in the background.
+
+### Security
+- Docker images are signed, on ghcr and CodeFloe alike. [Verifying a release](docs/verify.md) shows how to check one.
 
 ## [2.1.2] - 2026-12-24
 
