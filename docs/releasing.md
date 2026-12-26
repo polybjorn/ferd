@@ -11,18 +11,17 @@ Deprecate before removing where reasonable.
 ## Stable release
 
 1. Bump `VERSION`, then run `python3 scripts/changelog-release.py`. It folds the files in `changelog.d/` and the entries under `[Unreleased]` into a dated section of `CHANGELOG.md` and removes the files. Check the section, then commit `VERSION`, `CHANGELOG.md` and the removed files to `main`. `--dry-run` prints the result without writing.
-2. Tag the commit, signed and annotated:
+2. Write the release notes to a file: "Ferd X.Y.Z" on the first line, a blank line, then the notes in Markdown. One line per paragraph, since both hosts show a line break as one.
+3. Tag the commit with that file as the message, and push:
 
    ```sh
-   git tag -s -a vX.Y.Z -m "Ferd X.Y.Z"
+   git tag -s --cleanup=whitespace -F <notes> vX.Y.Z
    git push origin main vX.Y.Z
    ```
 
-3. Once the forge CI's `apk` job has attached the APK, the release exists on GitHub and CodeFloe, titled "Ferd X.Y.Z". Add the notes on GitHub, then paste the same text on [CodeFloe](https://codefloe.com/polybjorn/ferd/releases) with the release's Edit button:
+   `--cleanup=whitespace` keeps lines that start with `#`, which git otherwise drops as comments.
 
-   ```sh
-   gh release edit vX.Y.Z --repo polybjorn/ferd --notes-file <notes>
-   ```
+The `apk` job creates the release on GitHub and CodeFloe, titled "Ferd X.Y.Z", with the notes from the tag. A pushed tag cannot be changed, so correct a mistake in the notes on the release page of each host. A rerun leaves notes that are already there alone.
 
 The tag runs the forge CI (`.forgejo/workflows/ci.yml`). After the tests pass, `github-sync` and `codefloe-sync` push the tag to both hosts. Then the `image` job pushes the images `:X`, `:X.Y`, `:X.Y.Z` and `:latest` to ghcr and copies them to CodeFloe with the same digests, and the `apk` job attaches one signed Android APK to the release on each host. ghcr stays the address in the docs, since CodeFloe's monthly download quota is shared by the whole account.
 
@@ -45,7 +44,8 @@ Both publish jobs wait for the tests and `release-gate`, which together fail the
 
 - the tag commit is on `main`,
 - the tests pass on that commit,
-- a stable tag equals `v` plus the contents of `VERSION`. Beta tags skip this check, since `VERSION` names the last stable release until the next one is cut.
+- a stable tag equals `v` plus the contents of `VERSION`. Beta tags skip this check, since `VERSION` names the last stable release until the next one is cut,
+- the tag message holds release notes below its title.
 
 Tags up to v1.4.0 are lightweight and unsigned, and stay that way.
 
@@ -54,8 +54,8 @@ Tags up to v1.4.0 are lightweight and unsigned, and stay that way.
 Tag `main` without bumping `VERSION` or cutting the changelog:
 
 ```sh
-git tag -s -a vX.Y.Z-beta.N -m "Ferd X.Y.Z-beta.N"
+git tag -s --cleanup=whitespace -F <notes> vX.Y.Z-beta.N
 git push origin vX.Y.Z-beta.N
 ```
 
-`apk` builds the beta app (`io.github.polybjorn.ferd.beta`, shown as "Ferd beta") as a pre-release, and `image` pushes only `:X.Y.Z-beta.N` and `:beta`, to ghcr alone. Add the notes on both hosts as for a stable release, and keep the title "Ferd X.Y.Z-beta.N". It must contain "beta": the README tells Obtainium beta testers to filter release titles on it.
+`apk` builds the beta app (`io.github.polybjorn.ferd.beta`, shown as "Ferd beta") as a pre-release, and `image` pushes only `:X.Y.Z-beta.N` and `:beta`, to ghcr alone. The notes come from the tag as for a stable release. CI titles the release "Ferd X.Y.Z-beta.N", and the title must keep "beta" in it: the README tells Obtainium beta testers to filter release titles on it.

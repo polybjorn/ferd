@@ -2,6 +2,11 @@
 """Attach a file to a tag's release on GitHub or CodeFloe, creating it if needed.
 
     python3 scripts/publish-apk.py github v2.1.0 ferd-2.1.0.apk
+    python3 scripts/publish-apk.py check-notes v2.1.0
+
+The release notes are the tag's message below its first line, read from the
+local clone. check-notes fails on a tag without any. Notes already on a release
+page stay, so a correction made there survives a rerun.
 
 A beta tag (vX.Y.Z-beta.N) makes a pre-release, which Obtainium skips unless
 prereleases are turned on. A rerun reuses the release and replaces an asset of
@@ -15,6 +20,7 @@ Reads TOKEN (may write releases on the repo) and REPO (owner/name).
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -53,10 +59,29 @@ def request(url, token, method="GET", body=None, content_type="application/json"
     return json.loads(raw) if raw else None
 
 
-def find_or_create(host, repo, tag, token):
+def tag_notes(tag, repo_dir="."):
+    """The tag's message without its title and signature; SystemExit if there is none."""
+    out = subprocess.run(
+        ["git", "for-each-ref", "--format=%(objecttype)%0a%(contents:body)", f"refs/tags/{tag}"],
+        cwd=repo_dir, capture_output=True, text=True, check=True).stdout
+    kind, _, body = out.partition("\n")
+    if not kind:
+        raise SystemExit(f"{tag} is not in this clone")
+    # A lightweight tag has no message, and git answers with the commit's.
+    if kind != "tag" or not body.strip():
+        raise SystemExit(f"{tag} has no release notes: put them in the tag message, "
+                         "below the title and a blank line (docs/releasing.md)")
+    return body.strip() + "\n"
+
+
+def find_or_create(host, repo, tag, token, notes):
     base = f"{HOSTS[host]['api']}/repos/{repo}"
     try:
-        return request(f"{base}/releases/tags/{tag}", token)
+        release = request(f"{base}/releases/tags/{tag}", token)
+        if not (release.get("body") or "").strip():
+            print(f"add the notes to {tag} on {host}")
+            request(f"{base}/releases/{release['id']}", token, method="PATCH", body={"body": notes})
+        return release
     except urllib.error.HTTPError as e:
         if e.code != 404:
             raise
@@ -69,7 +94,8 @@ def find_or_create(host, repo, tag, token):
         raise
     print(f"create release {tag} on {host}")
     return request(f"{base}/releases", token, method="POST", body={
-        "tag_name": tag, "name": f"Ferd {tag[1:]}", "prerelease": "-beta." in tag})
+        "tag_name": tag, "name": f"Ferd {tag[1:]}", "prerelease": "-beta." in tag,
+        "body": notes})
 
 
 def attach(host, repo, release, path, token):
@@ -88,6 +114,9 @@ def attach(host, repo, release, path, token):
 
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "check-notes":
+        print(tag_notes(sys.argv[2]), end="")
+        return
     if len(sys.argv) != 4 or sys.argv[1] not in HOSTS:
         raise SystemExit(__doc__.split("\n\n")[1])
     host, tag, path = sys.argv[1], sys.argv[2], Path(sys.argv[3])
@@ -96,7 +125,8 @@ def main():
     if not path.is_file():
         raise SystemExit(f"{path} does not exist")
     token, repo = os.environ["TOKEN"], os.environ["REPO"]
-    attach(host, repo, find_or_create(host, repo, tag, token), path, token)
+    release = find_or_create(host, repo, tag, token, tag_notes(tag))
+    attach(host, repo, release, path, token)
 
 
 if __name__ == "__main__":

@@ -410,6 +410,8 @@ jobs:
           expected="v$(tr -d '[:space:]' < VERSION)"
           [ "$GITHUB_REF_NAME" = "$expected" ] \
             || { echo "tag $GITHUB_REF_NAME does not match VERSION ($expected)" >&2; exit 1; }
+      - name: Tag message holds the release notes
+        run: python3 scripts/publish-apk.py check-notes "$GITHUB_REF_NAME"
 
   # The amd64 and arm64 images, built with buildah since job containers have
   # no docker daemon: vfs storage and chroot isolation because they have no
@@ -572,14 +574,14 @@ jobs:
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$apksigner" verify --verbose "$apk"
           cp "$apk" "ferd-${GITHUB_REF_NAME#v}.apk"
-      - name: Attach the APK to the GitHub release
+      - name: Publish the APK and notes on GitHub
         env:
           TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
           REPO: polybjorn/ferd
         run: python3 scripts/publish-apk.py github "$GITHUB_REF_NAME" "ferd-${GITHUB_REF_NAME#v}.apk"
       # Runs even when GitHub refused the upload, so one host's outage costs
       # only its own release. The job is red either way.
-      - name: Attach the APK to the CodeFloe release
+      - name: Publish the APK and notes on CodeFloe
         if: always() && steps.signed.outcome == 'success'
         env:
           TOKEN: ${{ secrets.CODEFLOE_RELEASE_TOKEN }}
