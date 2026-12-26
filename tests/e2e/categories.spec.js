@@ -9,8 +9,6 @@ const { fence, openSettings, signUp, dialog, isPhone } = require('./helpers');
 /** @typedef {Record<string, { label: string, color?: number, order?: number }>} Labels */
 
 const SPOT = { lat: 59.43, lon: 5.11 };
-// Small on purpose: the map frames a large area with an animated move, and on
-// a phone any move tucks the bottom bar away until the map is tapped.
 const RING = [[5.11, 59.43], [5.12, 59.43], [5.12, 59.44], [5.11, 59.43]];
 /** @type {Labels} */
 const THREE = {
@@ -243,6 +241,79 @@ test('a category hidden by default stays hidden after a reload', async ({ page, 
   await openCategories(page);
   await expect(row(page, 'huts').locator('.cat-hide')).toHaveClass(/is-hidden/);
   await expect(row(page, 'lakes').locator('.cat-hide')).not.toHaveClass(/is-hidden/);
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('an emptied name falls back to the slug and keeps the colour and order', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+  // Lakes is used by nothing, so its label is all that keeps it in the list.
+  await seed(page, { labels: { ...THREE, lakes: { label: 'Tarns', color: 5, order: 1 } }, places: { a0000001: 'huts' } });
+  await openCategories(page);
+  await row(page, 'huts').locator('.cat-display').fill('');
+  await row(page, 'lakes').locator('.cat-display').fill('  ');
+  await save(page);
+  // Peaks stays as it was, so wait for a value only this save gives.
+  await expect.poll(async () => (await serverLabels(page)).lakes?.label).toBe('Lakes');
+  expect(await serverLabels(page)).toEqual(THREE);
+
+  await reload(page);
+  await openCategories(page);
+  expect(await shown(page)).toEqual(['Huts', 'Lakes', 'Peaks']);
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('a category only areas use counts as in use', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+  await seed(page, { labels: THREE, places: { a0000001: 'lakes' }, areas: { b0000001: 'huts', b0000002: 'lakes' } });
+  await openCategories(page);
+  await expect(row(page, 'peaks').locator('.tag-end')).toHaveText('unused');
+  await expect(row(page, 'huts').locator('.tag-end')).toBeHidden();
+
+  const warning = page.locator('#cat-clear-warning');
+  await expect(warning).toBeHidden();
+  await row(page, 'huts').locator('.cat-remove').click();
+  await expect(warning).toHaveText('1 item will lose its category');
+  await row(page, 'lakes').locator('.cat-remove').click();
+  await expect(warning).toHaveText('3 items will lose their category');
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('accented names make readable slugs, and a name stops at the length the server takes', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+  // Saved by an older version, which dropped the letter.
+  await seed(page, { labels: { 'b-t': { label: 'Båt', color: 4, order: 0 } } });
+  await openCategories(page);
+  const name = page.locator('#cat-new-display');
+  for (const [label, slug] of [['Fjøs', 'fjos'], ['Å', 'a'], ['Bær', 'baer'], ['Bål', 'bal'], ['Bøl', 'bol'], ['Café_två', 'cafe_tva']]) {
+    await name.fill(label);
+    await expect(page.locator('#cat-new-slug-preview code')).toHaveText(slug);
+    await page.locator('#cat-add').click();
+    await expect(row(page, slug)).toHaveCount(1);
+  }
+
+  // Typed rather than filled: fill() ignores maxlength.
+  const long = 'x'.repeat(85);
+  await name.pressSequentially(long);
+  await expect(name).toHaveValue(long.slice(0, 80));
+  await name.fill('');
+  const fjos = row(page, 'fjos').locator('.cat-display');
+  await fjos.fill('');
+  await fjos.pressSequentially(long);
+  await expect(fjos).toHaveValue(long.slice(0, 80));
+
+  await save(page);
+  await expect.poll(async () => Object.fromEntries(Object.entries(await serverLabels(page)).map(([slug, l]) => [slug, l.label]))).toEqual({
+    'b-t': 'Båt', fjos: long.slice(0, 80), a: 'Å', baer: 'Bær', bal: 'Bål', bol: 'Bøl', cafe_tva: 'Café_två',
+  });
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);

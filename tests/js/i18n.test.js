@@ -59,8 +59,8 @@ test('a language table falls back to English per key, and the browser tag picks 
     await setLanguage('nb');
     assert.equal(language(), 'nb');
     assert.equal(t('settings.general.language'), 'Språk');
-    assert.equal(t('categories.clearWarning', { count: 1 }), '1 sted mister kategorien sin');
-    assert.equal(t('categories.clearWarning', { count: 2 }), '2 steder mister kategorien sin');
+    assert.equal(t('categories.clearWarning', { count: 1 }), '1 element mister kategorien sin');
+    assert.equal(t('categories.clearWarning', { count: 2 }), '2 elementer mister kategorien sin');
     assert.equal(t('no.such.key'), 'no.such.key');
     assert.equal(matchLanguage('nb-NO'), 'nb');
     assert.equal(matchLanguage('nn'), 'nb');

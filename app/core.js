@@ -232,7 +232,7 @@ export const state = {
 };
 
 /** @param {string} slug */
-function categoryFallbackLabel(slug) {
+export function categoryFallbackLabel(slug) {
   return slug.replace(/-/g, ' ').replace(/^./, function(/** @type {string} */ c) { return c.toUpperCase(); });
 }
 
@@ -256,14 +256,22 @@ export function domainFromUrl(url) {
   catch { return url; }
 }
 
-/** @param {string} s */
-function slugify(s) {
-  if (!s) return '';
-  const cleaned = s
+/**
+ * Lowercase, with accented letters written plain: "Fjøs" gives "fjos".
+ * @param {string} s
+ */
+export function plainLetters(s) {
+  return s
     .toLowerCase()
     .replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a')
     .replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss')
-    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+/** @param {string} s */
+function slugify(s) {
+  if (!s) return '';
+  const cleaned = plainLetters(s)
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return cleaned || encodeURIComponent(s.toLowerCase());

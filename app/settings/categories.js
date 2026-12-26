@@ -1,4 +1,4 @@
-import { COLORS, state } from '../core.js';
+import { COLORS, categoryFallbackLabel, plainLetters, state } from '../core.js';
 import { dataLayer } from '../store.js';
 import { t, tx, compareNames } from '../i18n.js';
 import { refreshPlacesPresentation } from '../map/index.js';
@@ -8,7 +8,11 @@ import {
   DialogHead, ErrorBox, HideToggle, RowTag, html, openViewModal, useRef, useState,
 } from '../view.js';
 
-/** @typedef {import('../core.js').Place} Place */
+// The server refuses a longer label (tools/ferd_api/labels.py).
+const LABEL_MAX = 80;
+
+// Places and areas share the categories.
+const categorized = () => /** @type {{ category?: string }[]} */ ([...(state.places || []), ...(state.areas || [])]);
 
 /**
  * One editable line of the dialog. `original*` hold the values the dialog
@@ -25,7 +29,7 @@ import {
 
 /** @param {string | null | undefined} s */
 function slugifyCategory(s) {
-  return (s || '').toLowerCase().trim()
+  return plainLetters(s || '')
     .replace(/[^a-z0-9_-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 64);
@@ -56,7 +60,7 @@ function CategoryRow({ r, index, open, onToggleSwatches, onColor, onDisplay, onR
       <button type="button" class=${'cat-color-dot' + (open ? ' open' : '')} data-i=${index} title=${t('categories.changeColor')}
         style=${'background:' + COLORS[r.color % COLORS.length]} onClick=${onToggleSwatches}></button>
       <span class="cat-input-wrap" style="position:relative;flex:1;min-width:0;display:block">
-        <input type="text" data-i=${index} class=${'cat-display' + (labelDirty ? ' dirty' : '')} value=${r.display}
+        <input type="text" data-i=${index} class=${'cat-display' + (labelDirty ? ' dirty' : '')} value=${r.display} maxlength=${LABEL_MAX}
           placeholder=${t('categories.labelPlaceholder')} title=${t('categories.slugTitle', { slug: r.slug })} style="width:100%"
           onInput=${(/** @type {Event} */ e) => onDisplay(/** @type {HTMLInputElement} */ (e.currentTarget).value)} />
         <${RowTag} text=${tag} dirty=${dirty} inInput />
@@ -178,7 +182,7 @@ function CategoriesView({ initial, inUse }) {
   const newSlug = slugifyCategory(newText);
   const changed = cleared.length > 0 || rows.length !== initialKeys.size ||
     rows.some((r, i) => !initialKeys.has(r.slug) || rowDirty(r, i));
-  const lost = cleared.length ? /** @type {Place[]} */ (state.places).filter(p => cleared.includes(/** @type {string} */ (p.category))).length : 0;
+  const lost = cleared.length ? categorized().filter(p => cleared.includes(/** @type {string} */ (p.category))).length : 0;
   /** @type {(slug: string, fields: Partial<CategoryRowData>) => void} */
   const patch = (slug, fields) => setRows(list => list.map(r => (r.slug === slug ? { ...r, ...fields } : r)));
 
@@ -218,9 +222,8 @@ function CategoriesView({ initial, inUse }) {
     /** @type {Record<string, { label: string, color: number, order: number }>} */
     const payload = {};
     rows.forEach((r, i) => {
-      const label = r.display.trim();
-      if (!label) return;
-      payload[r.slug] = { label, color: r.color, order: i };
+      // The server drops an entry without a label, colour and order included.
+      payload[r.slug] = { label: r.display.trim() || categoryFallbackLabel(r.slug), color: r.color, order: i };
     });
     // A failed clear aborts the save so the label map and the places don't
     // drift apart.
@@ -236,10 +239,9 @@ function CategoriesView({ initial, inUse }) {
   const save = () => {
     setError('');
     if (!cleared.length) { doSave(); return; }
-    const total = [.../** @type {Place[]} */ (state.places), ...(state.areas || [])].filter(p => cleared.includes(/** @type {string} */ (p.category))).length;
     openConfirmModal({
       title: t('categories.confirmTitle', { count: cleared.length }),
-      body: t('categories.confirmBody', { count: total, slugs: cleared.map(s => '"' + s + '"').join(', ') }),
+      body: t('categories.confirmBody', { count: lost, slugs: cleared.map(s => '"' + s + '"').join(', ') }),
       confirmLabel: t('common.save'),
       danger: true,
     }).then(ok => { if (ok) doSave(); });
@@ -250,7 +252,7 @@ function CategoriesView({ initial, inUse }) {
     <div class="ui-dialog-body">
       <h3 class="settings-h" style="margin-top:var(--ui-space-3)">${t('categories.add')}</h3>
       <div class="row" style="margin-top:var(--ui-space-1)">
-        <div class="ui-field"><input type="text" id="cat-new-display" placeholder=${t('categories.newPlaceholder')} value=${newText} onInput=${(/** @type {Event} */ e) => setNewText(/** @type {HTMLInputElement} */ (e.currentTarget).value)} /></div>
+        <div class="ui-field"><input type="text" id="cat-new-display" maxlength=${LABEL_MAX} placeholder=${t('categories.newPlaceholder')} value=${newText} onInput=${(/** @type {Event} */ e) => setNewText(/** @type {HTMLInputElement} */ (e.currentTarget).value)} /></div>
         <button type="button" class="ui-button ui-button-primary" id="cat-add" style="flex:0 0 auto" onClick=${add}>${t('categories.add')}</button>
       </div>
       <div class="hint" id="cat-new-slug-preview" hidden=${!newSlug}>${newSlug && tx('categories.slugPreview', { slug: html`<code>${newSlug}</code>` })}</div>
@@ -278,8 +280,10 @@ export function openManageCategoriesModal() {
   /** @type {Record<string, { label?: string, color?: number, order?: number }>} */
   const labels = state.config.category_labels || {};
   // Uncategorized ('') isn't a manageable slug, so it is dropped.
-  const slugsFromPlaces = /** @type {string[]} */ ([...new Set([...(state.places || []), ...(state.areas || [])].map(p => p.category).filter(Boolean))]);
-  const allSlugs = [...new Set([...Object.keys(labels), ...slugsFromPlaces])];
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const { category } of categorized()) if (category) counts.set(category, (counts.get(category) || 0) + 1);
+  const allSlugs = [...new Set([...Object.keys(labels), ...counts.keys()])];
   // A stored `order` wins; entries without one go last, alphabetical by slug,
   // so the dialog stays deterministic.
   allSlugs.sort((a, b) => {
@@ -288,12 +292,6 @@ export function openManageCategoriesModal() {
     if (oa !== ob) return oa - ob;
     return compareNames(a, b);
   });
-  /** @type {Record<string, number>} */
-  const placeCountBySlug = {};
-  for (const p of state.places || []) {
-    if (!p.category) continue;
-    placeCountBySlug[p.category] = (placeCountBySlug[p.category] || 0) + 1;
-  }
   const categoryColors = /** @type {Record<string, string>} */ (state.categoryColors);
   /** @type {CategoryRowData[]} */
   const initial = allSlugs.map((slug, i) => {
@@ -305,7 +303,7 @@ export function openManageCategoriesModal() {
       color = cur ? COLORS.indexOf(cur) : 0;
       if (color < 0) color = 0;
     }
-    return { slug, display, original: display, color, originalColor: color, originalOrder: i, count: placeCountBySlug[slug] || 0 };
+    return { slug, display, original: display, color, originalColor: color, originalOrder: i, count: counts.get(slug) || 0 };
   });
-  openViewModal(html`<${CategoriesView} initial=${initial} inUse=${new Set(slugsFromPlaces)} />`, { phone: 'fullscreen' });
+  openViewModal(html`<${CategoriesView} initial=${initial} inUse=${new Set(counts.keys())} />`, { phone: 'fullscreen' });
 }
