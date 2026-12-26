@@ -1,6 +1,6 @@
 import { displayCategory } from '../core.js';
 import { dataLayer } from '../store.js';
-import { CountryInput, DoneFields, SelectOrNew, Collapsible, categorySlugs } from '../form-fields.js';
+import { CATEGORY_MAX, CountryInput, DoneFields, NOTE_MAX, SelectOrNew, Collapsible, categorySlugs } from '../form-fields.js';
 import { getShowField } from '../prefs.js';
 import { enterPickCoordsMode } from '../map/index.js';
 import { closeModal } from '../modal.js';
@@ -55,10 +55,10 @@ export function AddPlace({ prefillCoords, draft, reopen }) {
   return html`<form id="place-form" onSubmit=${submit}>
     <div class="ui-section">
       <${Field} id="p-name" label=${t('form.name')} required>
-        <input type="text" id="p-name" required value=${v.name} onInput=${text('name')} />
+        <input type="text" id="p-name" required maxlength="200" value=${v.name} onInput=${text('name')} />
       <//>
       ${getShowField('local-name') && html`<${Field} id="p-local-name" label=${t('form.localName')}>
-        <input type="text" id="p-local-name" placeholder=${t('form.localNamePlaceholder')} value=${v.local_name} onInput=${text('local_name')} />
+        <input type="text" id="p-local-name" maxlength="200" placeholder=${t('form.localNamePlaceholder')} value=${v.local_name} onInput=${text('local_name')} />
       <//>`}
       <div>
         <${Field} label=${t('form.coordinates')} required>
@@ -82,16 +82,16 @@ export function AddPlace({ prefillCoords, draft, reopen }) {
       </div>
       <${Field} id="p-category" label=${t('form.category')}>
         <${SelectOrNew} id="p-category" options=${categorySlugs()} labelOf=${displayCategory} value=${v.category}
-          onChange=${(/** @type {any} */ category) => patch({ category })} newPlaceholder=${t('form.newCategory')} />
+          onChange=${(/** @type {any} */ category) => patch({ category })} newPlaceholder=${t('form.newCategory')} maxLength=${CATEGORY_MAX} />
       <//>
       <${Field} id="p-country" label=${t('form.country')}>
         <${CountryInput} id="p-country" value=${v.country} onInput=${(/** @type {string} */ country) => patch({ country })} />
       <//>
       ${getShowField('note') && html`<${Field} id="p-note" label=${t('form.note')}>
-        <textarea rows="3" id="p-note" value=${v.note} onInput=${text('note')}></textarea>
+        <textarea rows="3" id="p-note" maxlength=${NOTE_MAX} value=${v.note} onInput=${text('note')}></textarea>
       <//>`}
       ${getShowField('image') && html`<${Field} id="p-image" label=${t('form.imageUrl')}>
-        <input type="url" id="p-image" placeholder=${t('form.imagePlaceholder')} value=${v.image} onInput=${text('image')} />
+        <input type="url" id="p-image" maxlength="1000" placeholder=${t('form.imagePlaceholder')} value=${v.image} onInput=${text('image')} />
       <//>`}
       <${Field} id="p-sources" label=${t('form.sources')}>
         <textarea rows="3" id="p-sources" placeholder=${t('form.sourcesPlaceholder')} value=${v.sources} onInput=${text('sources')}></textarea>

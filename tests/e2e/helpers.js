@@ -114,4 +114,15 @@ async function openSettings(/** @type {import('@playwright/test').Page} */ page)
   await expect(page.locator('#settings-tabs [data-tab="general"]')).toHaveAttribute('aria-pressed', 'true');
 }
 
-module.exports = { USER, PASSWORD, FIRST_LOAD_MS, fence, signIn, signUp, isPhone, dialog, openSettings };
+/**
+ * Fill a field to just under its limit, then type past it. fill() ignores
+ * maxlength, so only the typed end shows the limit.
+ */
+async function typePast(/** @type {import('@playwright/test').Locator} */ field, /** @type {number} */ max) {
+  await field.fill('x'.repeat(max - 2));
+  await field.press('End');
+  await field.pressSequentially('xxxxx');
+  await expect(field).toHaveValue('x'.repeat(max));
+}
+
+module.exports = { USER, PASSWORD, FIRST_LOAD_MS, fence, signIn, signUp, isPhone, dialog, openSettings, typePast };

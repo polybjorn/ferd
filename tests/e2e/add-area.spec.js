@@ -2,7 +2,7 @@
 // country visited instead. Nominatim is answered here, so no test reaches
 // OpenStreetMap.
 const { test, expect } = require('@playwright/test');
-const { fence, signUp } = require('./helpers');
+const { fence, signUp, typePast } = require('./helpers');
 
 const RING = [[12, 42], [13, 42], [13, 43], [12, 42]];
 const ITALY = { type: 'FeatureCollection', features: [{
@@ -33,6 +33,25 @@ test('a country found in Add area can be marked visited instead', async ({ page,
   await searchItaly(page);
   await expect(offer).toContainText('Italy is already marked as visited.');
   await expect(page.locator('#a-country-mark')).toHaveCount(0);
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('the area form stops at the lengths the server takes', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await page.route('https://nominatim.openstreetmap.org/**', route => route.fulfill({ json: ITALY }));
+  await signUp(page, info);
+
+  await searchItaly(page);
+  await page.locator('#a-category').selectOption('__new__');
+  await typePast(page.locator('#a-category-new'), 64);
+  await typePast(page.locator('#a-note'), 2000);
+  await page.locator('#area-submit').click();
+  await expect(page.locator('#add-tabs')).toBeHidden();
+  await expect.poll(async () => (await (await page.request.get('/api/areas')).json())
+    .map((/** @type {any} */ a) => [(a.category || '').length, (a.note || '').length]), { timeout: 15_000 })
+    .toEqual([[64, 2000]]);
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);

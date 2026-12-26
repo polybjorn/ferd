@@ -11,6 +11,11 @@ import { areas, places } from './store.js';
 
 export const NEW_CHOICE = '__new__';
 
+// The longest category and note the server takes on a place or an area. It
+// refuses the whole item over one field, so a form must not let more through.
+export const CATEGORY_MAX = 64;
+export const NOTE_MAX = 2000;
+
 // FORM-FIELDS-BEGIN
 /** @typedef {{ sel: string, text: string }} Choice */
 

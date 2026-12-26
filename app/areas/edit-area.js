@@ -1,6 +1,6 @@
 import { displayCategory } from '../core.js';
 import { dataLayer } from '../store.js';
-import { SelectOrNew, categorySlugs } from '../form-fields.js';
+import { CATEGORY_MAX, NOTE_MAX, SelectOrNew, categorySlugs } from '../form-fields.js';
 import { getShowField } from '../prefs.js';
 import { areaFadeOut } from '../map/index.js';
 import { openConfirmModal } from '../select.js';
@@ -23,10 +23,10 @@ export function AreaFields({ prefix, v, patch, extraCategories }) {
   return html`<${Fragment}>
     <${Field} id=${prefix + '-category'} label=${t('form.category')}>
       <${SelectOrNew} id=${prefix + '-category'} options=${options} labelOf=${displayCategory} value=${v.category}
-        onChange=${(/** @type {any} */ category) => patch({ category })} newPlaceholder=${t('form.newCategory')} />
+        onChange=${(/** @type {any} */ category) => patch({ category })} newPlaceholder=${t('form.newCategory')} maxLength=${CATEGORY_MAX} />
     <//>
     ${getShowField('note') && html`<${Field} id=${prefix + '-note'} label=${t('form.note')}>
-      <textarea rows="3" id=${prefix + '-note'} value=${v.note} onInput=${(/** @type {Event} */ e) => patch({ note: valueOf(e) })}></textarea>
+      <textarea rows="3" id=${prefix + '-note'} maxlength=${NOTE_MAX} value=${v.note} onInput=${(/** @type {Event} */ e) => patch({ note: valueOf(e) })}></textarea>
     <//>`}
     <div>
       <${Toggle} id=${prefix + '-visited'} label=${t('area.visited')} initial=${v.visited} onToggle=${(/** @type {boolean} */ visited) => patch({ visited })} />

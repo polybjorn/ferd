@@ -1,6 +1,6 @@
 import { displayCategory } from '../core.js';
 import { dataLayer } from '../store.js';
-import { CountryInput, DoneFields, SelectOrNew, categorySlugs, roundCoord } from '../form-fields.js';
+import { CATEGORY_MAX, CountryInput, DoneFields, NOTE_MAX, SelectOrNew, categorySlugs, roundCoord } from '../form-fields.js';
 import { getShowField } from '../prefs.js';
 import { deletePlaceItem, enterPickCoordsMode } from '../map/index.js';
 import { t } from '../i18n.js';
@@ -54,10 +54,10 @@ function EditPlace({ place }) {
       <div class="ui-dialog-body">
         <div class="ui-section">
           <${Field} id="e-name" label=${t('form.name')} required>
-            <input type="text" id="e-name" required value=${v.name} onInput=${text('name')} />
+            <input type="text" id="e-name" required maxlength="200" value=${v.name} onInput=${text('name')} />
           <//>
           ${getShowField('local-name') && html`<${Field} id="e-local-name" label=${t('form.localName')}>
-            <input type="text" id="e-local-name" placeholder=${t('form.localNamePlaceholder')} value=${v.local_name} onInput=${text('local_name')} />
+            <input type="text" id="e-local-name" maxlength="200" placeholder=${t('form.localNamePlaceholder')} value=${v.local_name} onInput=${text('local_name')} />
           <//>`}
           <div class="ui-field-row">
             <${Field} id="e-lat" label=${t('form.latitude')} required>
@@ -70,7 +70,7 @@ function EditPlace({ place }) {
           <div class="ui-control-row"><button type="button" class="ui-button ui-button-primary" id="e-pick-on-map" onClick=${pick}>${t('form.pickOnMap')}</button></div>
           <${Field} id="e-category" label=${t('form.category')}>
             <${SelectOrNew} id="e-category" options=${categorySlugs()} labelOf=${displayCategory} value=${v.category}
-              onChange=${(/** @type {any} */ category) => patch({ category })} newPlaceholder=${t('form.newCategory')} />
+              onChange=${(/** @type {any} */ category) => patch({ category })} newPlaceholder=${t('form.newCategory')} maxLength=${CATEGORY_MAX} />
           <//>
           <${Field} id="e-country" label=${t('form.country')}>
             <${CountryInput} id="e-country" value=${v.country} onInput=${(/** @type {string} */ country) => patch({ country })} />
@@ -79,10 +79,10 @@ function EditPlace({ place }) {
             <input type="text" id="e-tags" value=${v.tags} placeholder=${t('place.tagsPlaceholder')} onInput=${text('tags')} />
           <//>`}
           ${getShowField('note') && html`<${Field} id="e-note" label=${t('form.note')}>
-            <textarea rows="3" id="e-note" value=${v.note} onInput=${text('note')}></textarea>
+            <textarea rows="3" id="e-note" maxlength=${NOTE_MAX} value=${v.note} onInput=${text('note')}></textarea>
           <//>`}
           ${getShowField('image') && html`<${Field} id="e-image" label=${t('form.imageUrl')}>
-            <input type="url" id="e-image" value=${v.image} placeholder=${t('form.imagePlaceholder')} onInput=${text('image')} />
+            <input type="url" id="e-image" maxlength="1000" value=${v.image} placeholder=${t('form.imagePlaceholder')} onInput=${text('image')} />
           <//>`}
           <${Field} id="e-sources" label=${t('form.sources')}>
             <textarea rows="3" id="e-sources" placeholder=${t('form.sourcesPlaceholder')} value=${v.sources} onInput=${text('sources')}></textarea>

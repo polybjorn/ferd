@@ -1,7 +1,7 @@
 // A place's whole life: add it with typed coordinates, find it in the list
 // and on the map, rename it, and delete it.
 const { test, expect } = require('@playwright/test');
-const { fence, isPhone, signUp, dialog } = require('./helpers');
+const { fence, isPhone, signUp, dialog, typePast } = require('./helpers');
 
 /** Open the Places list, on a phone through Lists and its tab. */
 async function openPlacesList(/** @type {import('@playwright/test').Page} */ page, /** @type {boolean} */ phone) {
@@ -69,6 +69,38 @@ test('adds a place, shows it, edits it and deletes it', async ({ page, baseURL }
     const places = await (await page.request.get('/api/places')).json();
     return places.map((/** @type {{ name: string }} */ p) => p.name);
   }, { timeout: 15_000 }).not.toContain(renamed);
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('the place forms stop at the lengths the server takes', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+  const stored = async () => (await (await page.request.get('/api/places')).json())
+    .map((/** @type {any} */ p) => [p.name.length, (p.category || '').length, (p.note || '').length]);
+
+  await page.locator('#map-add-btn:visible, #bar-add:visible').click();
+  await typePast(page.locator('#p-name'), 200);
+  await page.locator('#p-coords-manual').click();
+  await page.locator('#p-lat').fill('46.47');
+  await page.locator('#p-lon').fill('9.82');
+  await page.locator('#p-category').selectOption('__new__');
+  await typePast(page.locator('#p-category-new'), 64);
+  await typePast(page.locator('#p-note'), 2000);
+  await page.locator('#place-submit').click();
+  await expect(page.locator('#add-tabs')).toBeHidden();
+  await expect.poll(stored, { timeout: 15_000 }).toEqual([[200, 64, 2000]]);
+
+  const edit = await editFromList(page, isPhone(info), 'x'.repeat(200));
+  await typePast(edit.locator('#e-note'), 2000);
+  await edit.locator('#e-category').selectOption('__new__');
+  await typePast(edit.locator('#e-category-new'), 64);
+  await typePast(edit.locator('#e-name'), 200);
+  await edit.locator('#e-name').fill('Short');
+  await edit.locator('#e-name').press('Enter');
+  await expect(edit).toBeHidden();
+  await expect.poll(stored, { timeout: 15_000 }).toEqual([[5, 64, 2000]]);
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
