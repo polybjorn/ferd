@@ -294,3 +294,22 @@ test('a zip with no backup in it, or a damaged one, never replaces the map', asy
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
 });
+
+test('the Android app gets the export through its save dialog', async ({ page, baseURL }) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  // Stands in for FerdBridge in MainActivity.kt, whose WebView drops blob downloads.
+  await page.addInitScript(() => {
+    const w = /** @type {any} */ (window);
+    w.FerdAndroid = { appVersion: () => '0.0.0', exportFile: (/** @type {string[]} */ ...args) => { w.exported = args; } };
+  });
+  await openLocalMap(page);
+  await addPlace(page, 'Phone place');
+  await openBackup(page);
+  await page.locator('#s-local-export').click();
+  const [name, type, base64] = await (await page.waitForFunction(() => /** @type {any} */ (window).exported)).jsonValue();
+  expect([name, type]).toEqual(['ferd-local-export.zip', 'application/zip']);
+  expect(placesIn(Buffer.from(base64, 'base64'))).toEqual(['Phone place']);
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
