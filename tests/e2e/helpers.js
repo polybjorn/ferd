@@ -106,4 +106,12 @@ function dialog(/** @type {import('@playwright/test').Page} */ page) {
   return page.locator('.ui-dialog').last();
 }
 
-module.exports = { USER, PASSWORD, FIRST_LOAD_MS, fence, signIn, signUp, isPhone, dialog };
+/** Open Settings on its General tab, from the menu or the You page's sheet. */
+async function openSettings(/** @type {import('@playwright/test').Page} */ page) {
+  await page.locator('#auth-menu-btn:visible, #bar-you:visible').click();
+  await page.locator('#auth-menu [data-action=settings]:visible, #you-gear:visible').click();
+  await page.locator('.account-sheet [data-action=settings]:visible, #settings-tabs [aria-pressed="true"]').first().click();
+  await expect(page.locator('#settings-tabs [data-tab="general"]')).toHaveAttribute('aria-pressed', 'true');
+}
+
+module.exports = { USER, PASSWORD, FIRST_LOAD_MS, fence, signIn, signUp, isPhone, dialog, openSettings };

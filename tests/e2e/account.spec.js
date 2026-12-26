@@ -1,4 +1,5 @@
-// Account: changing the password and revoking sessions. A second session is
+// Account: changing the password, revoking sessions, and creating and revoking
+// API tokens. A second session is
 // a separate API request context signed in as the same account, so the
 // browser page stays the one the test drives and the server's view of the
 // other session is what the assertions read. Each test signs up its own
@@ -138,6 +139,65 @@ test('signing out others keeps this session after a confirmation', async ({ page
 
   await first.dispose();
   await second.dispose();
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('a read-only token reads, a full one writes, and a revoked one does neither', async ({ page, baseURL, playwright }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  const phone = isPhone(info);
+  await signUp(page, info);
+  await openAccount(page, phone);
+  await page.getByRole('button', { name: 'Security' }).click();
+  await expect(page.locator('#s-tokens')).toHaveText('No tokens.');
+
+  /** Create a token through the form and return a client that uses only it. */
+  const create = async (/** @type {string} */ name, /** @type {string} */ scope, /** @type {string} */ expiry) => {
+    const value = page.locator('#s-token-value');
+    const before = await value.count() ? await value.inputValue() : '';
+    await page.locator('#s-token-name').fill(name);
+    await page.locator('#s-token-form').getByText(scope, { exact: true }).click();
+    await page.locator('#s-token-form').getByText(expiry, { exact: true }).click();
+    await page.locator('#s-token-create').click();
+    await expect(value).not.toHaveValue(before);
+    return playwright.request.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${await value.inputValue()}` } });
+  };
+  const write = (/** @type {import('@playwright/test').APIRequestContext} */ ctx, /** @type {string} */ id) => ctx.post('/api/sync/batch', {
+    data: { changes: [{ kind: 'place', id, op: 'put', data: { name: `Place ${id}`, lat: 59.43, lon: 5.11 } }] },
+  });
+  const places = async () => (await (await page.request.get('/api/places')).json()).map((/** @type {{ id: string }} */ p) => p.id);
+
+  const reader = await create('E2E reader', 'Read-only', 'Never');
+  const row = (/** @type {string} */ name) => page.locator('#s-tokens .session-row').filter({ hasText: name });
+  await expect(row('E2E reader')).toContainText('Read-only');
+  await expect(row('E2E reader')).toContainText('no expiry');
+  const writer = await create('E2E writer', 'Full access', '30 days');
+  await expect(row('E2E writer')).toContainText('Full access');
+  await expect(row('E2E writer')).toContainText(new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10));
+
+  expect((await reader.get('/api/places')).status()).toBe(200);
+  expect((await write(reader, 'a0000001')).status(), 'a read-only token cannot write').toBe(403);
+  expect(await places()).toEqual([]);
+  expect((await write(writer, 'a0000002')).status()).toBe(200);
+  expect(await places()).toEqual(['a0000002']);
+
+  // Cancelling keeps the token working.
+  await row('E2E writer').getByRole('button', { name: 'Revoke' }).click();
+  await expect(dialog(page).locator('h2')).toHaveText('Revoke token');
+  await dialog(page).getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('.ui-dialog[open]').filter({ hasText: 'stops working immediately' })).toHaveCount(0);
+  expect((await writer.get('/api/places')).status()).toBe(200);
+
+  await row('E2E writer').getByRole('button', { name: 'Revoke' }).click();
+  await dialog(page).getByRole('button', { name: 'Revoke', exact: true }).click();
+  await expect(row('E2E writer')).toHaveCount(0);
+  await expect(row('E2E reader')).toBeVisible();
+  expect((await writer.get('/api/places')).status(), 'the revoked token is refused').toBe(401);
+  expect((await write(writer, 'a0000003')).status()).toBe(401);
+  expect((await reader.get('/api/places')).status(), 'the other token still works').toBe(200);
+
+  await reader.dispose();
+  await writer.dispose();
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
 });

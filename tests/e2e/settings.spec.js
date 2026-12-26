@@ -2,15 +2,7 @@
 // picked in Appearance applies to the page at once and after a reload.
 // Both preferences sync to the account, so each test signs up its own.
 const { test, expect } = require('@playwright/test');
-const { fence, signUp } = require('./helpers');
-
-/** Open Settings on its General tab, from the menu or the You page's sheet. */
-async function openSettings(/** @type {import('@playwright/test').Page} */ page) {
-  await page.locator('#auth-menu-btn:visible, #bar-you:visible').click();
-  await page.locator('#auth-menu [data-action=settings]:visible, #you-gear:visible').click();
-  await page.locator('.account-sheet [data-action=settings]:visible, #settings-tabs [aria-pressed="true"]').first().click();
-  await expect(page.locator('#settings-tabs [data-tab="general"]')).toHaveAttribute('aria-pressed', 'true');
-}
+const { fence, openSettings, signUp } = require('./helpers');
 
 /** The sync state the store keeps on the device, after writing `next` over it when given. */
 function savedSync(/** @type {import('@playwright/test').Page} */ page, /** @type {any} */ next = null) {
