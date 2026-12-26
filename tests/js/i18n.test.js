@@ -8,7 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const dir = path.join(__dirname, '..', '..', 'app');
-const files = fs.readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.js') && !/^i18n(-\w+)?\.js$/.test(f));
+const files = fs.readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.js') && !/^(i18n(-[\w-]+)?|languages)\.js$/.test(f));
 const source = files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 
 const FORM = /\.(zero|one|two|few|many|other)$/;
@@ -96,32 +96,96 @@ test('numbers and unit labels follow the active language', async () => {
   }
 });
 
-// Every table but English against English: the same keys, no extras, the same
-// {slot} names per key, and a .one/.other pair wherever English has one.
+// A table against English: no key English lacks, the same {slot} names on the
+// keys it has, and for each plural the forms its own language needs (Polish
+// has few and many, which English lacks). Returns the problems; `complete`
+// adds the keys it lacks.
+const slots = s => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
+function problems(code, table, en, complete) {
+  const out = [];
+  const keys = Object.keys(table);
+  const enBases = new Set(Object.keys(en).filter(k => FORM.test(k)).map(base));
+  const needed = new Set(new Intl.PluralRules(code).resolvedOptions().pluralCategories.concat('other'));
+  // The English text a key's slots are held to: a plural form reads English's `other`.
+  const model = k => en[k] ?? (FORM.test(k) && enBases.has(base(k)) ? en[base(k) + '.other'] : undefined);
+  out.push(...keys.filter(k => model(k) === undefined).map(k => 'unknown key ' + k));
+  out.push(...keys.filter(k => model(k) !== undefined && slots(table[k]) !== slots(model(k))).map(k => 'wrong slots in ' + k));
+  const plurals = new Set(keys.filter(k => FORM.test(k)).map(base));
+  for (const b of plurals) {
+    const have = keys.filter(k => base(k) === b && k !== b).map(k => k.slice(b.length + 1));
+    if (have.length !== needed.size || !have.every(f => needed.has(f))) out.push('wrong plural forms for ' + b);
+  }
+  if (complete) {
+    out.push(...Object.keys(en).filter(k => !FORM.test(k) && !(k in table)).map(k => 'lacks ' + k));
+    out.push(...[...enBases].filter(b => !plurals.has(b)).map(b => 'lacks ' + b));
+  }
+  return out;
+}
+
+// Norwegian is complete. Another table may lack keys, which read English.
 test('every language table matches the English keys, slots and plurals', async () => {
   const { stringKeys, stringTable, LANGUAGES } = await load();
   const en = await stringTable('en');
-  const slots = s => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
   const codes = LANGUAGES.map(([code]) => code).filter(code => code !== 'en');
   assert.ok(codes.includes('nb'));
   assert.deepEqual(Object.keys(en), stringKeys());
   for (const code of codes) {
-    const table = await stringTable(code);
-    const missing = stringKeys().filter(k => !(k in table));
-    const extra = Object.keys(table).filter(k => !(k in en));
-    assert.deepEqual(missing, [], code + ' lacks keys');
-    assert.deepEqual(extra, [], code + ' has keys English lacks');
-    const mismatched = stringKeys().filter(k => slots(table[k]) !== slots(en[k]));
-    assert.deepEqual(mismatched, [], code + ' slot names differ');
-    const pairs = t => new Set(Object.keys(t).filter(k => FORM.test(k)).map(base));
-    // Each plural key carries the forms its own language needs, plus .other.
-    const needed = new Set(new Intl.PluralRules(code).resolvedOptions().pluralCategories.concat('other'));
-    const wrong = [...pairs(table)].filter(b => {
-      const have = Object.keys(table).filter(k => base(k) === b && k !== b).map(k => k.slice(b.length + 1));
-      return have.length !== needed.size || !have.every(f => needed.has(f));
-    });
-    assert.deepEqual(wrong, [], code + ' has a plural without the forms it needs');
-    assert.deepEqual([...pairs(table)].sort(), [...pairs(en)].sort());
+    assert.deepEqual(problems(code, await stringTable(code), en, code === 'nb'), [], code);
+  }
+});
+
+test('the table check flags what it must', async () => {
+  const { stringTable } = await load();
+  const en = await stringTable('en');
+  const one = { 'common.close': 'x' };
+  assert.deepEqual(problems('pl', one, en, false), []);
+  assert.ok(problems('pl', one, en, true).length > 100);
+  assert.deepEqual(problems('pl', { nope: 'x' }, en, false), ['unknown key nope']);
+  assert.deepEqual(problems('pl', { 'common.failed': 'x' }, en, false), ['wrong slots in common.failed']);
+  assert.deepEqual(problems('pl', { 'regions.clearWarning.one': '{count} a', 'regions.clearWarning.other': '{count} b' }, en, false),
+    ['wrong plural forms for regions.clearWarning']);
+});
+
+// The registry is generated from the app/i18n-<tag>.js files.
+test('app/languages.js is current and names every table file', () => {
+  const gen = require('../../scripts/gen-languages.js');
+  assert.equal(fs.readFileSync(gen.OUT, 'utf8'), gen.render(), 'run node scripts/gen-languages.js');
+  const tags = fs.readdirSync(dir).map(f => /^i18n-([\w-]+)\.js$/.exec(f)).filter(Boolean).map(m => m[1]);
+  assert.ok(tags.includes('nb'));
+  for (const tag of tags) assert.ok(gen.render().includes(`'${tag}':`), tag);
+});
+
+test('a table file names itself and exports its table', async () => {
+  for (const f of fs.readdirSync(dir).filter(f => /^i18n-[\w-]+\.js$/.test(f))) {
+    const mod = await import(path.join(dir, f));
+    assert.equal(typeof mod.NAME, 'string', f);
+    assert.ok(mod.NAME.length > 0, f);
+    assert.equal(typeof mod.TABLE, 'object', f);
+  }
+});
+
+test('a tag matches exactly, then by primary language, going through the browser list in order', async () => {
+  const i18n = await load();
+  i18n.registerTable('pt-BR', {});
+  i18n.registerTable('pt', {});
+  i18n.registerTable('zz-AA', {});
+  try {
+    assert.equal(i18n.matchLanguage('pt-BR'), 'pt-BR');
+    assert.equal(i18n.matchLanguage('pt-br'), 'pt-BR');
+    assert.equal(i18n.matchLanguage('pt_BR'), 'pt-BR');
+    assert.equal(i18n.matchLanguage('pt-PT'), 'pt');
+    assert.equal(i18n.matchLanguage('zz-AA'), 'zz-AA');
+    assert.equal(i18n.matchLanguage('zz'), 'en');
+    assert.equal(i18n.matchLanguage('constructor'), 'en');
+    assert.equal(i18n.findLanguage('de'), null);
+    assert.equal(i18n.pickLanguage(['de-DE', 'pt-PT', 'nb']), 'pt');
+    assert.equal(i18n.pickLanguage(['de', 'nn', 'pt']), 'nb');
+    assert.equal(i18n.pickLanguage(['en-GB', 'nb']), 'en');
+    assert.equal(i18n.pickLanguage(['de', 'fr']), 'en');
+    assert.equal(i18n.pickLanguage([]), 'en');
+    assert.equal(i18n.pickLanguage(undefined), 'en');
+  } finally {
+    await i18n.setLanguage('en');
   }
 });
 

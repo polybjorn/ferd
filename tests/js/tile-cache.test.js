@@ -19,7 +19,7 @@ function storage() {
       match: async r => m.get(keyOf(r)),
       put: async (r, res) => { m.set(keyOf(r), res); },
       addAll: async rs => { for (const r of rs) m.set(keyOf(r), 'shell'); },
-      keys: async () => [...m.keys()],
+      keys: async () => [...m.keys()].map(url => ({ url })),
       delete: async r => m.delete(keyOf(r)),
     };
   };
@@ -67,5 +67,25 @@ test('an update trims the oldest tiles past the cap', async () => {
   await worker('ferd-bbbbbbbbbb', caches, offline).update();
   const left = await cache.keys();
   assert.equal(left.length, 2250);
-  assert.equal(left[0], 'tile-350');
+  assert.equal(left[0].url, 'tile-350');
+});
+
+const TABLE = 'https://ferd.example/app/i18n-nb.js';
+
+test('the language in use still loads offline after an update, and only it is kept', async () => {
+  const caches = storage();
+  const body = name => ({ ok: true, clone: () => name });
+  const before = worker('ferd-aaaaaaaaaa', caches, async req => body('table ' + req.url));
+  await before.update();
+  assert.equal((await before.get(TABLE + '?v=ferd-aaaaaaaaaa')).ok, true);
+
+  const after = worker('ferd-bbbbbbbbbb', caches, offline);
+  await after.update();
+  assert.equal(await after.get(TABLE), 'table ' + TABLE + '?v=ferd-aaaaaaaaaa');
+  assert.equal(await after.get(TABLE.replace('nb', 'pl')), 'network error');
+
+  const online = worker('ferd-bbbbbbbbbb', caches, async req => body('table ' + req.url));
+  await online.get(TABLE.replace('nb', 'pl'));
+  assert.deepEqual((await (await caches.open('ferd-lang')).keys()).map(k => k.url), [TABLE.replace('nb', 'pl')]);
+  assert.deepEqual([...caches.stores.keys()].sort(), ['ferd-bbbbbbbbbb-shell', 'ferd-lang', 'ferd-tiles']);
 });

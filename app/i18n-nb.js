@@ -1,8 +1,10 @@
 // Norwegian bokmål, the nb table for app/i18n.js. Complete: the parity test
 // in tests/js/i18n.test.js holds it to the English keys, {slot} names and
 // .one/.other pairs. It sits in its own file so the typos check can skip it.
+// NAME is the language's name in itself, read by scripts/gen-languages.js.
+export const NAME = 'Norsk bokmål';
 /** @type {Record<string, string>} */
-export const NB = {
+export const TABLE = {
   'category.none': 'Uten kategori',
   'region.none': 'Ingen region',
   'err.readOnly': 'Dette kartet er skrivebeskyttet.',

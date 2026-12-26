@@ -1,5 +1,5 @@
 import { state } from './core.js';
-import { matchLanguage, setLanguage, t } from './i18n.js';
+import { matchLanguage, pickLanguage, setLanguage, t } from './i18n.js';
 import { hasServer, isReadOnly } from './server.js';
 import { dataLayer, prefs } from './store.js';
 
@@ -168,10 +168,13 @@ export function setDefaultHidden(key, id, hidden) {
 /** @param {string} status */
 export function getDefaultShow(status) { return getPref('default-show-' + status, 'true') !== 'false'; }
 export function getUnits() { return getPref('units', 'metric'); }
-// The UI language. Until one is picked it follows the browser, and a browser
-// language with no table reads English.
+// The UI language. Until one is picked it follows the browser's language
+// list in order, and a list with no table in it reads English.
 export function getLanguage() {
-  return matchLanguage(getPref('lang', (typeof navigator !== 'undefined' && navigator.language) || 'en'));
+  const saved = getPref('lang', '');
+  if (saved) return matchLanguage(saved);
+  if (typeof navigator === 'undefined') return 'en';
+  return pickLanguage(navigator.languages?.length ? navigator.languages : [navigator.language]);
 }
 // Points t(), number formatting and sorting at the saved language, and sets
 // <html lang> to match. Resolves once that language's strings are loaded.

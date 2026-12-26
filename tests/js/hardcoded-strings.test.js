@@ -170,7 +170,7 @@ function countInnerHtml(src) {
 /** @param {(src: string) => number} count */
 function counts(count) {
   const out = {};
-  for (const f of fs.readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.js') && !/^i18n(-\w+)?\.js$/.test(f)).sort()) {
+  for (const f of fs.readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.js') && !/^(i18n(-[\w-]+)?|languages)\.js$/.test(f)).sort()) {
     const n = count(fs.readFileSync(path.join(dir, f), 'utf8'));
     if (n) out['app/' + f.split(path.sep).join('/')] = n;
   }

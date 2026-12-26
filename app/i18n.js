@@ -3,6 +3,8 @@
 // Keys are grouped by view; `common` is for words that more than one view
 // shares. English is the full set the tests hold the views to.
 
+import { REGISTRY } from './languages.js';
+
 const STRINGS = {
   'category.none': 'Uncategorized',
   'region.none': 'No region',
@@ -761,33 +763,67 @@ const STRINGS = {
 };
 
 // The tables other than English load only when picked, so an English
-// interface never fetches them. Until one arrives, t() reads English.
+// interface never fetches them. Until one arrives, t() reads English. The
+// registry comes from the app/i18n-<tag>.js files, so a language is one file.
 /** @type {Record<string, () => Promise<Record<string, string>>>} */
-const LOADERS = { nb: () => import('./i18n-nb.js').then(m => m.NB) };
+const LOADERS = {};
+// Lower-case tag -> the registry's own spelling, so `pt-br` finds `pt-BR`.
+/** @type {Record<string, string>} */
+const CODES = Object.create(null);
+/** @param {string} code @param {() => Promise<Record<string, string>>} load */
+function addLoader(code, load) {
+  LOADERS[code] = load;
+  CODES[code.toLowerCase()] = code;
+}
+for (const [code, { load }] of Object.entries(REGISTRY)) addLoader(code, load);
 
 /** @type {Record<string, Record<string, string>>} */
 const TABLES = { en: STRINGS };
 
 // The languages the setting offers, each named in itself so a reader finds
 // their own whatever the UI is in now.
-export const LANGUAGES = /** @type {[string, string][]} */ ([['en', 'English'], ['nb', 'Norsk bokmål']]);
+export const LANGUAGES = /** @type {[string, string][]} */ ([
+  ['en', 'English'],
+  ...Object.entries(REGISTRY).map(([code, { name }]) => [code, name]),
+]);
 
 // Adds a language's table without a file behind it, so a test can try a
 // language the app does not ship.
 /** @param {string} code @param {Record<string, string>} table */
 export function registerTable(code, table) {
-  LOADERS[code] = () => Promise.resolve(table);
+  delete TABLES[code];
+  addLoader(code, () => Promise.resolve(table));
 }
 
 let active = 'en';
 
-// The table code for a BCP 47 tag such as navigator.language. Nynorsk and
-// the bare `no` read bokmål before English; anything unknown reads English.
+// The table code for one BCP 47 tag such as `pt-BR`, or null when none fits:
+// the exact tag first, then its primary language. Nynorsk and the bare `no`
+// read bokmål when no table of their own exists.
+/** @param {string | null | undefined} tag @returns {string | null} */
+export function findLanguage(tag) {
+  const full = String(tag || '').toLowerCase().replace(/_/g, '-');
+  const primary = full.split('-')[0];
+  if (primary === 'en') return 'en';
+  for (const key of [full, primary]) if (key in CODES) return /** @type {string} */ (CODES[key]);
+  if ((primary === 'no' || primary === 'nn') && 'nb' in CODES) return 'nb';
+  return null;
+}
+
+// The table code for a tag, English when nothing fits.
 /** @param {string | null | undefined} tag */
 export function matchLanguage(tag) {
-  const primary = String(tag || '').toLowerCase().split(/[-_]/)[0];
-  if (primary === 'en' || primary in LOADERS) return primary;
-  if (primary === 'no' || primary === 'nn') return 'nb';
+  return findLanguage(tag) ?? 'en';
+}
+
+// The table for a browser's language list: the first tag, in the order the
+// person ranked them, that any table fits. English when none does.
+/** @param {ArrayLike<string> | null | undefined} tags */
+export function pickLanguage(tags) {
+  for (const tag of Array.from(tags || [])) {
+    const code = findLanguage(tag);
+    if (code) return code;
+  }
   return 'en';
 }
 

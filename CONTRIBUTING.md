@@ -88,6 +88,14 @@ The tests above start from a fresh database and the current frontend, so they do
 - **An offline edit queued before the update.** A queue the previous frontend wrote still syncs through `POST /api/sync/batch` once the server or the page has updated.
 - **Links and files people keep.** Published maps at `/u/<username>/`, signed-in sessions and API tokens (no forced re-login), and the file names in the export zip.
 
+## Translating
+
+A language is one file, `app/i18n-<tag>.js`, where `<tag>` is a BCP 47 tag: `pl`, or `pt-BR` when a region reads differently from the bare language. Copy `app/i18n-nb.js` and change four things: the `NAME` line, which is the language's name in itself, and the strings. Keep the English keys and their `{slot}` names. A key you leave out reads English, so a table can be partial and grow, except Norwegian, which must stay complete.
+
+A plural key takes the forms the language needs, each with `.other` and no others: `Intl.PluralRules('pl').resolvedOptions().pluralCategories` lists them (`one`, `few`, `many` and `other` for Polish). Then run `node scripts/gen-languages.js`, which rewrites `app/languages.js` from the table files. Nothing else needs an edit: the language appears in Settings, the typos check skips the table by its name, and the service worker keeps only the table in use. `node --test tests/js/*.test.js` fails on an unknown key, a wrong slot or plural form, or a stale `app/languages.js`.
+
+The app picks a language by the exact tag first (`pt-BR`), then the bare language (`pt`), going through the browser's list in the order it ranks them.
+
 ## Changelog entries
 
 A user-visible change (behaviour, features, install or config changes, security fixes, deprecations, fixes to documented commands or values) adds one file, `changelog.d/<issue>.<category>.md`, for example `changelog.d/498.fixed.md`. The category is one of `added`, `changed`, `deprecated`, `removed`, `fixed` or `security`, and the content is the entry text, stating the impact rather than the file. Do not edit `CHANGELOG.md`: separate files are what keep open pull requests from conflicting. `scripts/changelog-release.py` folds them into a dated section at release.

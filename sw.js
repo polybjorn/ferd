@@ -8,6 +8,11 @@ const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 // Unversioned, so an app update keeps the tiles saved for offline use.
 const TILE_CACHE = 'ferd-tiles';
+// Unversioned too. It holds the one language table in use, which is not in
+// SHELL_ASSETS: a table is about 35 KB, and every user would fetch every one.
+const LANG_CACHE = 'ferd-lang';
+// app/i18n-<tag>.js, the files scripts/gen-languages.js lists.
+const LANG_TABLE = /^\/app\/i18n-[A-Za-z0-9-]+\.js$/;
 
 // Tile cap: ~2500 entries (~50 MB at ~20 KB/tile).
 const TILE_MAX_ENTRIES = 2500;
@@ -45,7 +50,7 @@ const SHELL_ASSETS = [
   '/app/gpx-text.js',
   '/app/trusted-types.js',
   '/app/history.js',
-  '/app/i18n-nb.js',
+  '/app/languages.js',
   '/app/i18n.js',
   '/app/lazy-open.js',
   '/app/lists.css',
@@ -208,7 +213,7 @@ self.addEventListener('activate', (event) => {
     const names = await caches.keys();
     await Promise.all(
       names
-        .filter((n) => n !== TILE_CACHE && !n.startsWith(CACHE_VERSION))
+        .filter((n) => n !== TILE_CACHE && n !== LANG_CACHE && !n.startsWith(CACHE_VERSION))
         .map((n) => caches.delete(n))
     );
     await self.clients.claim();
@@ -255,6 +260,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (LANG_TABLE.test(url.pathname)) {
+    event.respondWith(languageTable(req, url));
+    return;
+  }
+
   if (url.pathname === '/ui.css' || url.pathname === '/ui.js' ||
       url.pathname === '/theme-init.js' || url.pathname === '/webview-check.js' ||
       url.pathname === '/webview-notice.css' ||
@@ -292,6 +302,24 @@ async function cacheFirst(req, cacheName) {
     return res;
   } catch (err) {
     return cached || Response.error();
+  }
+}
+
+// A language table is fetched when its language is picked, and kept so the
+// language still reads offline, after an app update too. Only the table in use
+// stays: loading another drops the rest.
+async function languageTable(req, url) {
+  const cache = await caches.open(LANG_CACHE);
+  const key = url.origin + url.pathname;
+  try {
+    const res = await fetch(req);
+    if (res.ok) {
+      await cache.put(key, res.clone());
+      for (const k of await cache.keys()) if (k.url !== key) await cache.delete(k);
+    }
+    return res;
+  } catch (err) {
+    return (await cache.match(key)) || Response.error();
   }
 }
 

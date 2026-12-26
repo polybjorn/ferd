@@ -549,8 +549,21 @@ class ModuleLists(unittest.TestCase):
   def test_every_module_is_precached(self):
     # A module left out still works online, then breaks the whole app offline.
     for path in sorted((ROOT / "app").rglob("*")):
-      if path.is_file():
+      if path.is_file() and not self.is_language_table(path):
         self.assertIn(f"'/app/{path.relative_to(ROOT / 'app')}',", SW)
+
+  def test_language_tables_are_not_precached(self):
+    # Each is fetched when its language is picked and kept by the service
+    # worker's language cache, so no user downloads a table they do not read.
+    tables = [p for p in (ROOT / "app").glob("i18n-*.js")]
+    self.assertTrue(tables, "found no language table")
+    for path in tables:
+      self.assertNotIn(f"'/app/{path.name}'", SW)
+      self.assertNotIn(f'<link rel="modulepreload" href="/app/{path.name}">', INDEX)
+
+  @staticmethod
+  def is_language_table(path):
+    return re.fullmatch(r"i18n-[A-Za-z0-9-]+\.js", path.name) is not None and path.parent.name == "app"
 
   # Loaded by a dynamic import(), so a preload would fetch it on the first load.
   LAZY = {
@@ -558,7 +571,7 @@ class ModuleLists(unittest.TestCase):
     "backup.js", "settings/account.js", "settings/catalog.js", "settings/categories.js", "settings/countries.js",
     "settings/logs.js", "settings/regions.js", "settings/settings.js", "map/route-detail.js",
     "areas/areas-page.js", "history.js", "list-controls.js", "places/places-page.js",
-    "routes/routes-page.js", "you.js", "i18n-nb.js",
+    "routes/routes-page.js", "you.js",
     "areas/area-payload.js", "areas/edit-area.js", "context-menu.js", "form-fields.js",
     "places/edit-place.js", "places/place-payload.js", "routes/route-meta.js", "routes/route-payload.js",
   }
@@ -587,6 +600,8 @@ class ModuleLists(unittest.TestCase):
     self.assertIn("map/index.js", self.DEFERRED, "read no deferred list from app/map/load.js")
     for path in sorted((ROOT / "app").rglob("*.js")):
       rel = str(path.relative_to(ROOT / "app"))
+      if self.is_language_table(path):
+        continue
       tag = f'<link rel="modulepreload" href="/app/{rel}">'
       if rel in self.LAZY or rel in self.DEFERRED:
         self.assertNotIn(tag, INDEX)
