@@ -1,5 +1,8 @@
 <h1><img src="icons/favicon.svg" alt="" width="48" align="absmiddle"> Ferd</h1>
 
+[![OpenSSF Best Practices: passing](docs/images/openssf-best-practices.svg)](https://www.bestpractices.dev/projects/18742)
+[![OpenSSF Baseline: level 1](docs/images/openssf-baseline.svg)](https://www.bestpractices.dev/projects/18742/baseline-1)
+
 Your own map of where you've been, where you want to go, and the journeys between them. Self-hosted or fully on-device, with no tracking.
 
 *Ferd is Norwegian for "journey".*
