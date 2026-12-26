@@ -23,7 +23,7 @@ Deprecate before removing where reasonable.
 
 The `apk` job creates the release on GitHub and CodeFloe, titled "Ferd X.Y.Z", with the notes from the tag. A pushed tag cannot be changed, so correct a mistake in the notes on the release page of each host. A rerun leaves notes that are already there alone.
 
-The tag runs the forge CI (`.forgejo/workflows/ci.yml`). After the tests pass, `github-sync` and `codefloe-sync` push the tag to both hosts. Then the `image` job pushes the images `:X`, `:X.Y`, `:X.Y.Z` and `:latest` to ghcr and copies them to CodeFloe with the same digests, and the `apk` job attaches one signed Android APK to the release on each host. ghcr stays the address in the docs, since CodeFloe's monthly download quota is shared by the whole account.
+The tag runs the forge CI (`.forgejo/workflows/ci.yml`). After the tests and the release check pass, `github-sync` and `codefloe-sync` push the tag to both hosts. Then the `image` job pushes the images `:X`, `:X.Y`, `:X.Y.Z` and `:latest` to ghcr and copies them to CodeFloe with the same digests, and the `apk` job attaches one signed Android APK to the release on each host. ghcr stays the address in the docs, since CodeFloe's monthly download quota is shared by the whole account.
 
 A host that refuses the tag, the APK or an image turns the run red. If a sync fails, no image or APK is published on either host. Rerun the failed jobs once the host answers. `apk` then builds a new APK and replaces it on both hosts, so they keep the same file.
 
@@ -40,12 +40,14 @@ The forge holds the publishing secrets:
 
 After the release, both jobs prune what it superseded with `scripts/prune-releases.py`. `apk` deletes the release pages of older betas on both hosts, keeping the newest beta, since beta testers' Obtainium filters on "beta" in the title and reports an error when no release matches. `image` deletes superseded beta images, and the untagged platform images a kept tag no longer references. Tags stay: deleting one on GitHub or CodeFloe alone would not hold anyway, since the forge sync pushes it back. A beta line that never shipped as its own stable, such as `1.6.0-beta.*` that became 2.0.0, counts as superseded by the stable that absorbed it. `--dry-run` lists what a run would delete.
 
-Both publish jobs wait for the tests and `release-gate`, which together fail the release unless:
+A tag reaches CodeFloe and GitHub, and the publish jobs start, only when:
 
 - the tag commit is on `main`,
 - the tests pass on that commit,
 - a stable tag equals `v` plus the contents of `VERSION`. Beta tags skip this check, since `VERSION` names the last stable release until the next one is cut,
 - the tag message holds release notes below its title.
+
+A refused tag exists only on the forge. Delete it there and locally, fix the cause and tag again with the same version.
 
 Tags up to v1.4.0 are lightweight and unsigned, and stay that way.
 

@@ -81,7 +81,29 @@ jobs:
       - name: Checkout
         env:
           TOKEN: ${{ github.token }}
+          DEPTH: "0"
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      # The release check: a v* tag ships only from a commit on main, with notes
+      # in its message, and a stable tag only when it matches VERSION. Beta tags
+      # (vX.Y.Z-beta.N) skip the VERSION check, since VERSION names the last
+      # stable release until the next one is cut. The steps sit in this job
+      # because both syncs need it, so a refused tag never reaches a host. As a
+      # job of its own it would be skipped on main, and its dependents with it.
+      - name: Tag commit is on main
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "$GITHUB_REF_NAME ($GITHUB_SHA) is not on main" >&2; exit 1; }
+      - name: Stable tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$GITHUB_REF_NAME is not a stable tag"; exit 0; }
+          expected="v$(tr -d '[:space:]' < VERSION)"
+          [ "$GITHUB_REF_NAME" = "$expected" ] \
+            || { echo "tag $GITHUB_REF_NAME does not match VERSION ($expected)" >&2; exit 1; }
+      - name: Tag message holds the release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: python3 scripts/publish-apk.py check-notes "$GITHUB_REF_NAME"
       - name: Unit tests
         run: python3 -m unittest discover -s tests
       - name: Offline queue tests
@@ -384,35 +406,6 @@ jobs:
           REF: ${{ github.ref }}
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/github-sync/github-sync.sh"
 
-  # A v* tag ships only from a commit on main, and a stable tag only when it
-  # matches VERSION. Beta tags (vX.Y.Z-beta.N) skip the VERSION check, since
-  # VERSION names the last stable release until the next one is cut.
-  release-gate:
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: docker
-    timeout-minutes: 5
-    steps:
-      - name: Fetch ci-actions
-        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
-      - name: Checkout
-        env:
-          TOKEN: ${{ github.token }}
-          DEPTH: "0"
-          EXTRA_REFS: main
-        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
-      - name: Tag commit is on main
-        run: |
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
-            || { echo "$GITHUB_REF_NAME ($GITHUB_SHA) is not on main" >&2; exit 1; }
-      - name: Stable tag matches VERSION
-        run: |
-          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$GITHUB_REF_NAME is not a stable tag"; exit 0; }
-          expected="v$(tr -d '[:space:]' < VERSION)"
-          [ "$GITHUB_REF_NAME" = "$expected" ] \
-            || { echo "tag $GITHUB_REF_NAME does not match VERSION ($expected)" >&2; exit 1; }
-      - name: Tag message holds the release notes
-        run: python3 scripts/publish-apk.py check-notes "$GITHUB_REF_NAME"
-
   # The amd64 and arm64 images, built with buildah since job containers have
   # no docker daemon: vfs storage and chroot isolation because they have no
   # /dev/fuse and no CAP_SYS_ADMIN, and the docker format because OCI drops
@@ -426,7 +419,7 @@ jobs:
   # stable images only.
   image:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [release-gate, github-sync, codefloe-sync]
+    needs: [github-sync, codefloe-sync]
     runs-on: docker
     timeout-minutes: 20
     env:
@@ -534,7 +527,7 @@ jobs:
   # restores nothing another run wrote.
   apk:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [release-gate, github-sync, codefloe-sync]
+    needs: [github-sync, codefloe-sync]
     runs-on: docker
     timeout-minutes: 20
     steps:
