@@ -90,7 +90,7 @@ The tests above start from a fresh database and the current frontend, so they do
 
 ## Translating
 
-A language is one file, `app/i18n-<tag>.js`, where `<tag>` is a BCP 47 tag: `pl`, or `pt-BR` when a region reads differently from the bare language. Copy `app/i18n-nb.js` and change four things: the `NAME` line, which is the language's name in itself, and the strings. Keep the English keys and their `{slot}` names. A key you leave out reads English, so a table can be partial and grow, except Norwegian, which must stay complete.
+A language is one file, `app/i18n-<tag>.js`, where `<tag>` is a BCP 47 tag: `pl`, or `pt-BR` when a region reads differently from the bare language. Copy `app/i18n-nb.js` and change two things: the `NAME` line, which is the language's name in itself, and the strings. Keep the English keys and their `{slot}` names. A key you leave out reads English, so a table can be partial and grow, except Norwegian, which must stay complete.
 
 A plural key takes the forms the language needs, each with `.other` and no others: `Intl.PluralRules('pl').resolvedOptions().pluralCategories` lists them (`one`, `few`, `many` and `other` for Polish). Then run `node scripts/gen-languages.js`, which rewrites `app/languages.js` from the table files. Nothing else needs an edit: the language appears in Settings, the typos check skips the table by its name, and the service worker keeps only the table in use. `node --test tests/js/*.test.js` fails on an unknown key, a wrong slot or plural form, or a stale `app/languages.js`.
 

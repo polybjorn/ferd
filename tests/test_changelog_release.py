@@ -103,6 +103,19 @@ class FoldTest(unittest.TestCase):
         t.run()
         self.assertIn("### Changed\n- First line\n  second line\n", t.text())
 
+    def test_each_top_level_bullet_is_its_own_entry(self):
+        t = Tree({"1.changed.md": "- First.\n  more\n  - nested\n\n- Second.\n"})
+        t.run()
+        self.assertIn("### Changed\n- First.\n  more\n  - nested\n- Second.\n", t.text())
+
+    def test_bullets_under_a_lead_line_stay_in_its_entry(self):
+        t = Tree({"1.changed.md": "Lead:\n- one\n- two\n"})
+        t.run()
+        self.assertIn("### Changed\n- Lead:\n  - one\n  - two\n", t.text())
+
+    def test_the_real_entry_files_parse(self):
+        cl.read_fragments(REPO / "changelog.d")
+
     def test_the_real_changelog_parses(self):
         text = (REPO / "CHANGELOG.md").read_text()
         _, body, _ = cl.split_unreleased(text)

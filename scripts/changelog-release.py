@@ -4,7 +4,8 @@
     python3 scripts/changelog-release.py [--version X.Y.Z] [--date YYYY-MM-DD] [--dry-run]
 
 Each file in changelog.d/ is named <issue>.<category>.md, where the category is
-a Keep a Changelog one in lower case, and holds the entry text. Entries already
+a Keep a Changelog one in lower case, and holds the entry text. A file that
+starts with "- " is a list, one entry per unindented bullet. Entries already
 under [Unreleased] are kept and listed first. The result is one section, each
 category heading once, and [Unreleased] is left empty. The folded files are
 removed. An unknown category or an empty file is an error and nothing changes.
@@ -43,9 +44,15 @@ def read_fragments(directory):
         if not text:
             raise ValueError(f"{path.name}: empty")
         lines = text.split("\n")
-        if lines[0].startswith("- "):
-            lines[0] = lines[0][2:]
-        entries.setdefault(cat, []).append("- " + "\n  ".join(l.strip() for l in lines if l.strip()))
+        items = entries.setdefault(cat, [])
+        is_list = lines[0].startswith("- ")
+        for i, line in enumerate(lines):
+            if is_list and line.startswith("- "):
+                items.append("- " + line[2:].strip())
+            elif i == 0:
+                items.append("- " + line.strip())
+            elif line.strip():
+                items[-1] += "\n  " + line.strip()
         paths.append(path)
     return entries, paths
 
