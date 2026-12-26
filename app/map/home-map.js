@@ -516,7 +516,9 @@ export function renderUnifiedMap(focus) {
     // off screen. A route or area has an extent to frame, so a short one
     // still fills the view.
     const onlyPlaces = !routeBounds.isValid() && !areaBounds.isValid();
-    if (combined.isValid()) map.fitBounds(combined, onlyPlaces ? { padding: [40, 40], maxZoom: 12 } : { padding: [40, 40] });
+    // Animated, the move starts after the phone's bar is listening for moves
+    // (bar-motion.js), and the app would open with its bar away.
+    if (combined.isValid()) map.fitBounds(combined, { padding: [40, 40], animate: false, ...(onlyPlaces && { maxZoom: 12 }) });
   }
 
   // Filter panel

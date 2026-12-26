@@ -1,8 +1,8 @@
 // A modal closes on Esc and hands focus back to the control that opened it.
-// On a phone, the bottom bar navigates, stays away through a double-tap zoom,
+// On a phone, the bottom bar navigates, shows when the map opens, stays away through a double-tap zoom,
 // comes and goes with a tap on the bare map, and a modal takes its phone layout.
 const { test, expect } = require('@playwright/test');
-const { fence, signIn, isPhone, dialog } = require('./helpers');
+const { fence, signIn, signUp, isPhone, dialog } = require('./helpers');
 
 test('a modal closes on Esc and returns focus to its opener', async ({ page, baseURL }) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
@@ -48,6 +48,37 @@ test('the bottom bar navigates between views', async ({ page, baseURL }, info) =
   await page.locator('#bar-map').click();
   await expect(current).toHaveId('bar-map');
   await expect(page.locator('.leaflet-container').first()).toBeVisible();
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('the bottom bar shows when the map opens on a large area', async ({ page, baseURL }, info) => {
+  test.skip(!isPhone(info), 'the bottom bar is the phone layout');
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+  const geometry = { type: 'Polygon', coordinates: [[[5, 59], [6, 59], [6, 60], [5, 59]]] };
+  const res = await page.request.post('/api/sync/batch', {
+    data: { changes: [{ kind: 'area', id: 'b0000001', op: 'put', data: { name: 'Large', geometry } }] },
+  });
+  expect(res.ok(), `sync batch answered ${res.status()}`).toBe(true);
+  // The map frames what the device already holds, not what a sync brings later.
+  await page.evaluate(async () => {
+    const { sync } = await import('/app/store.js');
+    await sync();
+  });
+
+  await page.reload();
+  // The map has framed the area once it is zoomed in on it.
+  await expect.poll(() => page.evaluate(async () => {
+    const { state } = await import('/app/core.js');
+    const map = /** @type {any} */ (state.currentMap);
+    return !!map && map.getZoom() >= 6 && map.getBounds().contains([59.5, 5.5]);
+  })).toBe(true);
+  // An animated move would still be sending the bar away.
+  await page.waitForTimeout(500);
+  await expect(page.locator('body')).not.toHaveClass(/\bbar-away\b/);
+  await expect(page.locator('#bar-add')).toBeInViewport();
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
