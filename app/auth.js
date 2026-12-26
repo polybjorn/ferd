@@ -203,7 +203,7 @@ export function openAboutModal() {
     if (window.FerdAndroid && typeof window.FerdAndroid.appVersion === 'function') {
       appVersion = window.FerdAndroid.appVersion();
     }
-  } catch (e) {}
+  } catch {}
   let displayVersion = version;
   let buildLabel = '';
   if (appVersion) {

@@ -72,7 +72,6 @@ class ImportTooLarge(ValidationError):
 class NotFoundError(ValidationError):
   """Subclass for the 'this resource doesn't exist' case so callers can map
   to 404 by type rather than by string-matching the message."""
-  pass
 
 
 def safe_path_component(value: str) -> str:
@@ -178,7 +177,6 @@ def atomic_write_bytes(path: Path, data: bytes) -> None:
 
 class ConflictError(ValidationError):
   """The target of a move already exists, so callers can map to 409 by type."""
-  pass
 
 
 def with_file_lock(lock_path: Path, fn):

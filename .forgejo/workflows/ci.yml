@@ -1,8 +1,8 @@
 # The forge is origin, and CodeFloe and GitHub are fast-forward copies with the
 # full history. Nothing is forced, so a commit made on either copy stops its
 # sync until it is pulled into the forge. Both syncs wait for the attribution
-# and prose checks, ShellCheck, Semgrep, the unit tests, the browser tests and
-# the Lighthouse floors. A v* tag then builds the images and the release APK
+# and prose checks, ShellCheck, Ruff, Biome, Semgrep, the unit tests, the
+# browser tests and the Lighthouse floors. A v* tag then builds the images and the release APK
 # here and publishes them to both hosts, once both have the tag.
 #
 # ci-actions is cloned through $GITHUB_SERVER_URL and its scripts run directly,
@@ -333,6 +333,42 @@ jobs:
           [ -n "$files" ] || { echo "no shell files found" >&2; exit 1; }
           echo "$files" | xargs shellcheck -x
 
+  # Both linters are pinned, so a new release with new rules turns up as a
+  # Renovate pull request instead of failing the next unrelated push.
+  ruff:
+    runs-on: python
+    timeout-minutes: 5
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: Lint the Python code
+        env:
+          # renovate: datasource=pypi depName=ruff
+          RUFF_VERSION: 0.17.8
+        run: |
+          pip install --quiet "ruff==$RUFF_VERSION"
+          ruff check --no-cache .
+
+  biome:
+    runs-on: docker
+    timeout-minutes: 5
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: Lint the JavaScript code
+        env:
+          # renovate: datasource=npm depName=@biomejs/biome
+          BIOME_VERSION: 2.6.12
+        run: npx --yes -p "@biomejs/biome@$BIOME_VERSION" biome lint --diagnostic-level=warn --error-on-warnings .
+
   # Fails on findings the push or pull request adds. Older ones do not count,
   # because the rules report safe code too, such as every variable URL.
   # A tag has no earlier commit to compare with, so there it only reports.
@@ -359,7 +395,7 @@ jobs:
 
   github-sync:
     if: github.event_name == 'push'
-    needs: [attribution, prose, test, python-oldest, python-newest, e2e, lighthouse, shellcheck, semgrep]
+    needs: [attribution, prose, test, python-oldest, python-newest, e2e, lighthouse, shellcheck, ruff, biome, semgrep]
     runs-on: docker
     timeout-minutes: 10
     steps:
@@ -384,7 +420,7 @@ jobs:
   # host being down does not hold back the other's copy of main.
   codefloe-sync:
     if: github.event_name == 'push'
-    needs: [attribution, prose, test, python-oldest, python-newest, e2e, lighthouse, shellcheck, semgrep]
+    needs: [attribution, prose, test, python-oldest, python-newest, e2e, lighthouse, shellcheck, ruff, biome, semgrep]
     runs-on: docker
     timeout-minutes: 10
     steps:

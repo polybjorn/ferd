@@ -57,7 +57,7 @@ REPORT_FIELD_MAX = 200
 REPORT_RATE_MAX = 30
 REPORT_RATE_WINDOW = 60
 
-_IMPORTMAP_RE = re.compile(rb'<script type="importmap">(.*?)</script>', re.S)
+_IMPORTMAP_RE = re.compile(rb'<script type="importmap">(.*?)</script>', re.DOTALL)
 
 _hash_cache: dict = {"key": None, "value": ""}
 

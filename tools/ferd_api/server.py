@@ -66,7 +66,7 @@ def main() -> int:
       n = backfill_country_codes(conn, r["id"])
       if n:
         print(f"[api] set country_code on {n} places for {name}", file=sys.stderr)
-    except Exception as e:  # one user's trouble must not stop the server for the others
+    except Exception as e:  # noqa: BLE001 - one user's trouble must not stop the server for the others
       print(f"[api] startup work for {name} skipped: {type(e).__name__}: {e}", file=sys.stderr)
   # Setup token: if enabled and no users exist yet, generate one and require it
   # on /api/register. Print to stderr only; the admin copies it from logs.

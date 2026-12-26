@@ -3,8 +3,6 @@
 // between the AREA-GEO markers.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 const app = require('./app-source');

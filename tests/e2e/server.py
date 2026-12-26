@@ -34,7 +34,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from http.cookiejar import CookieJar
 from pathlib import Path
 
@@ -109,7 +109,7 @@ def keep_log(proc: subprocess.Popen) -> None:
     for raw in proc.stderr:
       line = raw.decode("utf-8", "replace")
       sys.stderr.write(line)
-      stamp = datetime.now(timezone.utc).strftime("%H:%M:%S.%f")[:-3]
+      stamp = datetime.now(UTC).strftime("%H:%M:%S.%f")[:-3]
       log.write(f"{stamp} {line}")
       log.flush()
 

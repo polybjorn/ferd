@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-from ferd_api import crawl  # noqa: E402
+from ferd_api import crawl
 
 ROOT = Path(__file__).resolve().parent.parent
 

@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from ferd_api import ValidationError, country_code_for  # noqa: E402
-from ferd_api.osm import ROUTE_CATALOG_FIELDS, validate_route_entry  # noqa: E402
+from ferd_api import ValidationError, country_code_for
+from ferd_api.osm import ROUTE_CATALOG_FIELDS, validate_route_entry
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ROUTES_PATH = REPO_ROOT / "catalog-routes.json"

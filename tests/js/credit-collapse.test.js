@@ -2,8 +2,6 @@
 // Runs the real collapseCreditOnPhone out of the app modules against a fake map.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 const app = require('./app-source');
@@ -44,7 +42,7 @@ function setup() {
   vm.createContext(ctx);
   vm.runInContext(`${source}\nglobalThis.run = collapseCreditOnPhone;`, ctx);
   const unload = [];
-  ctx.run({ getContainer: () => container, on: (type, f) => unload.push(f) });
+  ctx.run({ getContainer: () => container, on: (_type, f) => unload.push(f) });
   return {
     container, credit, link, toggle, timers, unload,
     collapsed: () => classes.has('credit-collapsed'),

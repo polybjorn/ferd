@@ -33,7 +33,7 @@ Why Ferd meets its security requirements. The requirements and the threat model 
 - **Resource exhaustion:** GPX uploads, zip imports (packed and unpacked) and Overpass answers all have size limits.
 - **Password guessing:** ten failed logins from one address within 15 minutes block it for a while, and an unknown username takes as long to refuse as a wrong password.
 - **Stolen database:** passwords are hashed with PBKDF2-SHA256 at 600,000 iterations and a salt each, and sessions and tokens are stored only as SHA-256 hashes.
-- **Tools:** Semgrep, ShellCheck, a secret scan, a dependency scan and the tests run in CI, and CodeQL on the GitHub copy. [CONTRIBUTING.md](../CONTRIBUTING.md#dependencies-and-scan-findings) says what happens to a finding.
+- **Tools:** Semgrep, ShellCheck, Ruff, Biome, a secret scan, a dependency scan and the tests run in CI, and CodeQL on the GitHub copy. [CONTRIBUTING.md](../CONTRIBUTING.md#dependencies-and-scan-findings) says what happens to a finding.
 
 ## What is left
 

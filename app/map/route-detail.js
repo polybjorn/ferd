@@ -46,7 +46,7 @@ function parseGpxWaypoints(xmlText) {
     const w = wpts[i];
     const lat = parseFloat(w.getAttribute('lat') || '');
     const lon = parseFloat(w.getAttribute('lon') || '');
-    if (!isFinite(lat) || !isFinite(lon)) continue;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
     // Only render waypoints with an explicit <sym>; waypoints without
     // are typically routing artifacts from tools like gpx.studio or
     // Google Maps (geocoded via-points), not user-marked POIs.
@@ -128,10 +128,9 @@ export function renderTrailDetail(routeKey) {
 
   /** @type {import('../core.js').ManifestRoute | null} */
   let route = null;
-  let regionName = '';
   for (const region of state.manifest.regions) {
     for (const r of region.routes) {
-      if (r.key === routeKey) { route = r; regionName = region.name; break; }
+      if (r.key === routeKey) { route = r; break; }
     }
     if (route) break;
   }
@@ -494,7 +493,7 @@ function renderMultiTrack(map, route, sched) {
           if (div) div.style.setProperty('--track-color', color);
           const titleEl = document.getElementById('detail-elev-title-text');
           if (titleEl) titleEl.textContent = title;
-          try { graphCtrl.clear(); } catch (e) {}
+          try { graphCtrl.clear(); } catch {}
           if (feat) graphCtrl.addData(feat);
         }
         /** @param {number | null} active */
@@ -507,7 +506,7 @@ function renderMultiTrack(map, route, sched) {
                 opacity: active === null ? 0.9 : (on ? 1 : 0.4),
               });
               if (on && detailPolylines[k].bringToFront) detailPolylines[k].bringToFront();
-            } catch (e) {}
+            } catch {}
           }
         }
 
@@ -747,7 +746,7 @@ function MultiElevation({ tracks, stats }) {
       <div class="elev-segments"><button type="button" class="elev-segments-toggle collapsed"><span class="elev-toggle-label">${t('routeDetail.bySegment')}</span></button></div>`;
   }
   const totalDist = stats.reduce((a, s) => a + s.distance, 0);
-  const totalGain = stats.reduce((a, s) => a + (s.gain > 0 ? s.gain : 0), 0);
+  const totalGain = stats.reduce((a, s) => a + Math.max(s.gain, 0), 0);
   // GPX track names often carry their own leading number ("001: ...").
   // Pull it into a dedicated # column and strip it from the name;
   // fall back to the row index when a name has no number prefix.

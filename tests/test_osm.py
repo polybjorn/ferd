@@ -15,9 +15,9 @@ from urllib.parse import parse_qs
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ferd_api import ValidationError, gpx_lines, validate_gpx  # noqa: E402
-from ferd_api import osm  # noqa: E402
-from ferd_api.areas import validate_area_geometry  # noqa: E402
+from ferd_api import ValidationError, gpx_lines, validate_gpx
+from ferd_api import osm
+from ferd_api.areas import validate_area_geometry
 
 
 def _way(*pts, role=""):

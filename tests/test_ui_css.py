@@ -22,12 +22,12 @@ NOTICE_CSS = (ROOT / "webview-notice.css").read_text(encoding="utf-8")
 
 
 def strip_comments(css):
-  return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+  return re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
 
 
 def head_styles(html):
   head = html.split("</head>", 1)[0]
-  return re.findall(r"<style>(.*?)</style>", head, flags=re.S)
+  return re.findall(r"<style>(.*?)</style>", head, flags=re.DOTALL)
 
 
 def top_level_statements(css):
@@ -146,7 +146,7 @@ class ThemeContrast(unittest.TestCase):
   def themes(self):
     found = {}
     for selector, body in re.findall(
-        r'(:root|\[data-theme="[\w-]+"\]\[data-mode="\w+"\])\s*\{(.*?)\}', FRONTEND, re.S):
+        r'(:root|\[data-theme="[\w-]+"\]\[data-mode="\w+"\])\s*\{(.*?)\}', FRONTEND, re.DOTALL):
       tokens = dict(re.findall(r"--([\w-]+):\s*(#[0-9a-fA-F]{6})\b", body))
       if "muted" in tokens:
         found[selector] = tokens
@@ -578,7 +578,7 @@ class ModuleLists(unittest.TestCase):
 
   # Fetched by app/map/load.js once the viewer is past the sign-in check.
   MAP_LOAD = (ROOT / "app" / "map" / "load.js").read_text(encoding="utf-8")
-  DEFERRED = set(re.findall(r"^  '/app/([^']+\.js)',$", MAP_LOAD, re.M))
+  DEFERRED = set(re.findall(r"^  '/app/([^']+\.js)',$", MAP_LOAD, re.MULTILINE))
 
   @staticmethod
   def static_graph(*starts):
@@ -590,7 +590,7 @@ class ModuleLists(unittest.TestCase):
         continue
       seen.add(rel)
       src = (ROOT / "app" / rel).read_text(encoding="utf-8")
-      for spec in re.findall(r"^\s*(?:import|export)\s[^'\"]*?from\s*'(\.[^']+)'|^\s*import\s*'(\.[^']+)'", src, re.M):
+      for spec in re.findall(r"^\s*(?:import|export)\s[^'\"]*?from\s*'(\.[^']+)'|^\s*import\s*'(\.[^']+)'", src, re.MULTILINE):
         spec = spec[0] or spec[1]
         todo.append(str((ROOT / "app" / rel).parent.joinpath(spec).resolve().relative_to(ROOT / "app")))
     return seen

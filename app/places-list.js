@@ -16,7 +16,7 @@ import { dataLayer } from './store.js';
 import { loadedMap } from './map/load.js';
 import { api } from './auth.js';
 import { closeModal } from './modal.js';
-import { language, t, nameCollator } from './i18n.js';
+import { t, nameCollator } from './i18n.js';
 import {
   DialogHead, ErrorBox, html, openViewModal, useEffect, useRef, useState,
 } from './view.js';
@@ -47,7 +47,7 @@ const CATALOG_FIELD_LABELS = {
  */
 function catalogEntryFor(place) {
   if (!place || !place.from_catalog || !Array.isArray(state._catalogCache)) return null;
-  let entry = state._catalogCache.find(e => e && e.name === place.from_catalog);
+  const entry = state._catalogCache.find(e => e && e.name === place.from_catalog);
   if (entry) return entry;
   const psources = Array.isArray(place.sources) ? place.sources : [];
   if (!psources.length) return null;

@@ -7,8 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-import test_shipped_routes  # noqa: E402
-from ferd_api.osm import AREA_CATALOG_FIELDS, validate_area_entry  # noqa: E402
+import test_shipped_routes
+from ferd_api.osm import AREA_CATALOG_FIELDS, validate_area_entry
 
 
 class ShippedAreasTests(test_shipped_routes.ShippedRoutesTests):

@@ -25,7 +25,7 @@ def regenerate_manifest(cfg: dict, conn: sqlite3.Connection, uid: int, target_di
     proc = subprocess.run(
       [str(cmd_path), str(target_dir)],
       shell=False, check=False, timeout=60, cwd=str(target_dir),
-      stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+      capture_output=True,
     )
     # The script's routes.json is its output, not the store. Reading it back
     # under the same lock keeps two runs from landing in the wrong order.

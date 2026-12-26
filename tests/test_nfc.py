@@ -3,7 +3,6 @@
 Run with: python3 -m unittest discover -s tests
 """
 
-import json
 import os
 import sys
 import tempfile
@@ -14,12 +13,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from ferd_api import store  # noqa: E402
-from ferd_api.common import nfc_component  # noqa: E402
-from ferd_api.db import db_connect, db_init  # noqa: E402
-from ferd_api.nfc import merge_metadata, merge_nfd_routes  # noqa: E402
-from ferd_api.users import create_user  # noqa: E402
-from fs_probe import FOLDS_REASON, folds_unicode_names  # noqa: E402
+from ferd_api import store
+from ferd_api.common import nfc_component
+from ferd_api.db import db_connect, db_init
+from ferd_api.nfc import merge_metadata, merge_nfd_routes
+from ferd_api.users import create_user
+from fs_probe import FOLDS_REASON, folds_unicode_names
 
 NFC_NAME = unicodedata.normalize("NFC", "Kjølen–Åsen")
 NFD_NAME = unicodedata.normalize("NFD", NFC_NAME)

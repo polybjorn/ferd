@@ -117,7 +117,7 @@ def _is_export_junk(base: str) -> bool:
   export and import symmetric."""
   return (base.startswith("._")
           or base in (".DS_Store", "Thumbs.db", "desktop.ini")
-          or base.endswith(".bak") or ".bak-" in base or base.endswith("~"))
+          or base.endswith((".bak", "~")) or ".bak-" in base)
 
 
 def _walk_follow_symlinks(path: Path):

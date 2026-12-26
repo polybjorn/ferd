@@ -14,7 +14,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
-from ferd_api import csp  # noqa: E402
+from ferd_api import csp
 
 
 class TestPolicy(unittest.TestCase):
@@ -34,8 +34,9 @@ class TestPolicy(unittest.TestCase):
         env = {} if mode is None else {"FERD_CSP_MODE": mode}
         sent = csp.headers("'sha256-abc'", env)
         tt = [(k, v) for k, v in sent if "trusted-types" in v]
-        self.assertEqual(tt, [(name, "require-trusted-types-for 'script'; trusted-types ferd default; "
-                                     "report-uri /api/csp-report; report-to csp")])
+        self.assertEqual(tt, [(name, (
+          "require-trusted-types-for 'script'; trusted-types ferd default; "
+          "report-uri /api/csp-report; report-to csp"))])
         # Two headers of one name: the main policy and Trusted Types, both
         # enforced or both reported, and nothing under the other name.
         self.assertEqual([k for k, _ in sent if k.startswith("Content-Security-Policy")], [name, name])
@@ -43,8 +44,8 @@ class TestPolicy(unittest.TestCase):
 
   def test_override_leaves_trusted_types_alone(self):
     sent = csp.headers("", {"FERD_CSP": "default-src 'self'", "FERD_CSP_MODE": "enforce"})
-    self.assertEqual(sent[0], ("Content-Security-Policy", "default-src 'self'; "
-                                                         "report-uri /api/csp-report; report-to csp"))
+    self.assertEqual(sent[0], ("Content-Security-Policy", (
+      "default-src 'self'; report-uri /api/csp-report; report-to csp")))
     self.assertIn(csp.TRUSTED_TYPES_POLICY, sent[1][1])
 
   def test_default_policy_takes_the_hash_and_reports(self):
@@ -67,7 +68,7 @@ class TestPolicy(unittest.TestCase):
 
   def test_android_shell_matches_the_server_policy(self):
     kt = (REPO_ROOT / "android/app/src/main/java/io/github/polybjorn/ferd/ContentSecurityPolicy.kt").read_text()
-    block = re.search(r"private const val POLICY =(.*?)\n\n", kt, re.S).group(1)
+    block = re.search(r"private const val POLICY =(.*?)\n\n", kt, re.DOTALL).group(1)
     android = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', block))
     expected = csp.DEFAULT_POLICY.replace("connect-src 'self' https:;", "connect-src 'self' https: http:;")
     self.assertEqual(android, expected)
@@ -83,7 +84,7 @@ class TestPolicy(unittest.TestCase):
 
   def test_android_shell_sends_the_trusted_types_policy(self):
     kt = (REPO_ROOT / "android/app/src/main/java/io/github/polybjorn/ferd/ContentSecurityPolicy.kt").read_text()
-    block = re.search(r"private const val TRUSTED_TYPES =(.*?)\n\n", kt, re.S).group(1)
+    block = re.search(r"private const val TRUSTED_TYPES =(.*?)\n\n", kt, re.DOTALL).group(1)
     self.assertEqual("".join(re.findall(r'"((?:[^"\\]|\\.)*)"', block)), csp.TRUSTED_TYPES_POLICY)
 
   def test_android_shell_enforces_both_policies_in_every_build(self):

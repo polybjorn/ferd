@@ -148,8 +148,7 @@ export function renderUnifiedMap(focus) {
   /** @type {RouteRecord[]} */
   const routeLayers = [];
   const routeBounds = L.latLngBounds();
-  let focusTrailKey = (focus && focus.type === 'route' && focus.name) || null;
-  let focusTrailLayer = null;
+  const focusTrailKey = (focus && focus.type === 'route' && focus.name) || null;
   // Arriving with a route focus (e.g. back from its detail view) highlights
   // that route on the index map too, matching the click behavior.
   state._selectedRouteKey = focusTrailKey;
@@ -299,7 +298,7 @@ export function renderUnifiedMap(focus) {
     if (best) {
       L.DomEvent.preventDefault(e.originalEvent);
       L.DomEvent.stopPropagation(e.originalEvent);
-      openMapRouteContextMenu(best.route, best.region, e.originalEvent, map);
+      openMapRouteContextMenu(best.route, best.region, e.originalEvent);
     }
   });
   // Show the pointer cursor across the full near-tap zone, not just
@@ -336,7 +335,6 @@ export function renderUnifiedMap(focus) {
         const b = e.target.getBounds();
         if (b.isValid()) routeBounds.extend(b);
         if (focusTrailKey && desc.route.key === focusTrailKey) {
-          focusTrailLayer = e.target;
           if (b.isValid()) map.fitBounds(b, { padding: [40, 40] });
         }
         applyNonScalingStroke(e.target);

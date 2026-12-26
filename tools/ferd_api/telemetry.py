@@ -59,5 +59,5 @@ def capture_exception(exc: BaseException | None = None) -> None:
     return
   try:
     _sdk.capture_exception(exc)
-  except Exception as e:  # reporting must never take a request down with it
+  except Exception as e:  # noqa: BLE001 - reporting must never take a request down with it
     print(f"[api] error report failed: {type(e).__name__}: {e}", file=sys.stderr)

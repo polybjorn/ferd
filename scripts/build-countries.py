@@ -94,8 +94,7 @@ def norm(name: str) -> str:
   s = "".join(c for c in s if unicodedata.category(c) != "Mn").lower()
   s = s.replace("&", " and ").replace(".", "").replace("'", "").replace("’", "")
   s = " ".join(s.replace(",", " ").split())
-  if s.startswith("the "):
-    s = s[4:]
+  s = s.removeprefix("the ")
   return s
 
 

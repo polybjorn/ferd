@@ -59,10 +59,10 @@ def read_fragments(directory):
 
 def split_unreleased(changelog):
     """Return (head, unreleased body, rest) around the [Unreleased] section."""
-    m = re.search(r"^## \[Unreleased\][^\n]*\n", changelog, re.M)
+    m = re.search(r"^## \[Unreleased\][^\n]*\n", changelog, re.MULTILINE)
     if not m:
         raise ValueError("CHANGELOG.md has no [Unreleased] section")
-    nxt = re.search(r"^## ", changelog[m.end():], re.M)
+    nxt = re.search(r"^## ", changelog[m.end():], re.MULTILINE)
     end = m.end() + nxt.start() if nxt else len(changelog)
     return changelog[:m.end()], changelog[m.end():end], changelog[end:]
 

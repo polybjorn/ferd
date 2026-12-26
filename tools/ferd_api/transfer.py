@@ -110,7 +110,7 @@ def stage_archive(raw: bytes) -> dict[str, bytes]:
       staged[name] = read_zip_entry_bounded(zf, info, IMPORT_MAX_UNCOMPRESSED - total_read)
     except ValidationError:
       raise
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - zipfile and zlib raise many types on a bad archive
       raise ValidationError(f"failed reading {name}: {e}")
     total_read += len(staged[name])
   return staged

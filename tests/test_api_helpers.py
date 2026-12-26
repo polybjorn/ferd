@@ -5,7 +5,6 @@ Run with: python3 -m unittest discover -s tests
 
 import io
 import json
-import sqlite3
 import sys
 import tempfile
 import tracemalloc
@@ -15,10 +14,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-import ferd_api as api  # noqa: E402
-from ferd_api import store  # noqa: E402
-from ferd_api.db import db_connect, db_init  # noqa: E402
-from ferd_api.users import create_user  # noqa: E402
+import ferd_api as api
+from ferd_api import store
+from ferd_api.db import db_connect, db_init
+from ferd_api.users import create_user
 
 
 def _db(tmp: str):

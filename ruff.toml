@@ -1,0 +1,16 @@
+# ruff's default rules. The format check is left off: it would rewrap most of
+# the code.
+target-version = "py311"
+indent-width = 2
+
+[lint]
+ignore = [
+  "EXE001",  # scripts are run as `python3 scripts/<name>.py`
+  "I001",    # its fix rewraps every import block, one name per line
+  "RUF012",  # class-level route tables and fixtures are constants
+  "SIM117",  # nested `with` reads better than one long line
+  "UP031",   # %-formatting suits text that is full of braces
+]
+
+[lint.per-file-ignores]
+"tools/ferd_api/__init__.py" = ["F401"]  # re-exports for the tests

@@ -164,6 +164,8 @@ Minimums for any change to the frontend. Don't drop below them without a real re
 
 ## Code style
 
-- 2-space indentation, JavaScript and Python alike.
+- 2-space indentation in new files, JavaScript and Python alike. Some scripts and tests use 4 spaces; keep what the file has.
+- Python follows [PEP 8](https://peps.python.org/pep-0008/) apart from the indentation and line length, and passes [Ruff](https://docs.astral.sh/ruff/)'s default rules. `ruff.toml` lists the exceptions and why.
+- JavaScript passes [Biome](https://biomejs.dev/linter/)'s recommended rules, apart from those `biome.json` turns off. Neither tool formats the code.
 - Comments only where the why is non-obvious. Don't document what the next line literally does.
 - Match the existing nesting and naming. The frontend uses lowercase camelCase functions; the API uses `_h_` prefixed handler methods and snake_case helpers.

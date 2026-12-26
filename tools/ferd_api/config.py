@@ -72,13 +72,13 @@ def load_config(path: Path) -> dict:
   cfg = dict(DEFAULT_CONFIG)
   if path.exists():
     cfg.update(json.loads(path.read_text()))
-  for key in cfg:
+  for key, value in cfg.items():
     env_key = "FERD_" + key.upper()
     if env_key in os.environ:
       raw = os.environ[env_key]
-      if isinstance(cfg[key], bool):
+      if isinstance(value, bool):
         cfg[key] = raw.lower() in ("1", "true", "yes", "on")
-      elif isinstance(cfg[key], int) and not isinstance(cfg[key], bool):
+      elif isinstance(value, int):
         cfg[key] = int(raw)
       else:
         cfg[key] = raw

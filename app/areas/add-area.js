@@ -1,4 +1,4 @@
-import { displayCategory, grpNum, reduceMotion, state } from '../core.js';
+import { grpNum, reduceMotion, state } from '../core.js';
 import { dataLayer, visitedCountries } from '../store.js';
 import { loadCountryPick } from '../countries.js';
 import {

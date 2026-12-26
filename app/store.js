@@ -733,7 +733,7 @@ async function refreshIssues(ns) {
       stuck: ops.filter(o => o.error).map(o => ({ id: o.id, method: o.method, name: opName(o), error: o.error, upload: o.method === 'uploadGpx' })),
       kept: kept.map(([key, v]) => ({ key, name: v.file, error: v.error, upload: true })),
     };
-  } catch (e) { /* no database: nothing to show */ }
+  } catch { /* no database: nothing to show */ }
 }
 
 /** @param {Set<string>} kinds */
@@ -830,7 +830,7 @@ export function sync() {
         if (!e || !/** @type {any} */ (e).status) throw e;
       }
       await pull(ns);
-    } catch (e) {
+    } catch {
       // A network failure leaves the rest queued for the next attempt.
     } finally {
       _syncing = null;
@@ -1180,7 +1180,7 @@ export async function importLocal(data, mode) {
   /** @type {Change[]} */
   const changes = [];
   /** @type {DbWrite} */
-  let extra = { gpx: [] };
+  const extra = { gpx: [] };
   if (mode === 'replace') {
     for (const k of ['place', 'area', 'route']) for (const id of mem[k].keys()) changes.push({ kind: k, id, op: 'delete' });
     const db = await dbOpen();

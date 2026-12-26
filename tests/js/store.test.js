@@ -90,7 +90,7 @@ test('a pull leaves items with a pending edit alone, and a reset keeps them', ()
 test('pushPending sends the queue, drops a refused change and keeps the rest on a network error', async () => {
   let fail = null;
   const env = makeEnv({
-    api: (method, path, body) => {
+    api: (_method, _path, body) => {
       env.calls.push(body.changes.map(c => c.id));
       if (fail) { const f = fail; fail = null; return Promise.reject(f); }
       return Promise.resolve({ ok: true });
@@ -180,7 +180,7 @@ test('pushPending halves a batch refused as a whole until the culprit is alone',
   for (const [status, msg] of [[409, 'too many category labels (max 200)'], [413, 'body too large'], [400, 'too many changes (max 500)']]) {
     const sent = [];
     const env = makeEnv({
-      api: (method, path, body) => {
+      api: (_method, _path, body) => {
         const ids = body.changes.map(c => c.id);
         sent.push(ids);
         return ids.includes('aaaaaaa3') ? Promise.reject(httpError(status, msg)) : Promise.resolve({ ok: true });
@@ -355,7 +355,7 @@ test('pushPending goes back to full batches once the refused change is dropped',
   const sizes = [];
   const env = makeEnv({
     BATCH_MAX: 8,
-    api: (method, path, body) => {
+    api: (_method, _path, body) => {
       const ids = body.changes.map(c => c.id);
       sizes.push(ids.length);
       return ids.includes('aaaaaa01') ? Promise.reject(httpError(409, 'too many category labels')) : Promise.resolve({ ok: true });

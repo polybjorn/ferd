@@ -23,6 +23,7 @@ import re
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+from itertools import pairwise
 from urllib.parse import urlencode, urlparse
 
 from .common import ValidationError
@@ -87,9 +88,9 @@ def validate_route_entry(e: object) -> dict:
     raise ValidationError("relation must be a positive integer")
   if "image" in e and not _is_url(e["image"]):
     raise ValidationError("image must be an http or https URL")
-  if "sources" in e:
-    if not isinstance(e["sources"], list) or not e["sources"] or not all(_is_url(s) for s in e["sources"]):
-      raise ValidationError("sources must be a non-empty list of http or https URLs")
+  if "sources" in e and (
+      not isinstance(e["sources"], list) or not e["sources"] or not all(_is_url(s) for s in e["sources"])):
+    raise ValidationError("sources must be a non-empty list of http or https URLs")
   return e
 
 
@@ -312,7 +313,7 @@ def _in_ring(pt: tuple, ring: list) -> bool:
   """Ray casting on (lat, lon); fine at the scale of one area."""
   y, x = pt
   inside = False
-  for (y1, x1), (y2, x2) in zip(ring, ring[1:]):
+  for (y1, x1), (y2, x2) in pairwise(ring):
     if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
       inside = not inside
   return inside
@@ -320,7 +321,7 @@ def _in_ring(pt: tuple, ring: list) -> bool:
 
 def _ring_area(ring: list) -> float:
   """Unsigned shoelace area in degrees squared; only compared, never shown."""
-  return abs(sum(x1 * y2 - x2 * y1 for (y1, x1), (y2, x2) in zip(ring, ring[1:]))) / 2
+  return abs(sum(x1 * y2 - x2 * y1 for (y1, x1), (y2, x2) in pairwise(ring))) / 2
 
 
 def relation_polygons(answer: dict, relation: int) -> list:
@@ -386,7 +387,7 @@ def import_area(entry: dict, fetch=None) -> dict:
   the geometry and what was kept, for the client to store as an area."""
   relation = entry["relation"]
   if fetch is None:
-    fetch = lambda rel: fetch_overpass(rel, query=area_query)  # noqa: E731
+    fetch = lambda rel: fetch_overpass(rel, query=area_query)
   polygons, tol = simplify_polygons_to_fit(relation_polygons(fetch(relation), relation))
   return {
     "geometry": build_area_geometry(polygons),

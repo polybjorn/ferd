@@ -16,6 +16,8 @@ data/
 # Dev artifacts.
 tests/
 tsconfig.json
+biome.json
+ruff.toml
 types/
 docs/
 android/

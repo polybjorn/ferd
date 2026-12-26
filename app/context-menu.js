@@ -57,8 +57,8 @@ export function openMapPlaceContextMenu(place, oe, map) {
 // Route polyline right-click on the home map. regionName is the route's
 // region as a plain string ('' for no-region); routeLayers records carry
 // region as the name, not the manifest region object.
-/** @param {ManifestRoute} route @param {string} regionName @param {MouseEvent} oe @param {LeafletMap} map */
-export function openMapRouteContextMenu(route, regionName, oe, map) {
+/** @param {ManifestRoute} route @param {string} regionName @param {MouseEvent} oe */
+export function openMapRouteContextMenu(route, regionName, oe) {
   /** @type {ContextMenuItem[]} */
   const items = [];
   const slug = route._slug || route.key;

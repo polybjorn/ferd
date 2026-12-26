@@ -37,7 +37,7 @@ class RequestMixin:
       if self._req_conn is not None:
         try:
           self._req_conn.close()
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - the response is already sent
           pass
         self._req_conn = None
 

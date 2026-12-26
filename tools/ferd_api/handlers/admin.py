@@ -256,7 +256,7 @@ class AdminMixin:
       udir = user_dir(self.cfg, uname)
       if udir.exists():
         errors: list[str] = []
-        def on_error(_func, path, excinfo):  # noqa: ANN001
+        def on_error(_func, path, excinfo):
           errors.append(f"{path}: {excinfo[1]}")
         shutil.rmtree(udir, onerror=on_error)
         if errors:

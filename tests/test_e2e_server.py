@@ -4,7 +4,6 @@ scripts/lighthouse-ci.sh and Playwright both stop the e2e server with SIGTERM
 and wait for it. Its handler once ran while the main thread held Popen's
 waitpid lock, so it could not reap the API and sat out a 5 s kill fallback.
 """
-import os
 import signal
 import socket
 import subprocess

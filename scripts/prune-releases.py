@@ -26,7 +26,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 API = "https://api.github.com"
 RELEASE_APIS = {"github": API, "codefloe": "https://codefloe.com/api/v1"}
@@ -37,12 +37,12 @@ COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 PROTECTED = re.compile(r"^(latest|beta|dev|\d{1,4}|\d+\.\d+|\d+\.\d+\.\d+)$")
 # The tag a signature is stored under names the digest it signs.
 SIGNATURE = re.compile(r"^sha256-([0-9a-f]{64})\.sig$")
-INDEX_TYPES = ",".join([
-    "application/vnd.oci.image.index.v1+json",
-    "application/vnd.docker.distribution.manifest.list.v2+json",
-    "application/vnd.oci.image.manifest.v1+json",
-    "application/vnd.docker.distribution.manifest.v2+json",
-])
+INDEX_TYPES = (
+    "application/vnd.oci.image.index.v1+json,"
+    "application/vnd.docker.distribution.manifest.list.v2+json,"
+    "application/vnd.oci.image.manifest.v1+json,"
+    "application/vnd.docker.distribution.manifest.v2+json"
+)
 GRACE = timedelta(hours=1)
 
 
@@ -169,10 +169,10 @@ def prune_images(repo, token, keep_commits, dry_run):
     versions = [{
         "id": v["id"], "digest": v["name"],
         "tags": v["metadata"]["container"]["tags"],
-        "created": datetime.fromisoformat(v["created_at"].replace("Z", "+00:00")),
+        "created": datetime.fromisoformat(v["created_at"]),
     } for v in paged(base, token)]
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     drop = droppable(versions, keep_commits, now)
     reg = registry_token(f"{owner}/{name}", token)
     children = {}

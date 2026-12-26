@@ -35,8 +35,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from ferd_api import store  # noqa: E402
-from fs_probe import FOLDS_REASON, folds_unicode_names  # noqa: E402
+from ferd_api import store
+from fs_probe import FOLDS_REASON, folds_unicode_names
 
 API_SCRIPT = REPO_ROOT / "tools" / "api.py"
 
@@ -90,7 +90,7 @@ class _Server:
         with urllib.request.urlopen(self.base_url + "/api/state", timeout=0.5) as r:
           if r.status == 200:
             return
-      except Exception:
+      except Exception:  # noqa: BLE001 - not up yet, whatever the reason
         time.sleep(0.05)
     raise RuntimeError("server did not respond on /api/state within timeout")
 
@@ -1360,7 +1360,7 @@ class TestImport(unittest.TestCase):
       f'<trkpt lat="0" lon="0"><ele>1</ele></trkpt>'
       f'<trkpt lat="0.001" lon="0.001"><ele>2</ele></trkpt>'
       f'</trkseg></trk></gpx>'
-    ).encode("utf-8")
+    ).encode()
 
   def setUp(self):
     self.c = admin_client()

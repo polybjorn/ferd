@@ -208,7 +208,7 @@ test('the vendored Leaflet and leaflet-elevation still need the invalidateSize g
   const leaflet = fs.readFileSync(path.join(root, 'vendor', 'leaflet', 'leaflet.js'), 'utf8');
   assert.match(leaflet, /invalidateSize:function\(t\)\{if\(!this\._loaded\)return this;/);
   const elev = fs.readFileSync(path.join(root, 'vendor', 'leaflet-elevation', 'leaflet-elevation.js'), 'utf8');
-  const init = /\n    _initChart\(container\) \{[\s\S]*?\n    \},\n/.exec(elev);
+  const init = /\n {4}_initChart\(container\) \{[\s\S]*?\n {4}\},\n/.exec(elev);
   assert.ok(init, '_initChart not found in leaflet-elevation.js');
   assert.match(init[0], /\.then\([\s\S]*map\.invalidateSize\(\);/);
 });

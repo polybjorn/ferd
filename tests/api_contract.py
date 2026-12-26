@@ -95,7 +95,7 @@ def literal_api_calls() -> set[tuple[str, str]]:
 
 # ---------- typedef extraction ----------
 
-_COMMENT = re.compile(r"/\*\*(.*?)\*/", re.S)
+_COMMENT = re.compile(r"/\*\*(.*?)\*/", re.DOTALL)
 
 
 def _balanced(text: str, start: int) -> int:

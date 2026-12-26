@@ -42,7 +42,6 @@ def get_app_version() -> str:
   """Re-read VERSION with a short TTL (like get_sw_version) instead of caching
   it for the whole process lifetime, so a `git pull` that bumps VERSION is
   reflected without restarting the API."""
-  import time
   now = time.monotonic()
   if (_APP_VERSION_CACHE["version"] is None
       or now - _APP_VERSION_CACHE["computed_at"] > _SW_VERSION_TTL_SEC):
@@ -75,7 +74,6 @@ def _compute_sw_version(static_dir: Path) -> str:
 
 
 def get_sw_version(static_dir: Path) -> str:
-  import time
   now = time.monotonic()
   if (_SW_VERSION_CACHE["version"] is None
       or now - _SW_VERSION_CACHE["computed_at"] > _SW_VERSION_TTL_SEC):

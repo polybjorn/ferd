@@ -62,6 +62,13 @@ npx -p typescript@5.9.3 tsc -p . --pretty false > /tmp/tsc.out
 python3 scripts/typecheck.py /tmp/tsc.out            # add --update after fixing errors
 ```
 
+Ruff lints the Python code and Biome the JavaScript, in the versions `.forgejo/workflows/ci.yml` pins. Any finding fails CI:
+
+```sh
+ruff check .
+npx -p @biomejs/biome biome lint --diagnostic-level=warn --error-on-warnings .
+```
+
 Type API responses and shared state with JSDoc `@typedef` where they are defined (`AuthState` in `app/core.js` is the pattern). Globals from the classic scripts and the Android bridge are declared in `types/globals.d.ts`. `tests/test_api_contract.py` holds each JSON response to the typedef the client reads it as, so a new endpoint whose body the client reads adds a row to `ENDPOINTS` in `tests/api_contract.py` (one it ignores goes in `NOT_READ`), and a handler key added or renamed fails until its typedef follows.
 
 Stdlib only, no deps. Two layers: unit tests for pure helpers and file utilities in `tools/ferd_api/`, and integration tests that launch the API in a subprocess and hit endpoints over HTTP. Run before opening a PR. If your change touches the API surface or one of the helpers, add a case.
@@ -113,7 +120,7 @@ A finding is first checked for whether Ferd uses the vulnerable code. If it does
 
 **Licenses.** A dependency that ships with Ferd must have a license compatible with GPL-3.0-or-later, and is listed in `vendor/NOTICES.md` when it is vendored. One that turns out not to be compatible is replaced or removed before the next release.
 
-**Code scanning.** A Semgrep finding that a change adds, or any ShellCheck finding, fails CI. The change then does not reach the public hosts and cannot be released. The finding is fixed or, when it is wrong, suppressed on that line with a comment saying why. CodeQL runs on the GitHub copy after a change lands, and a real finding there is fixed before the next release.
+**Code scanning.** A Semgrep finding that a change adds, or any ShellCheck, Ruff or Biome finding, fails CI. The change then does not reach the public hosts and cannot be released. The finding is fixed or, when it is wrong, suppressed on that line with a comment saying why. CodeQL runs on the GitHub copy after a change lands, and a real finding there is fixed before the next release.
 
 ## Translating
 

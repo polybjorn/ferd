@@ -274,7 +274,7 @@ function gpxSegments(text) {
     for (let i = 0; i < pts.length; i++) {
       const lat = parseFloat(pts[i].getAttribute('lat') || '');
       const lon = parseFloat(pts[i].getAttribute('lon') || '');
-      if (isFinite(lat) && isFinite(lon)) arr.push({ lat, lon });
+      if (Number.isFinite(lat) && Number.isFinite(lon)) arr.push({ lat, lon });
     }
     return arr;
   };

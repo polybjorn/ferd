@@ -15,8 +15,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-from ferd_api import telemetry  # noqa: E402
-from ferd_api.server import ThreadingHTTPServer  # noqa: E402
+from ferd_api import telemetry
+from ferd_api.server import ThreadingHTTPServer
 
 
 def _full_event():

@@ -79,7 +79,7 @@ class FindOrCreateTest(unittest.TestCase):
 
         with mock.patch.object(publish_apk, "request", side_effect=fake):
             publish_apk.find_or_create("github", "o/r", "v2.1.0-beta.1", "t", "Notes.\n")
-        method, url, body = calls[-1]
+        method, _, body = calls[-1]
         self.assertEqual(
             (method, body["prerelease"], body["tag_name"], body["name"], body["body"]),
             ("POST", True, "v2.1.0-beta.1", "Ferd 2.1.0-beta.1", "Notes.\n"))
@@ -92,7 +92,7 @@ class FindOrCreateTest(unittest.TestCase):
         for host, tag_url in looked_up.items():
             urls = []
 
-            def fake(url, token, method="GET", **_):
+            def fake(url, token, method="GET", *, urls=urls, **_):
                 self.assertEqual(method, "GET")
                 urls.append(url)
                 raise http_error(404)

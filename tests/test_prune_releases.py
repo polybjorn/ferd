@@ -4,7 +4,7 @@ import importlib.util
 import unittest
 import urllib.error
 from unittest import mock
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -12,7 +12,7 @@ spec = importlib.util.spec_from_file_location("prune", REPO / "scripts" / "prune
 prune = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(prune)
 
-NOW = datetime(2026, 11, 14, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 14, 12, tzinfo=UTC)
 
 
 def version(vid, tags, hours_ago=48):

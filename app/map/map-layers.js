@@ -379,7 +379,7 @@ export function mapScheduler(map) {
     cancelFrame: function (id) { frames.delete(id); cancelAnimationFrame(id); },
     /** @param {Function} fn */
     live: function (fn) {
-      return /** @this {unknown} */ function () { if (!removed) return fn.apply(this, arguments); };
+      return /** @this {unknown} */ function (/** @type {any[]} */ ...args) { if (!removed) return fn.apply(this, args); };
     },
   };
 }
@@ -388,11 +388,11 @@ export function mapScheduler(map) {
 export function cleanupMap() {
   if (state.currentElevation) {
     const controls = Array.isArray(state.currentElevation) ? state.currentElevation : [state.currentElevation];
-    for (const ctrl of controls) { try { ctrl.remove(); } catch (e) {} }
+    for (const ctrl of controls) { try { ctrl.remove(); } catch {} }
     state.currentElevation = null;
   }
   if (state._currentMapResizeObserver) {
-    try { state._currentMapResizeObserver.disconnect(); } catch (e) {}
+    try { state._currentMapResizeObserver.disconnect(); } catch {}
     state._currentMapResizeObserver = null;
   }
   state._lastTrailBounds = null;

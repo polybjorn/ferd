@@ -180,7 +180,7 @@ function overlayHosts(cfg) {
     const urls = o.url.includes('{s}') ? Array.from(subs, (c) => o.url.split('{s}').join(c)) : [o.url];
     for (const u of urls) {
       let parsed;
-      try { parsed = new URL(u.replace(/\{[^}]*\}/g, '0')); } catch (e) { continue; }
+      try { parsed = new URL(u.replace(/\{[^}]*\}/g, '0')); } catch { continue; }
       if (parsed.protocol === 'https:' || parsed.protocol === 'http:') hosts.add(parsed.hostname);
     }
   }
@@ -196,7 +196,7 @@ let overlayHostSet = new Set();
     const url = new URL('site-config.json', self.registration.scope).href;
     const res = (await caches.match(url)) || (await fetch(url));
     if (res && res.ok) overlayHostSet = new Set(overlayHosts(await res.json()));
-  } catch (e) {}
+  } catch {}
 })();
 
 self.addEventListener('install', (event) => {
@@ -300,7 +300,7 @@ async function cacheFirst(req, cacheName) {
     const res = await fetch(req);
     if (res.ok) cache.put(req, res.clone());
     return res;
-  } catch (err) {
+  } catch {
     return cached || Response.error();
   }
 }
@@ -318,7 +318,7 @@ async function languageTable(req, url) {
       for (const k of await cache.keys()) if (k.url !== key) await cache.delete(k);
     }
     return res;
-  } catch (err) {
+  } catch {
     return (await cache.match(key)) || Response.error();
   }
 }
@@ -327,7 +327,7 @@ async function languageTable(req, url) {
 async function networkThenShell(req) {
   try {
     return await fetch(req);
-  } catch (err) {
+  } catch {
     const cache = await caches.open(SHELL_CACHE);
     return (await cache.match(req, { ignoreSearch: true })) || Response.error();
   }
@@ -371,7 +371,7 @@ async function tileCacheFirst(req) {
       });
     }
     return res;
-  } catch (err) {
+  } catch {
     return cached || Response.error();
   }
 }

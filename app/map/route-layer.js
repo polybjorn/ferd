@@ -169,7 +169,7 @@ export function adjustTrailStrokes() {
   if (!state.currentMap) return;
   const visit = (/** @type {LeafletLayer} */ layer) => {
     if (layer._renderer && typeof layer._project === 'function') {
-      try { layer._project(); } catch (e) { /* ignore */ }
+      try { layer._project(); } catch { /* ignore */ }
     }
     if (typeof layer.eachLayer === 'function') {
       layer.eachLayer(visit);
@@ -185,7 +185,7 @@ export function adjustTrailStrokes() {
   if (state._routeRenderer) renderers.push(state._routeRenderer);
   if (state._detailRenderer && state._detailRenderer !== state._routeRenderer) renderers.push(state._detailRenderer);
   for (const r of renderers) {
-    if (r && r._update) { try { r._update(); } catch (e) { /* ignore */ } }
+    if (r && r._update) { try { r._update(); } catch { /* ignore */ } }
   }
 }
 
@@ -577,7 +577,7 @@ function svgHighlight(fromKey, toKey, t) {
     try {
       r.layer.setStyle({ weight: f.weight + (g.weight - f.weight) * t, opacity: f.opacity + (g.opacity - f.opacity) * t });
       if (t >= 1 && toKey && r.route.key === toKey && typeof r.layer.bringToFront === 'function') r.layer.bringToFront();
-    } catch (e) {}
+    } catch {}
   }
 }
 // Instant apply (no animation): route loads, weight-pref changes.
