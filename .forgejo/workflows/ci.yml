@@ -1,7 +1,7 @@
 # The forge is origin, and CodeFloe and GitHub are fast-forward copies with the
 # full history. Nothing is forced, so a commit made on either copy stops its
-# sync until it is pulled into the forge. Both syncs wait for the attribution
-# and prose checks, ShellCheck, Ruff, Biome, Semgrep, the unit tests, the
+# sync until it is pulled into the forge. Both syncs wait for the attribution,
+# sign-off and prose checks, ShellCheck, Ruff, Biome, Semgrep, the unit tests, the
 # browser tests and the Lighthouse floors. A v* tag then builds the images and the release APK
 # here and publishes them to both hosts, once both have the tag.
 #
@@ -315,6 +315,21 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/commit-gate/commit-gate.sh"
 
+  # Commits up to 2.2.0 predate the sign-off rule and are not asked for it.
+  dco:
+    runs-on: docker
+    timeout-minutes: 5
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+          DEPTH: "0"
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: Every commit is signed off by its author
+        run: bash scripts/check-signoff.sh 993b60e63b1b24926032a9a872f20f7b8cb77ac2
+
   shellcheck:
     runs-on: docker
     timeout-minutes: 5
@@ -395,7 +410,7 @@ jobs:
 
   github-sync:
     if: github.event_name == 'push'
-    needs: [attribution, prose, test, python-oldest, python-newest, e2e, lighthouse, shellcheck, ruff, biome, semgrep]
+    needs: [attribution, dco, prose, test, python-oldest, python-newest, e2e, lighthouse, shellcheck, ruff, biome, semgrep]
     runs-on: docker
     timeout-minutes: 10
     steps:
@@ -420,7 +435,7 @@ jobs:
   # host being down does not hold back the other's copy of main.
   codefloe-sync:
     if: github.event_name == 'push'
-    needs: [attribution, prose, test, python-oldest, python-newest, e2e, lighthouse, shellcheck, ruff, biome, semgrep]
+    needs: [attribution, dco, prose, test, python-oldest, python-newest, e2e, lighthouse, shellcheck, ruff, biome, semgrep]
     runs-on: docker
     timeout-minutes: 10
     steps:

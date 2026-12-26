@@ -11,4 +11,5 @@
 - [ ] Tests pass (`python3 -m unittest discover -s tests`)
 - [ ] Browser tests pass (`npx playwright test`)
 - [ ] Works on the preview (visual changes only)
+- [ ] Every commit is signed off (`git commit -s`)
 - [ ] Updated README / docs/

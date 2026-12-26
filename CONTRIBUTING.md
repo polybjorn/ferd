@@ -100,6 +100,7 @@ The tests above start from a fresh database and the current frontend, so they do
 The maintainer reads the whole diff of every change before it lands on `main`, their own included. With one maintainer, nobody else reviews the maintainer's own changes yet. A change is acceptable when:
 
 - CI is green
+- every commit is [signed off](#sign-off)
 - new behaviour has a test that fails without it
 - it keeps [what must keep working](#what-must-keep-working)
 - input from outside is checked before use, and nothing new is reachable without an account unless the change says why
@@ -109,6 +110,10 @@ The maintainer reads the whole diff of every change before it lands on `main`, t
 - the reviewer can explain what it does and why
 
 Otherwise the answer says what to fix. [GOVERNANCE.md](GOVERNANCE.md) says who decides and how.
+
+## Sign-off
+
+Every commit is signed off under the [Developer Certificate of Origin](https://developercertificate.org), a `Signed-off-by:` line with the author's name and email that `git commit -s` adds. It says you wrote the change, or have the right to send it, under the project's license. CI refuses a commit without one. To add it to commits you already made, run `git rebase --signoff main`.
 
 ## Dependencies and scan findings
 
