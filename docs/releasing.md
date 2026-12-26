@@ -38,6 +38,8 @@ The forge holds the publishing secrets:
 | `CODEFLOE_RELEASE_TOKEN` | CodeFloe token that writes releases |
 | `ANDROID_*` (four) | the APK signing keystore and its passwords |
 
+Only the maintainer can read or change these secrets. They are stored as CI secrets on the forge and never in the repository, and a secret scan runs on every push. They are replaced every December, and at once if one may have leaked. The Android keystore is the exception: Android refuses an update signed with another key, so it is kept for the life of the app, with a backup outside the forge. The key that signs the tags is not on the forge.
+
 After the release, both jobs prune what it superseded with `scripts/prune-releases.py`. `apk` deletes the release pages of older betas on both hosts, keeping the newest beta, since beta testers' Obtainium filters on "beta" in the title and reports an error when no release matches. `image` deletes superseded beta images, and the untagged platform images a kept tag no longer references. Tags stay: deleting one on GitHub or CodeFloe alone would not hold anyway, since the forge sync pushes it back. A beta line that never shipped as its own stable, such as `1.6.0-beta.*` that became 2.0.0, counts as superseded by the stable that absorbed it. `--dry-run` lists what a run would delete.
 
 A tag reaches CodeFloe and GitHub, and the publish jobs start, only when:

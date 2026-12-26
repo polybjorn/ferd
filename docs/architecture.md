@@ -34,7 +34,7 @@ Three groups: directories, repo-meta files, then the rest. Alphabetical (case-in
 ```
 .github/
   ISSUE_TEMPLATE/          # bug report + feature request forms
-  workflows/               # tests, CodeQL, Docker publish, APK release, vendor drift
+  workflows/               # CodeQL on the GitHub copy; the other CI is in .forgejo/workflows/
   pull_request_template.md
 android/                   # Android client: WebView wrapper around the frontend
 deploy/
@@ -51,6 +51,7 @@ docs/
   README.md                # index of this folder
   api.md                   # /api/* endpoint reference + smoke recipes
   architecture.md          # this file
+  assurance.md             # why the security requirements hold
   catalog.md               # site catalog (shipped baseline + local additions)
   configure.md             # config field reference
   docker.md                # running with Docker
@@ -58,6 +59,7 @@ docs/
   python.md                # running with Python
   themes.md                # theme system + how to add one
   troubleshooting.md       # console messages you can safely ignore
+  verify.md                # checking a release's signatures
 icons/                     # favicon, PWA icons, web app manifest
 scripts/
   build-countries.py       # builds vendor/natural-earth/ from Natural Earth
@@ -91,6 +93,7 @@ CHANGELOG.md               # release notes
 changelog.d/               # one file per unreleased entry, folded into CHANGELOG.md at release
 CODE_OF_CONDUCT.md         # contributor conduct policy
 CONTRIBUTING.md            # how to run, test, and submit changes
+GOVERNANCE.md              # who decides, roles and access
 LICENSE
 README.md
 SECURITY.md                # account model, setup token, threat notes

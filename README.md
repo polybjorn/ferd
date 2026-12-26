@@ -72,13 +72,14 @@ The app connects to your server or keeps the map on the phone. Install it throug
 
 - [Python](docs/python.md): running it as a service, securing the first start, updating and backups
 - [Docker](docs/docker.md): which tag to pick, the compose file, reverse proxies, updating and backups
+- [Verifying a release](docs/verify.md): checking that a download comes from the maintainer
 - [PWA](docs/pwa.md): installing it on a phone from the browser, and what works offline
 - [Configuration](docs/configure.md): every setting in the two config files
 - [Catalog](docs/catalog.md): the places, routes and areas it ships with, and adding your own
 - [Themes](docs/themes.md): the bundled themes, and making one
 - [Troubleshooting](docs/troubleshooting.md): console messages you can ignore
 - [All documentation](docs/README.md): also the API, the architecture and releasing
-- [Contributing](CONTRIBUTING.md) (bug reports and ideas go to the [issue tracker](https://codefloe.com/polybjorn/ferd/issues)), [Security](SECURITY.md) and the [roadmap](docs/roadmap.md)
+- [Contributing](CONTRIBUTING.md) (bug reports and ideas go to the [issue tracker](https://codefloe.com/polybjorn/ferd/issues)), [Security](SECURITY.md), [Governance](GOVERNANCE.md) and the [roadmap](docs/roadmap.md)
 
 ## Limits
 

@@ -6,7 +6,7 @@ Please email security@polybjorn.com rather than opening a public issue, encrypte
 
 ## Threat model
 
-Ferd is a self-hosted single-instance app. The threat model assumes the admin controls the box and the network gate (nginx + TLS, or a VPN). This page documents what the app does to harden itself within that assumption, and where the admin still has to think.
+Ferd is a self-hosted single-instance app. The threat model assumes the admin controls the box and the network gate (nginx + TLS, or a VPN). This page documents what the app does to harden itself within that assumption, and where the admin still has to think. The [assurance case](docs/assurance.md) argues why that is enough, and [Verifying a release](docs/verify.md) shows how to check a download.
 
 ## First-run window
 
@@ -46,8 +46,8 @@ Before the first user registers, registration is open. If the site is reachable 
 - All writes require an authenticated session. Writes land in the calling user's `users/<username>/` folder; nothing in the API lets one user write to another user's data. Read endpoints follow the same scope, plus an explicit public read path (`/api/u/<username>/...`) that returns 404 unless that user's `published` flag is on.
 - Place writes go through schema validation: required/optional field names checked, lat in `[-90, 90]`, lon in `[-180, 180]`, string length caps. Unknown fields rejected with 400.
 - `sources` entries are restricted to `http://` or `https://` URLs. Other schemes (`javascript:`, `data:`, `mailto:`, ...) are rejected at the API. The frontend re-checks the protocol when rendering source links and falls back to inert text if it isn't http(s), so legacy data from before this check can't be turned into a clickable script URL.
-- Writes are atomic: tmp file in the target directory, fsync, `os.replace`, fsync directory. Symlinks are resolved so writes land on the real file and the link stays intact.
-- A file lock (`fcntl.flock`) serializes concurrent writes to `places.json` and the `gpx/` tree within each user's folder.
+- Place and area changes are SQLite transactions, so a failed write leaves nothing half saved. File writes are atomic: tmp file in the target directory, fsync, `os.replace`, fsync directory. Symlinks are resolved so writes land on the real file and the link stays intact.
+- A file lock (`fcntl.flock`) serializes concurrent writes to the `gpx/` tree within each user's folder.
 - GPX uploads are XML-parsed before saving; non-GPX content, DTD and entity declarations, and nesting deeper than 64 elements are rejected. PII is stripped server-side: `<time>` and `<author>` elements removed, `creator=` attribute on `<gpx>` dropped. Never trusts client-side stripping.
 - GPX region and filename are validated against a strict character set, normalized, and confirmed to resolve inside the user's `gpx/` root. The public read path applies the same validation to the username and path components before resolving.
 

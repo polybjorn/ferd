@@ -88,6 +88,33 @@ The tests above start from a fresh database and the current frontend, so they do
 - **An offline edit queued before the update.** A queue the previous frontend wrote still syncs through `POST /api/sync/batch` once the server or the page has updated.
 - **Links and files people keep.** Published maps at `/u/<username>/`, signed-in sessions and API tokens (no forced re-login), and the file names in the export zip.
 
+## Review
+
+The maintainer reads the whole diff of every change before it lands on `main`, their own included. With one maintainer, nobody else reviews the maintainer's own changes yet. A change is acceptable when:
+
+- CI is green
+- new behaviour has a test that fails without it
+- it keeps [what must keep working](#what-must-keep-working)
+- input from outside is checked before use, and nothing new is reachable without an account unless the change says why
+- no password, token or private place is logged or sent anywhere
+- it adds no build step, server package or outside service, and any new dependency follows [the rules in architecture.md](docs/architecture.md#why-no-build-step)
+- a change users notice has a [changelog entry](#changelog-entries), and the docs say what the code now does
+- the reviewer can explain what it does and why
+
+Otherwise the answer says what to fix. [GOVERNANCE.md](GOVERNANCE.md) says who decides and how.
+
+## Dependencies and scan findings
+
+These rules hold for every change and release.
+
+**Known vulnerabilities.** CI checks `package-lock.json`, which holds the test tools, against the OSV database on every pull request and release tag, on every push to `main` and once a day. A pull request that adds a vulnerable package fails, and so does a tag while any finding stands. The scan does not see the libraries in `vendor/`, the AndroidX libraries in `android/app/build.gradle.kts` or the Python base image in `Dockerfile`, so the maintainer checks those for advisories before each release.
+
+A finding is first checked for whether Ferd uses the vulnerable code. If it does, a release with the fix comes within 30 days of the vulnerability being published, the most serious first. No release goes out with a known vulnerability in it, unless the vulnerable code cannot be reached in Ferd. The changelog then says so, and an exception in `osv-scanner.toml` has a reason and an expiry date at most 180 days ahead.
+
+**Licenses.** A dependency that ships with Ferd must have a license compatible with GPL-3.0-or-later, and is listed in `vendor/NOTICES.md` when it is vendored. One that turns out not to be compatible is replaced or removed before the next release.
+
+**Code scanning.** A Semgrep finding that a change adds, or any ShellCheck finding, fails CI. The change then does not reach the public hosts and cannot be released. The finding is fixed or, when it is wrong, suppressed on that line with a comment saying why. CodeQL runs on the GitHub copy after a change lands, and a real finding there is fixed before the next release.
+
 ## Translating
 
 A language is one file, `app/i18n-<tag>.js`, where `<tag>` is a BCP 47 tag: `pl`, or `pt-BR` when a region reads differently from the bare language. Copy `app/i18n-nb.js` and change two things: the `NAME` line, which is the language's name in itself, and the strings. Keep the English keys and their `{slot}` names. A key you leave out reads English, so a table can be partial and grow, except Norwegian, which must stay complete.

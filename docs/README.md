@@ -4,6 +4,7 @@
 
 - [Python](python.md) - bare Python 3.11+, no build step. Covers local use, LAN, and service install (systemd, launchd).
 - [Docker](docker.md) - tag tracks, `compose.yml`, reverse proxy, updates.
+- [Verifying a release](verify.md) - check the signature on a tag, the Android app and the Docker image.
 - [PWA](pwa.md) - install on phone, what works offline, cache and update behavior.
 
 ## Use and customize
@@ -20,4 +21,6 @@
 
 - [API](api.md) - reference for every `/api/*` endpoint, for scripts and integrations.
 - [Architecture](architecture.md) - one-page tour of the codebase: what the pieces are, where data lives, how requests flow.
+- [Assurance case](assurance.md) - trust boundaries, design principles and how common weaknesses are kept out.
 - [Releasing](releasing.md) - versioning policy, stable and beta release steps, and the checks a tag must pass before anything ships.
+- [Roadmap](roadmap.md) - what is planned through 2027, and what is not.
