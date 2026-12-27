@@ -87,6 +87,7 @@ test('the shell loads offline and an offline edit syncs on reconnect', async ({ 
     return places.map((/** @type {{ name: string }} */ p) => p.name);
   }, { timeout: 20_000 }).toContain(name);
   await expect(page.locator('#pwa-offline-banner')).toBeHidden();
+  await expect(page.locator('#pwa-sync-toast')).toHaveText('Synced 1 change');
 
   expect(stray, 'requests outside the test server and the tile hosts').toEqual([]);
   expect(errors).toEqual([]);

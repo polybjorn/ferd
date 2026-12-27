@@ -19,6 +19,7 @@ import {
 import { api, apiUrl, refreshAuthState, renderAuthWidget } from '../auth.js';
 import { LANGUAGES, apiError, t } from '../i18n.js';
 import { localBackup } from '../backup.js';
+import { warn } from '../notice.js';
 import { saveDownload } from '../download.js';
 import { openManageCategoriesModal } from './categories.js';
 import { openManageRegionsModal } from './regions.js';
@@ -579,7 +580,7 @@ function PublicSharing() {
   const toggle = (wanted, set) => {
     api('POST', '/me/publish', { published: wanted })
       .then(() => { setLinkOpen(wanted); return refreshAuthState(); })
-      .catch(err => { alert(t('common.failed', { message: err.message })); set(!wanted); });
+      .catch(err => { warn(t(wanted ? 'account.publishFailed' : 'account.unpublishFailed', { message: err.message })); set(!wanted); });
   };
   return html`
     <${Section} title=${t('account.publicSharing')}>
@@ -800,7 +801,7 @@ function ServerPanel({ version, onChanged }) {
   const setRegistration = (wanted, set) => {
     api('POST', '/settings/registration', { mode: wanted ? 'open' : 'closed' })
       .then(() => refreshAuthState())
-      .catch(err => { alert(t('common.failed', { message: err.message })); set(!wanted); });
+      .catch(err => { warn(t(wanted ? 'admin.openRegistrationFailed' : 'admin.closeRegistrationFailed', { message: err.message })); set(!wanted); });
   };
   /**
    * @param {boolean} wanted
@@ -810,7 +811,7 @@ function ServerPanel({ version, onChanged }) {
     const apply = () => api('POST', '/admin/settings/publishing', { mode: wanted ? 'open' : 'closed' })
       .then(() => refreshAuthState())
       .then(onChanged)
-      .catch(err => { alert(t('common.failed', { message: err.message })); set(!wanted); });
+      .catch(err => { warn(t(wanted ? 'admin.enablePublishingFailed' : 'admin.disablePublishingFailed', { message: err.message })); set(!wanted); });
     if (wanted) { apply(); return; }
     // Closing the gate also force-unpublishes anyone currently public.
     openConfirmModal({
@@ -821,7 +822,7 @@ function ServerPanel({ version, onChanged }) {
     }).then(ok => {
       if (!ok) { set(true); return; }
       api('POST', '/admin/unpublish-all').then(apply).catch(err => {
-        alert(t('common.failed', { message: err.message }));
+        warn(t('admin.disablePublishingFailed', { message: err.message }));
         set(true);
       });
     });
@@ -833,7 +834,7 @@ function ServerPanel({ version, onChanged }) {
   const setBaseline = (wanted, set) => {
     api('POST', '/admin/settings/catalog-baseline', { mode: wanted ? 'open' : 'closed' })
       .then(() => { state.auth.catalog_baseline_open = wanted; /** @type {any} */ (state)._catalogCache = null; renderAdminCatalog(); reloadCatalogCache(); })
-      .catch(err => { alert(t('common.failed', { message: err.message })); set(!wanted); });
+      .catch(err => { warn(t(wanted ? 'admin.includeShippedFailed' : 'admin.excludeShippedFailed', { message: err.message })); set(!wanted); });
   };
   return html`
     <${Section} title=${t('admin.instance')}><${AdminStats} version=${version} /><//>

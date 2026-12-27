@@ -16,6 +16,7 @@ import { dataLayer } from './store.js';
 import { loadedMap } from './map/load.js';
 import { api } from './auth.js';
 import { closeModal } from './modal.js';
+import { notice } from './notice.js';
 import { t, nameCollator } from './i18n.js';
 import {
   DialogHead, ErrorBox, html, openViewModal, useEffect, useRef, useState,
@@ -264,7 +265,7 @@ function pendingUpdates() {
 // a field was ticked (ticked applied, unticked-in-a-touched-place kept like
 // the per-place modal); untouched places stay pending for a later pass.
 export function openCatalogBulkUpdateModal() {
-  if (!placesWithCatalogUpdates().length) { alert(t('catalogUpdate.noneAvailable')); return; }
+  if (!placesWithCatalogUpdates().length) { notice(t('catalogUpdate.noneAvailable')); return; }
   openViewModal(html`<${CatalogBulkUpdate} />`, { phone: 'fullscreen' });
 }
 
@@ -316,7 +317,7 @@ function CatalogBulkUpdate() {
       loadedMap()?.refreshPlacesPresentation();
     } catch (err) {
       setProgress('');
-      setError(t('common.failed', { message: /** @type {Error} */ (err).message }));
+      setError(t('catalogUpdate.mapFailed', { message: /** @type {Error} */ (err).message }));
       return;
     }
     if (!live.current) return;
@@ -359,7 +360,7 @@ export function openCatalogUpdateModal(place) {
   if (!result) {
     // Badge was tagged update-available but the cache shifted (admin
     // toggled baseline off, or another tab refreshed). Treat as no-op.
-    alert(t('catalogUpdate.noneForPlace'));
+    notice(t('catalogUpdate.noneForPlace'));
     return;
   }
   openViewModal(html`<${CatalogUpdate} place=${place} entry=${result.entry} changes=${result.changes} />`, { phone: 'sheet' });
@@ -388,7 +389,7 @@ function CatalogUpdate({ place, entry, changes }) {
         loadedMap()?.redrawPlaces();
         loadedMap()?.refreshOpenPlacePopup();
       })
-      .catch((/** @type {Error} */ err) => { setBusy(false); setError(t('common.failed', { message: err.message })); });
+      .catch((/** @type {Error} */ err) => { setBusy(false); setError(t('catalogUpdate.placeFailed', { message: err.message })); });
   };
   // No selection means "Apply all" - apply every shown change.
   const applyClick = () => submit(any ? picked : new Set(changes.map(c => c.field)));

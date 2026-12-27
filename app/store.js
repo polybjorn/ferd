@@ -780,6 +780,7 @@ export async function open() {
     console.warn('[store] IndexedDB unavailable', e);
   }
   publish(new Set(KINDS));
+  _waited = pendingMap.size + opsCount > 0;
   updateSettled();
   await refreshIssues(NS);
   return NS === 'local' || had;
@@ -802,6 +803,9 @@ async function commit(changes) {
 // -- sync --
 let _syncing = /** @type {Promise<void> | null} */ (null);
 let _syncTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
+// Whether queued changes have missed a sync, offline or with the server out
+// of reach. Only their arrival is news: an online save already shows on screen.
+let _waited = false;
 function scheduleSync() {
   if (_syncTimer) clearTimeout(_syncTimer);
   _syncTimer = setTimeout(() => { _syncTimer = null; sync(); }, 300);
@@ -809,17 +813,22 @@ function scheduleSync() {
 
 /** Push local changes, then pull the server's. Owner on a server only. @returns {Promise<void>} */
 export function sync() {
-  if (!isOwnerServer() || !navigator.onLine) { updateOfflineBanner(); return Promise.resolve(); }
+  if (!isOwnerServer() || !navigator.onLine) {
+    if (isOwnerServer() && pendingCount.value) _waited = true;
+    updateOfflineBanner();
+    return Promise.resolve();
+  }
   if (_syncing) return _syncing.then(() => sync());
   const ns = NS;
   _syncing = (async () => {
-    let synced = 0, skipped = 0;
+    let synced = 0, skipped = 0, failed = false;
     /** @type {string[]} */
     let kept = [];
     syncSettled.value = false;
     try {
       const g = await drainGpxOps(ns);
       synced += g.synced; skipped += g.skipped; kept = g.kept;
+      failed = g.stopped;
       if (g.stopped || ns !== NS) return;
       try {
         const p = await pushPending(g.held);
@@ -828,16 +837,19 @@ export function sync() {
         // A server that answers can still be pulled from: the pull keeps
         // every edit still queued here.
         if (!e || !/** @type {any} */ (e).status) throw e;
+        failed = true;
       }
       await pull(ns);
     } catch {
       // A network failure leaves the rest queued for the next attempt.
+      failed = true;
     } finally {
       _syncing = null;
       updateSettled();
       updateOfflineBanner();
       await refreshIssues(ns);
-      if (synced || skipped) showSyncToast(synced, skipped, kept);
+      if (skipped || (synced && _waited)) showSyncToast(synced, skipped, kept);
+      if (ns === NS) _waited = failed && pendingCount.value > 0;
     }
   })();
   return _syncing;
@@ -1307,8 +1319,8 @@ let _syncToastTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null)
 function showSyncToast(synced, skipped, kept) {
   const el = document.getElementById('pwa-sync-toast');
   if (!el) return;
-  let msg = synced ? t('pwa.synced', { count: synced }) : t('pwa.syncComplete');
-  if (skipped) msg = t('pwa.refused', { msg, n: skipped });
+  let msg = synced ? t('pwa.synced', { count: synced }) : t('pwa.refusedOnly', { count: skipped });
+  if (synced && skipped) msg = t('pwa.refused', { msg, n: skipped });
   if (kept.length) msg = t('pwa.kept', { msg, files: kept.map(f => f.split('/').pop()).join(', ') });
   el.hidden = false;
   el.textContent = msg;

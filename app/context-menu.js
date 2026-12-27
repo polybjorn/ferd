@@ -6,6 +6,7 @@ import { openEditPlaceModal } from './places/edit-place.js';
 import { findCatalogUpdate, openCatalogUpdateModal } from './places-list.js';
 import { focusHash } from './router.js';
 import { popoverHost } from './modal.js';
+import { notice } from './notice.js';
 import { t } from './i18n.js';
 import { html } from './view.js';
 import { render } from 'preact';
@@ -18,9 +19,10 @@ import { render } from 'preact';
 /** @param {string} type @param {string} slug */
 function copyShareLink(type, slug) {
   const url = location.origin + location.pathname + focusHash(type, slug);
+  // biome-ignore lint/suspicious/noAlert: without clipboard access the link has to be shown for copying by hand
   const fallback = () => prompt(t('menu.copyPrompt'), url);
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).catch(fallback);
+    navigator.clipboard.writeText(url).then(() => notice(t('menu.linkCopied')), fallback);
   } else {
     fallback();
   }

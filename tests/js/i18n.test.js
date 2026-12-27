@@ -43,7 +43,7 @@ test('every API error code the docs list has an err.* key', async () => {
 
 test('t fills slots and picks the plural by count', async () => {
   const { t, tx } = await load();
-  assert.equal(t('common.failed', { message: 'x' }), 'Failed: x');
+  assert.equal(t('catalog.pickerLoadFailed', { message: 'x' }), 'Could not load catalog: x');
   assert.equal(t('regions.clearWarning', { count: 1 }), '1 route will lose its region');
   assert.equal(t('regions.clearWarning', { count: 2 }), '2 routes will lose their region');
   assert.equal(t('popup.areaPlaces', { count: 1, done: 0 }), '1 place, 0 visited');
@@ -141,7 +141,7 @@ test('the table check flags what it must', async () => {
   assert.deepEqual(problems('pl', one, en, false), []);
   assert.ok(problems('pl', one, en, true).length > 100);
   assert.deepEqual(problems('pl', { nope: 'x' }, en, false), ['unknown key nope']);
-  assert.deepEqual(problems('pl', { 'common.failed': 'x' }, en, false), ['wrong slots in common.failed']);
+  assert.deepEqual(problems('pl', { 'catalog.pickerLoadFailed': 'x' }, en, false), ['wrong slots in catalog.pickerLoadFailed']);
   assert.deepEqual(problems('pl', { 'regions.clearWarning.one': '{count} a', 'regions.clearWarning.other': '{count} b' }, en, false),
     ['wrong plural forms for regions.clearWarning']);
 });

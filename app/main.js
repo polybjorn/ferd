@@ -353,11 +353,11 @@ function SyncIssues() {
   const { stuck, kept } = /** @type {{ stuck: SyncIssue[], kept: SyncIssue[] }} */ (syncIssues.value);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const run = (/** @type {() => any} */ fn) => {
+  const run = (/** @type {string} */ failed, /** @type {() => any} */ fn) => {
     setBusy(true); setError('');
-    Promise.resolve().then(fn).catch(e => setError(t('common.failed', { message: (e && e.message) || String(e) }))).finally(() => setBusy(false));
+    Promise.resolve().then(fn).catch(e => setError(t(failed, { message: (e && e.message) || String(e) }))).finally(() => setBusy(false));
   };
-  const save = (/** @type {SyncIssue} */ it) => run(() => issueText(it).then(text => {
+  const save = (/** @type {SyncIssue} */ it) => run('syncIssues.saveFailed', () => issueText(it).then(text => {
     if (text == null) throw new Error(t('syncIssues.noText'));
     return saveDownload(new Blob([text], { type: 'application/gpx+xml' }), it.name.split('/').pop() || it.name, 'application/gpx+xml');
   }));
@@ -368,9 +368,9 @@ function SyncIssues() {
     <ul class="sync-issues">${stuck.map(it => html`<li key=${'s' + it.id}>
       <div><div>${t(OP_TEXT[it.method || ''] || 'syncIssues.op.change', { name: it.name })}</div><div class="sync-issue-error">${it.error}</div></div>
       <div class="sync-issue-actions">
-        <button type="button" class="ui-button ui-button-primary" disabled=${busy} onClick=${() => run(sync)}>${t('syncIssues.retry')}</button>
+        <button type="button" class="ui-button ui-button-primary" disabled=${busy} onClick=${() => run('syncIssues.retryFailed', sync)}>${t('syncIssues.retry')}</button>
         ${it.upload ? html`<button type="button" class="ui-button" disabled=${busy} onClick=${() => save(it)}>${t('syncIssues.save')}</button>` : null}
-        <button type="button" class="ui-button" disabled=${busy} onClick=${() => run(() => discardOp(Number(it.id)))}>${t('syncIssues.discard')}</button>
+        <button type="button" class="ui-button" disabled=${busy} onClick=${() => run('syncIssues.discardFailed', () => discardOp(Number(it.id)))}>${t('syncIssues.discard')}</button>
       </div>
     </li>`)}</ul>` : null}
     ${kept.length ? html`<p>${t('syncIssues.keptLead')}</p>
@@ -378,7 +378,7 @@ function SyncIssues() {
       <div><div>${it.name}</div><div class="sync-issue-error">${it.error}</div></div>
       <div class="sync-issue-actions">
         <button type="button" class="ui-button ui-button-primary" disabled=${busy} onClick=${() => save(it)}>${t('syncIssues.save')}</button>
-        <button type="button" class="ui-button" disabled=${busy} onClick=${() => run(() => dismissKept(String(it.key)))}>${t('syncIssues.dismiss')}</button>
+        <button type="button" class="ui-button" disabled=${busy} onClick=${() => run('syncIssues.dismissFailed', () => dismissKept(String(it.key)))}>${t('syncIssues.dismiss')}</button>
       </div>
     </li>`)}</ul>` : null}
     <div class=${'form-error' + (error ? ' visible' : '')}><p class="ui-hint ui-hint-error">${error}</p></div>

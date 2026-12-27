@@ -2,6 +2,7 @@ import { localLogClear, localLogPage } from '../store.js';
 import { hasServer } from '../server.js';
 import { api } from '../auth.js';
 import { t, tx } from '../i18n.js';
+import { warn } from '../notice.js';
 import { openConfirmModal } from '../select.js';
 import { DialogHead, html, openViewModal, useEffect, useState } from '../view.js';
 import { timeAgo } from './settings.js';
@@ -169,7 +170,7 @@ function LogsView({ local }) {
       setBusy(true);
       (local ? localLogClear() : api('DELETE', '/admin/logs'))
         .then(() => setVersion((/** @type {number} */ n) => n + 1))
-        .catch(err => alert(t('common.failed', { message: err.message })))
+        .catch((/** @type {Error} */ err) => warn(t(local ? 'logs.clearActivityFailed' : 'logs.clearAuditFailed', { message: err.message })))
         .then(() => setBusy(false));
     });
   };

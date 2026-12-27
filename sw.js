@@ -78,6 +78,7 @@ const SHELL_ASSETS = [
   '/app/map/search-keys.js',
   '/app/map/sync.js',
   '/app/modal.js',
+  '/app/notice.js',
   '/app/places-list.js',
   '/app/places/places-page.js',
   '/app/list-column.js',

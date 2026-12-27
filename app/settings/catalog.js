@@ -5,6 +5,7 @@ import { t, compareNames } from '../i18n.js';
 import { renderAdminCatalog } from './account.js';
 import { openConfirmModal } from '../select.js';
 import { closeModal } from '../modal.js';
+import { notice, warn } from '../notice.js';
 import {
   DialogHead, ErrorBox, html, openViewModal, useEffect, useFetch, useState,
 } from '../view.js';
@@ -17,7 +18,6 @@ import {
 const EYE_ON = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
 const EYE_OFF = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>`;
 
-const failAlert = (/** @type {Error} */ err) => alert(t('common.failed', { message: err.message }));
 const metaOf = (/** @type {{ category?: string, country?: string }} */ e) => [e.category, e.country].filter(Boolean).join(', ');
 /** @param {string[]} parts @param {string} q */
 const matches = (parts, q) => !q || parts.join('').toLowerCase().includes(q);
@@ -48,7 +48,7 @@ function CatalogRow({ e, shown, onChanged }) {
     setBusy(true);
     api('POST', '/admin/catalog/hide', { name: e.name, hidden: !hidden })
       .then(onChanged)
-      .catch((/** @type {Error} */ err) => { setBusy(false); failAlert(err); });
+      .catch((/** @type {Error} */ err) => { setBusy(false); warn(t(hidden ? 'catalog.unhideFailed' : 'catalog.hideFailed', { name, message: err.message })); });
   };
   const remove = () => {
     openConfirmModal({
@@ -61,7 +61,7 @@ function CatalogRow({ e, shown, onChanged }) {
       setBusy(true);
       api('POST', '/admin/catalog/delete', { names: [e.name] })
         .then(onChanged)
-        .catch((/** @type {Error} */ err) => { setBusy(false); failAlert(err); });
+        .catch((/** @type {Error} */ err) => { setBusy(false); warn(t('catalog.removeFailed', { name, message: err.message })); });
     });
   };
   const action = e._source === 'shipped'
@@ -102,7 +102,7 @@ function CatalogManager() {
       setBusy(true);
       api('POST', '/admin/catalog/clear')
         .then(changed)
-        .catch(failAlert)
+        .catch((/** @type {Error} */ err) => warn(t('catalog.removeAllFailed', { message: err.message })))
         .then(() => setBusy(false));
     });
   };
@@ -135,19 +135,19 @@ export function openCatalogManager() {
 export function openCatalogPicker() {
   const own = Array.isArray(state.places) ? state.places : [];
   if (!own.length) {
-    alert(t('catalog.noPlaces'));
+    notice(t('catalog.noPlaces'));
     return;
   }
   api('GET', '/catalog').then(catalog => {
     const inCatalog = new Set((Array.isArray(catalog) ? /** @type {CatalogEntry[]} */ (catalog) : []).map(e => e && e.name).filter(Boolean));
     const places = own.filter(p => !inCatalog.has(p.name));
     if (!places.length) {
-      alert(t('catalog.allIn'));
+      notice(t('catalog.allIn'));
       return;
     }
     places.sort((a, b) => compareNames(a.name || '', b.name || ''));
     openViewModal(html`<${CatalogPicker} places=${places} />`, { phone: 'fullscreen' });
-  }).catch((/** @type {Error} */ err) => alert(t('catalog.pickerLoadFailed', { message: err.message })));
+  }).catch((/** @type {Error} */ err) => warn(t('catalog.pickerLoadFailed', { message: err.message })));
 }
 
 // state.places carries runtime annotations (`_slug`, a normalised empty
@@ -215,7 +215,7 @@ function CatalogPicker({ places }) {
       closeModal();
       catalogChanged();
       // The skip count tells the admin that dedup happened.
-      if (r.skipped) alert(t('catalog.skipped', { added: r.added, skipped: r.skipped }));
+      if (r.skipped) notice(t('catalog.skipped', { added: r.added, skipped: r.skipped }));
     }).catch((/** @type {Error} */ err) => { setAdding(false); setError(err.message); });
   };
   const submit = () => {

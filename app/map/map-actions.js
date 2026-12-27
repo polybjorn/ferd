@@ -6,6 +6,7 @@ import { openEditPlaceModal } from '../lazy-open.js';
 import { getMarkerSize, getPinStyle } from '../theme.js';
 import { openConfirmModal } from '../select.js';
 import { t } from '../i18n.js';
+import { warn } from '../notice.js';
 
 /** @typedef {import('../core.js').Place} Place */
 /** @typedef {import('../core.js').ManifestRoute} ManifestRoute */
@@ -17,7 +18,7 @@ import { t } from '../i18n.js';
  * @property {boolean} [animate] collapse the place's card while the delete runs
  * @property {() => void} [deleted] runs once the server has deleted it
  * @property {(prevColors: Object<string, string>) => void} [after] runs once the refresh lands
- * @property {(err: Error) => void} [onError] replaces the default alert
+ * @property {(err: Error) => void} [onError] replaces the default message
  */
 
 // Pan/zoom to a place marker and open its popup. With clustering on, a plain
@@ -161,7 +162,7 @@ function deletePlaceNow(place, { animate, deleted, after, onError }) {
     .then(() => { if (after) after(prevColors); })
     .catch(err => {
       if (animate) restorePlaceCard(slug);
-      (onError || function(/** @type {Error} */ e) { alert(t('popup.deleteFailed', { message: e.message })); })(err);
+      (onError || function(/** @type {Error} */ e) { warn(t('popup.deleteFailed', { message: e.message })); })(err);
     });
 }
 
@@ -193,7 +194,7 @@ export function deleteRouteItem(route, regionName, after) {
     if (!ok) return;
     return dataLayer.deleteGpx({ region: regionName, name: route.name })
       .then(() => after())
-      .catch(err => alert(t('popup.deleteFailed', { message: err.message })));
+      .catch(err => warn(t('popup.deleteFailed', { message: err.message })));
   });
 }
 

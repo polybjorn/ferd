@@ -148,3 +148,38 @@ test('the stars are buttons, and the chosen one clears on a second press', async
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
 });
+
+test('a change saved online is not announced, one that had to wait is', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info, '#/places');
+  const toast = page.locator('#pwa-sync-toast');
+  const pick = async (/** @type {string} */ view) => {
+    await page.locator('#view-btn').click();
+    await page.locator(`#view-popover [data-view="${view}"]`).click();
+  };
+  const saved = async (/** @type {string} */ view) => {
+    const sent = page.waitForResponse(r => r.url().endsWith('/sync/batch') && r.ok());
+    const pulled = page.waitForResponse(r => r.url().includes('/sync/changes') && r.ok());
+    await pick(view);
+    await sent;
+    await pulled;
+    await page.waitForTimeout(300);
+  };
+  // The text stays after the toast hides, so an empty one was never shown.
+  await saved('gallery');
+  await expect(toast).toHaveText('');
+  await saved('compact');
+  await expect(toast).toHaveText('');
+
+  // The server out of reach with the network up.
+  let refused = 0;
+  await page.route('**/api/sync/**', r => { refused++; return r.abort(); });
+  await pick('gallery');
+  await expect.poll(() => refused).toBeGreaterThan(0);
+  await page.unroute('**/api/sync/**');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(toast).toHaveText('Synced 1 change');
+  await expect(toast).toBeVisible();
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});

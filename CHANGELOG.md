@@ -19,6 +19,8 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 - On a phone, signing in, the marked countries, the regions and a single catalogue update open as sheets from the bottom, like the other dialogs.
 - In Manage categories and Manage regions, Save is always in view and turns on once something has changed.
 - Section labels are written in sentence case instead of capitals.
+- Failures and short results show in a message at the bottom of the screen instead of the browser's own pop-up. A failure says what could not be done, and stays until it is closed.
+- "Copy link" says that the link was copied.
 
 ### Fixed
 - The phone's bottom bar follows the chosen language. Its labels used to stay in English.
@@ -31,6 +33,8 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 - The map stops at its lowest zoom and at its edges. Zooming out too far used to make it spring back and then slide, with the pins and routes moving along.
 - Groups of pins no longer merge during a pinch and split again when you let go.
 - The line on a route's own map keeps its thickness during a pinch on a phone.
+- The "Synced 1 change" message no longer appears after every setting or edit. It is shown only for changes that had to wait for a connection.
+- When the server refuses a change and there was nothing else to sync, the message says only that. It used to begin with "Sync complete".
 
 ## [2.2.1] - 2026-12-27
 

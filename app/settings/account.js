@@ -3,6 +3,7 @@ import { api } from '../auth.js';
 import { t } from '../i18n.js';
 import { Row, Section, deviceLabel, shortDate, timeAgo } from './settings.js';
 import { openCatalogManager, openCatalogPicker } from './catalog.js';
+import { warn } from '../notice.js';
 import { openConfirmModal } from '../select.js';
 import { html, useEffect, useFetch, useState } from '../view.js';
 
@@ -54,17 +55,16 @@ import { html, useEffect, useFetch, useState } from '../view.js';
  */
 
 /**
- * What a row action shows in its confirm dialog, and the call it makes.
+ * What a row action shows in its confirm dialog, the call it makes, and the
+ * string for when that fails.
  * @typedef {object} UserAction
  * @property {string} title
  * @property {string} body
  * @property {string} confirmLabel
  * @property {boolean} [danger]
+ * @property {string} failed
  * @property {() => Promise<unknown>} run
  */
-
-/** @param {Error} err */
-const failAlert = err => alert(t('common.failed', { message: err.message }));
 
 // `version` comes from Settings, which bumps it after a password change.
 /** @param {{ version: number }} props */
@@ -87,7 +87,7 @@ export function Sessions({ version }) {
       setRevoking(true);
       api('POST', '/sessions/revoke-others')
         .then(reload)
-        .catch(failAlert)
+        .catch(err => warn(t('security.signOutOthersFailed', { message: err.message })))
         .finally(() => setRevoking(false));
     });
   };
@@ -105,13 +105,13 @@ export function Sessions({ version }) {
 function SessionRow({ s, onRevoked }) {
   const [busy, setBusy] = useState(false);
   const ip = s.ip || '?';
+  const device = deviceLabel(s.user_agent);
   const revoke = () => {
     setBusy(true);
     api('POST', '/sessions/revoke', { id: s.id })
       .then(onRevoked)
-      .catch(err => { setBusy(false); failAlert(err); });
+      .catch(err => { setBusy(false); warn(t('security.signOutFailed', { device, message: err.message })); });
   };
-  const device = deviceLabel(s.user_agent);
   return html`<div role="listitem" class="session-row">
     <${Row} label=${device} hint=${s.current ? ip : ip + ', ' + t('security.active', { ago: timeAgo(s.last_seen_at || s.created_at) })}>
       ${s.current
@@ -154,7 +154,7 @@ function TokenRow({ tok, onRevoked }) {
       setBusy(true);
       api('POST', '/me/tokens/revoke', { id: tok.id })
         .then(onRevoked)
-        .catch(err => { setBusy(false); failAlert(err); });
+        .catch(err => { setBusy(false); warn(t('security.revokeTokenFailed', { name: tok.name, message: err.message })); });
     });
   };
   return html`<div role="listitem" class="session-row">
@@ -217,12 +217,14 @@ const USER_ACTIONS = {
     title: t('admin.unpublishTitle', { name: u.username }),
     body: t('admin.unpublishBody', { name: u.username }),
     confirmLabel: t('admin.unpublish'),
+    failed: 'admin.unpublishFailed',
     run: () => api('POST', '/admin/users/' + u.id + '/unpublish'),
   }),
   revoke: u => ({
     title: t('admin.revokeTitle', { name: u.username }),
     body: t('admin.revokeBody', { name: u.username }),
     confirmLabel: t('admin.revoke'),
+    failed: 'admin.revokeFailed',
     run: () => api('POST', '/admin/users/' + u.id + '/revoke-sessions'),
   }),
   role: u => {
@@ -231,6 +233,7 @@ const USER_ACTIONS = {
       title: t(promote ? 'admin.promoteTitle' : 'admin.demoteTitle', { name: u.username }),
       body: t(promote ? 'admin.promoteBody' : 'admin.demoteBody', { name: u.username }),
       confirmLabel: t(promote ? 'admin.promote' : 'admin.demote'),
+      failed: promote ? 'admin.promoteFailed' : 'admin.demoteFailed',
       run: () => api('POST', '/admin/users/' + u.id + '/role', { is_admin: promote }),
     };
   },
@@ -238,10 +241,11 @@ const USER_ACTIONS = {
     title: t('admin.deleteTitle', { name: u.username }),
     body: t('admin.deleteBody', { name: u.username }),
     confirmLabel: t('admin.deleteConfirm'),
+    failed: 'admin.deleteFailed',
     danger: true,
     run: () => api('DELETE', '/admin/users/' + u.id).then(resp => {
       if (resp && resp.cleanup_warning) {
-        alert(t('admin.cleanupWarning', { warning: resp.cleanup_warning }));
+        warn(t('admin.cleanupWarning', { warning: resp.cleanup_warning }));
       }
     }),
   }),
@@ -256,11 +260,11 @@ function UserRow({ u, isSelf, onChanged }) {
   useEffect(() => setBusy(false), [u]);
   /** @param {string} name */
   const act = name => {
-    const { run, ...confirm } = USER_ACTIONS[name](u);
+    const { run, failed, ...confirm } = USER_ACTIONS[name](u);
     openConfirmModal(confirm).then(ok => {
       if (!ok) return;
       setBusy(true);
-      run().then(onChanged).catch(err => { setBusy(false); failAlert(err); });
+      run().then(onChanged).catch(err => { setBusy(false); warn(t(failed, { name: u.username, message: err.message })); });
     });
   };
   /** @type {{ label: string, onClick: () => void, danger?: boolean }[]} */
