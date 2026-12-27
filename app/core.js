@@ -213,7 +213,6 @@ export const state = {
   _countryRenderer: /** @type {any} */ (null),
   _countryGroup: /** @type {any} */ (null),
   _detailRenderer: /** @type {any} */ (null),
-  _detailPolylines: /** @type {any[] | null} */ (null),
   // Set by route-detail.js for the open route's map.
   _currentMapResizeObserver: /** @type {ResizeObserver | null} */ (null),
   _lastTrailBounds: /** @type {any} */ (null),

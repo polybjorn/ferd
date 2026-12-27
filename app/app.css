@@ -1910,4 +1910,10 @@ body.force-show-map-filter .map-panel {
 /* With the WebGL route layer up it draws the routes, so the SVG route lines
    draw nothing (route-layer.js adds the class). */
 .gl-routes-active path.route-line { opacity: 0 !important; }
+
+/* Leaflet ends a zoom on a timer, which can beat the transition. The tiles,
+   already set to their final place, would then play theirs out while pins and
+   lines jump to the end. Cancelled, they all land in one frame. Popups are
+   left out: their own transition is a fade. */
+.leaflet-map-pane:not(.leaflet-zoom-anim) .leaflet-zoom-animated:not(.leaflet-popup, .leaflet-tooltip) { transition: none; }
 } /* @layer app */

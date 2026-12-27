@@ -67,6 +67,7 @@ function makeMap(env) {
     on(types, fn) { types.split(' ').forEach((t) => (listeners[t] = listeners[t] || []).push(fn)); return this; },
     emit(type) { (listeners[type] || []).forEach((fn) => fn()); },
     getZoom() { return 5; },
+    getContainer: () => ({ classList: { contains: () => false } }), // no WebGL lines
     fire(type) { const fns = handlers[type] || []; delete handlers[type]; fns.forEach((fn) => fn()); },
     panePos() { return this._mapPane._leaflet_pos; }, // throws once removed, as Leaflet does
     // Leaflet's _animateZoom: an untracked timeout ends the animation and moves.

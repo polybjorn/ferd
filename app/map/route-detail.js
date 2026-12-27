@@ -6,8 +6,7 @@ import {
 import { gpxUrlFor, isReadOnly } from '../server.js';
 import { collapseCreditOnPhone } from './map-panel.js';
 import { DEFAULT_CONFIG, getShowField, isImperial } from '../prefs.js';
-import { enableWheelZoom } from './map-wheel.js';
-import { addTileLayersToMap, applyCoverMinZoom, cleanupMap, mapScheduler } from './map-layers.js';
+import { addTileLayersToMap, applyCoverMinZoom, cleanupMap, createMap, mapScheduler } from './map-layers.js';
 import {
   WAYPOINT_PLACEHOLDER_ICON, attachWaypointHandlers, makeWaypointIcon,
 } from './map-markers.js';
@@ -157,21 +156,7 @@ export function renderTrailDetail(routeKey) {
   if (multiEl) mountExtra(vhtml`<${MultiElevation} />`, multiEl);
 
   const dvt = state.config.default_view_routes || DEFAULT_CONFIG.default_view_routes;
-  const map = L.map('map', {
-    zoomControl: true,
-    attributionControl: false,
-    maxBounds: [[-90, -200], [90, 200]],
-    maxBoundsViscosity: 1.0,
-    markerZoomAnimation: false,
-    // enableWheelZoom animates the wheel instead of Leaflet's stepped zoom.
-    scrollWheelZoom: false,
-    // Default zoomSnap (integer release): zoomSnap:0 makes the touch pinch
-    // re-round the tile pixel-origin every fractional frame, which vibrates
-    // the map. The detail view's routes are SVG (zoom-animated overlay pane),
-    // so they ride the release animation with the tiles.
-    renderer: L.svg()
-  });
-  enableWheelZoom(map);
+  const map = createMap();
   // Fit to the route's bbox up-front so the initial tile load is near
   // the route instead of the routes-default view (Norway), avoiding a
   // visible jump when GPX-driven fitBounds settles a moment later.
@@ -338,9 +323,8 @@ function renderSingleTrack(map, route, color, sched) {
       map.fitBounds(bounds, { padding: [40, 40] });
     }
     applyNonScalingStroke(gpx);
-    // Register the GPX polylines for per-frame re-projection so their
-    // stroke stays a constant width through zoom (see adjustTrailStrokes).
-    state._detailPolylines = [gpx];
+    // adjustTrailStrokes keeps the lines of this renderer at a constant
+    // width through a zoom.
     gpx.eachLayer(function(/** @type {LeafletLayer} */ l) { if (!state._detailRenderer && l._renderer) state._detailRenderer = l._renderer; });
     // Polylines may be in the SVG DOM with correct coords but unpainted
     // until the renderer next ticks. Force a redraw, then renormalize
@@ -592,7 +576,6 @@ function renderMultiTrack(map, route, sched) {
       // Register the polylines so adjustTrailStrokes re-projects them every
       // zoom/pan frame, keeping the stroke a constant pixel width instead of
       // scaling with the SVG transform mid-zoom (matches the index map).
-      state._detailPolylines = detailPolylines;
       state._detailRenderer = detailPolylines.length ? detailPolylines[0]._renderer : null;
       map.eachLayer(function(/** @type {LeafletLayer} */ l) { if (typeof l.redraw === 'function') l.redraw(); });
       adjustTrailStrokes();

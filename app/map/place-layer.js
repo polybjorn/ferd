@@ -338,13 +338,22 @@ const PlaceCanvasLayer = L.Layer.extend({
     this._supercluster.load(features);
   },
 
+  // A pinch settles on the nearest whole zoom, so during one the clusters are
+  // that zoom's: rounded down, they would merge under the fingers and split
+  // again on release. A wheel can rest between two zooms.
+  _clusterZoom: function() {
+    const map = this._map;
+    const pinching = map.touchZoom && map.touchZoom._zooming;
+    return pinching ? Math.round(map.getZoom()) : Math.floor(map.getZoom());
+  },
+
   _getCurrentFeatures: function() {
     const map = this._map;
     if (!map) return [];
     const bounds = map.getBounds();
     if (this._supercluster && this._useClusters) {
       const bbox = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
-      return clustersOnTop(this._supercluster.getClusters(bbox, Math.floor(map.getZoom())));
+      return clustersOnTop(this._supercluster.getClusters(bbox, this._clusterZoom()));
     }
     return this._places
       .filter((/** @type {Place} */ p) => bounds.contains([p.lat, p.lon]))
@@ -446,6 +455,9 @@ const PlaceCanvasLayer = L.Layer.extend({
     const shown = this._visibleFeatures || [];
     if (!map || !shown.length) return;
     this._land();
+    // A pinch let go where it began has nothing to animate: Leaflet has ended
+    // that zoom already, and no later event would land the gliders.
+    if (!map._animatingZoom) return;
     this._canvas.classList.add('leaflet-zoom-animated');
     // Clusters nest, so zooming in, each mark of the end view comes out of the
     // mark that held it, and zooming out, each mark shown goes into the one

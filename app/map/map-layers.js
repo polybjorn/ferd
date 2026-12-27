@@ -1,6 +1,7 @@
 import { state } from '../core.js';
 import { t } from '../i18n.js';
 import { BASE_LAYER_NAMES, getDefaultTileLayer, getShowTilePicker } from '../prefs.js';
+import { enableWheelZoom } from './map-wheel.js';
 
 /** @typedef {import('./route-layer.js').LeafletMap} LeafletMap */
 /** @typedef {import('./route-layer.js').LeafletLayer} LeafletLayer */
@@ -417,7 +418,6 @@ export function cleanupMap() {
   state._routeGroupPlanned = null;
   state._syncRoutesOnMap = null;
   state._routeRenderer = null;
-  state._detailPolylines = null;
   state._detailRenderer = null;
   state._glRoutesDirty = null;
   state._glRoutesRebuild = null;
@@ -451,8 +451,64 @@ export function easeLeaflet(t) {
 /** @param {any} map @param {HTMLElement} canvas @param {{ zoom: number, center: any }} e */
 export function rideZoomAnim(map, canvas, e) {
   const scale = map.getZoomScale(e.zoom, map.getZoom());
-  const offset = map._latLngToNewLayerPoint(map.containerPointToLatLng([0, 0]), e.zoom, e.center);
+  // In pixels, as the tiles do it: by way of a latitude, a corner past the
+  // edge of the world would be pulled back to the edge.
+  const corner = map.getPixelOrigin().add(map.containerPointToLayerPoint([0, 0]));
+  const offset = corner.multiplyBy(scale).subtract(map._getNewPixelOrigin(e.center, e.zoom));
   L.DomUtil.setTransform(canvas, offset, scale);
+}
+
+// Every gesture and animation sets the view through _move or _animateZoom.
+// Leaflet lets a pinch or a wheel leave the bounds and then pans back once the
+// zoom has ended, a second movement that takes pins and lines with it. Held
+// here, the view is never anywhere it has to come back from.
+/** @param {any} map */
+function holdViewInBounds(map) {
+  /** @param {any} center @param {number} zoom */
+  const held = (center, zoom) => {
+    const c = map.project(center, zoom);
+    const half = map.getSize().divideBy(2);
+    const bounds = L.latLngBounds(map.options.maxBounds);
+    const min = map.project(bounds.getNorthWest(), zoom).add(half);
+    const max = map.project(bounds.getSouthEast(), zoom).subtract(half);
+    /** @param {number} v @param {number} lo @param {number} hi */
+    const clamp = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v));
+    const x = clamp(c.x, min.x, max.x);
+    const y = clamp(c.y, min.y, max.y);
+    return x === c.x && y === c.y ? center : map.unproject([x, y], zoom);
+  };
+  const { _move, _animateZoom } = L.Map.prototype;
+  map._move = function(/** @type {any} */ center, zoom = map._zoom, /** @type {any[]} */ ...rest) {
+    return _move.call(map, held(center, zoom), zoom, ...rest);
+  };
+  map._animateZoom = function(/** @type {any} */ center, /** @type {number} */ zoom, /** @type {any[]} */ ...rest) {
+    return _animateZoom.call(map, held(center, zoom), zoom, ...rest);
+  };
+}
+
+// The home map and a route's own map move by the same rules, so a fix to how
+// layers follow the tiles reaches both.
+/** @returns {any} */
+export function createMap() {
+  const map = L.map('map', {
+    zoomControl: true,
+    attributionControl: false,
+    maxBounds: [[-90, -200], [90, 200]],
+    maxBoundsViscosity: 1.0,
+    // A pinch stops at the zoom limits instead of passing them and springing
+    // back.
+    bounceAtZoomLimits: false,
+    markerZoomAnimation: false,
+    // enableWheelZoom animates the wheel instead of Leaflet's stepped zoom.
+    scrollWheelZoom: false,
+    // Default zoomSnap (integer release): zoomSnap:0 makes the touch pinch
+    // re-round the tile pixel-origin every fractional frame, which vibrates
+    // the map.
+    renderer: L.svg()
+  });
+  holdViewInBounds(map);
+  enableWheelZoom(map);
+  return map;
 }
 
 /** @param {any} map @param {HTMLElement} canvas @returns {() => void} */

@@ -1,0 +1,285 @@
+// Pins, lines and areas are separate layers over the tiles, and each has
+// drifted from them or changed thickness during some gesture. These tests
+// measure all of them against the tiles on every frame, on both maps, so a new
+// layer or gesture is judged by the same rule.
+const { test, expect } = require('@playwright/test');
+const { fence, signIn } = require('./helpers');
+
+// Rounding of the tiles' and the layers' own origins, each to a whole pixel.
+const SLACK = 1.6;
+// A line's points are rounded once more on top of its layer's origin.
+const POINT_SLACK = 2.5;
+
+/**
+ * Pinches the open map and reports what every frame showed.
+ * @param {import('@playwright/test').Page} page
+ * @param {{ from?: number, at: [number, number], levels: number, lat?: number, lng?: number }} pinch
+ *   `at` is the fingers' midpoint as a share of the map, `levels` how far to zoom.
+ */
+function pinchAndWatch(page, pinch) {
+  return page.evaluate(async ({ from, at, levels, lat, lng }) => {
+    const { state } = await import('/app/core.js');
+    const map = /** @type {any} */ (state.currentMap);
+    const places = /** @type {any} */ (state._placeClusterGroup);
+    const frame = () => new Promise(r => requestAnimationFrame(r));
+    const wait = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
+    if (from !== undefined) map.setView([lat, lng], map.getMinZoom() + from, { animate: false });
+    await wait(500);
+
+    const box = map.getContainer().getBoundingClientRect();
+    /** @type {any} */
+    let tiles;
+    map.eachLayer((/** @type {any} */ l) => { if (l._levels && !tiles) tiles = l; });
+    const shown = (/** @type {Element} */ el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left - box.left, y: r.top - box.top, s: Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform).a) };
+    };
+    // Where the tiles show a point given in pixels at some zoom.
+    const onTiles = (/** @type {any} */ px, /** @type {number} */ zoom) => {
+      const level = tiles._level;
+      const t = shown(level.el);
+      const p = px.multiplyBy(map.getZoomScale(level.zoom, zoom)).subtract(level.origin);
+      return L.point(t.x + p.x * t.s, t.y + p.y * t.s);
+    };
+    const start = map.getCenter();
+    const ref = map.project(start, 5);
+
+    /** @type {{ key: string, x: number, y: number, px: any }[]} */
+    let marks = [];
+    /** @type {{ zoom: number, corner: any }} */
+    let gl = { zoom: 0, corner: null };
+    const glCanvas = document.querySelector('#map canvas.gl-routes');
+    const noteDrawn = () => {
+      if (map._animatingZoom) return;
+      const zoom = map.getZoom();
+      const corner = map.project(map.getCenter(), zoom).subtract(map.getSize().divideBy(2));
+      gl = { zoom, corner };
+      const origin = corner.round();
+      marks = ((places && places._map === map && places._visibleFeatures) || []).map((/** @type {any} */ f) => {
+        const [flng, flat] = f.geometry.coordinates;
+        const at = map.project([flat, flng], zoom).subtract(origin);
+        return { key: f.properties.cluster ? `cluster ${flat} ${flng}` : f.properties.place.id, x: at.x, y: at.y, px: map.project([flat, flng], 5) };
+      });
+    };
+    map.on('move zoom zoomend moveend', noteDrawn);
+    noteDrawn();
+
+    const seen = {
+      minZoom: map.getMinZoom(), lowest: Infinity, marks: 0, frames: 0,
+      /** @type {Record<string, number>} */ drift: {},
+      /** @type {number[]} */ strokes: [],
+      slid: 0, misread: 0, regrouped: false, stuck: false,
+    };
+    /** @type {Record<string, number>} */
+    let drift = {};
+    const worst = (/** @type {string} */ layer, /** @type {number} */ px) => { drift[layer] = Math.max(drift[layer] || 0, px); };
+    /** @type {any} */
+    let landedAt = null;
+    let phase = 'pinch', watching = true;
+    let groupsBefore = '';
+    map.once('zoomend', () => { phase = 'landed'; });
+    const line = document.querySelector('#map .leaflet-overlay-pane svg path[stroke-width]');
+    const compare = () => {
+      drift = {};
+      if (places && places._map === map && getComputedStyle(places._canvas).visibility !== 'hidden') {
+        const c = shown(places._canvas);
+        for (const m of marks) {
+          worst('pins', onTiles(m.px, 5).distanceTo([c.x + m.x * c.s, c.y + m.y * c.s]));
+          seen.marks++;
+        }
+      }
+      if (glCanvas && gl.corner) { const c = shown(glCanvas); worst('WebGL lines', onTiles(gl.corner, gl.zoom).distanceTo([c.x, c.y])); }
+      for (const [name, key] of [['areas', '_areaRenderer'], ['countries', '_countryRenderer'], ['SVG lines', '_routeRenderer'], ['detail line', '_detailRenderer']]) {
+        const r = /** @type {any} */ (state)[key];
+        if (!r || r._map !== map || !r._container || !r._center) continue;
+        const c = shown(r._container);
+        const corner = map.project(r._center, r._zoom).subtract(map.getSize().multiplyBy(0.5 + r.options.padding));
+        worst(name, onTiles(corner, r._zoom).distanceTo([c.x, c.y]));
+      }
+      const detail = /** @type {any} */ (state)._detailRenderer;
+      if (detail && detail._map === map) {
+        const c = shown(detail._container);
+        const [vx, vy] = detail._container.getAttribute('viewBox').split(' ').map(Number);
+        for (const l of /** @type {any[]} */ (Object.values(detail._layers))) {
+          const first = l.getLatLngs && l.getLatLngs().flat(2)[0];
+          const drawn = /^M(-?[\d.]+)[ ,]?(-?[\d.]+)/.exec((l._path && l._path.getAttribute('d')) || '');
+          if (!first || !drawn) continue;
+          const at = onTiles(map.project(first, 5), 5);
+          if (at.x < 0 || at.y < 0 || at.x > box.width || at.y > box.height) continue;
+          worst('line points', at.distanceTo([c.x + (+drawn[1] - vx) * c.s, c.y + (+drawn[2] - vy) * c.s]));
+        }
+      }
+      if (!line || glCanvas) return 0;
+      const svg = /** @type {Element} */ (/** @type {SVGElement} */ (line).ownerSVGElement);
+      return shown(svg).s * parseFloat(getComputedStyle(line).strokeWidth);
+    };
+    const moving = () => [...map.getContainer().querySelectorAll('.leaflet-zoom-animated')].map(el => getComputedStyle(el).transform).join() + (line ? getComputedStyle(line).strokeWidth : '');
+    // In the last millisecond of a zoom WebKit can report an early scale for an
+    // animation whose own progress says it is done, so the two contradict.
+    const misread = () => [...map.getContainer().querySelectorAll('.leaflet-zoom-animated')].some(el => {
+      const done = el.getAnimations().some(a => a.playState === 'running' && Number(a.effect?.getComputedTiming().progress) > 0.999);
+      return done && Math.abs(shown(el).s - Math.abs(new DOMMatrixReadOnly(/** @type {HTMLElement} */ (el).style.transform).a)) > 0.01;
+    });
+    const measure = () => {
+      seen.frames++;
+      seen.lowest = Math.min(seen.lowest, map.getZoom());
+      // WebKit can move the animation clock on between two reads, which would
+      // compare layers at different moments. Such a reading is taken again.
+      let stroke = 0;
+      for (let tries = 0, before = ''; tries < 5; tries++) {
+        before = moving();
+        stroke = compare();
+        if (moving() === before) break;
+      }
+      if (misread()) { seen.misread++; return; }
+      for (const [layer, px] of Object.entries(drift)) seen.drift[layer] = Math.max(seen.drift[layer] || 0, px);
+      if (stroke) seen.strokes.push(stroke);
+      if (phase === 'landed') {
+        const now = onTiles(ref, 5);
+        if (landedAt) seen.slid = Math.max(seen.slid, now.distanceTo(landedAt));
+        else landedAt = now;
+      }
+    };
+    // Read from a resize callback, which runs after every frame callback and
+    // before the paint: in a frame callback of its own this could pair a new
+    // scale with the last frame's line width.
+    const probe = document.body.appendChild(document.createElement('div'));
+    probe.style.cssText = 'position:fixed;visibility:hidden;inline-size:1px;block-size:1px';
+    new ResizeObserver(() => { if (watching) measure(); }).observe(probe);
+    const loop = () => {
+      if (!watching) { probe.remove(); return; }
+      probe.style.inlineSize = probe.style.inlineSize === '1px' ? '2px' : '1px';
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+
+    // The handler's own entry points: WebKit has no way to send two fingers.
+    const fingers = (/** @type {number} */ d) => ({
+      touches: [-d, d].map(dx => ({ clientX: box.left + box.width * at[0] + dx, clientY: box.top + box.height * at[1] })),
+      preventDefault() {}, stopPropagation() {},
+    });
+    const spread = levels < 0 ? box.width * 0.45 : box.width * 0.1;
+    map.touchZoom._onTouchStart(fingers(spread));
+    for (let i = 1; i <= 20; i++) { map.touchZoom._onTouchMove(fingers(spread * 2 ** (levels * i / 20))); await frame(); }
+    await frame();
+    const groups = () => ((places && places._visibleFeatures) || []).map((/** @type {any} */ f) => f.geometry.coordinates.join()).sort().join(' ');
+    groupsBefore = groups();
+    const settledIn = new Promise(r => map.once('zoomend', r));
+    map.touchZoom._onTouchEnd();
+    await settledIn;
+    seen.regrouped = !!places && groups() !== groupsBefore;
+    await wait(700);
+    watching = false;
+    map.off('move zoom zoomend moveend', noteDrawn);
+    seen.stuck = !!document.querySelector('.place-glider') || (!!places && places._map === map && places._canvas.style.visibility === 'hidden');
+    return seen;
+  }, pinch);
+}
+
+/** @param {Awaited<ReturnType<typeof pinchAndWatch>>} seen */
+function expectTogether(seen) {
+  expect(seen.lowest, 'the pinch stops at the lowest zoom').toBeGreaterThanOrEqual(seen.minZoom);
+  for (const [layer, px] of Object.entries(seen.drift)) expect(px, `${layer} stay on the tiles, px`).toBeLessThan(layer === 'line points' ? POINT_SLACK : SLACK);
+  expect(seen.misread, 'frames left out as misread').toBeLessThanOrEqual(1);
+  expect(seen.stuck, 'the pins are back on their own canvas').toBe(false);
+  expect(seen.slid, 'the map stands still once the zoom has ended, px').toBeLessThan(SLACK);
+}
+
+test('pins, lines and areas stay on the tiles through a pinch past the lowest zoom', async ({ page, baseURL }) => {
+  // Six pinches in real time, about 12 s with nothing else running.
+  test.slow();
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page);
+  await expect(page.locator('canvas.place-canvas-layer')).toBeAttached();
+  for (const pinch of [
+    { from: 0, lat: 60, lng: 10, at: [0.5, 0.5], levels: -1 },
+    // Again from where that one ended: with nothing left to animate, Leaflet
+    // ends the zoom inside the zoomanim event.
+    { at: [0.5, 0.5], levels: -1 },
+    { from: 1, lat: 60, lng: 10, at: [0.5, 0.5], levels: -1.4 },
+    { from: 1, lat: 60, lng: 10, at: [0.3, 0.2], levels: -1.7 },
+    { from: 2, lat: 45, lng: 5, at: [0.6, 0.7], levels: -0.7 },
+    { from: 1, lat: 45, lng: 5, at: [0.4, 0.4], levels: 0.8 },
+  ]) {
+    const seen = await pinchAndWatch(page, /** @type {any} */ (pinch));
+    await test.step(`${pinch.levels} levels at ${pinch.at}`, () => {
+      expectTogether(seen);
+      expect(seen.drift, 'the pins were measured').toHaveProperty('pins');
+      expect(seen.regrouped, 'letting go does not split or merge the groups').toBe(false);
+    });
+  }
+  expect(fenced.errors).toEqual([]);
+});
+
+test('a zoom ended before its transition lands every layer at once', async ({ page, baseURL }) => {
+  await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page);
+  await expect(page.locator('canvas.place-canvas-layer')).toBeAttached();
+  // Leaflet ends a zoom 250 ms in. A busy device runs late; this always does.
+  await page.evaluate(() => {
+    const late = new CSSStyleSheet();
+    late.replaceSync('.leaflet-zoom-anim .leaflet-zoom-animated { transition-duration: 600ms !important; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, late];
+  });
+  const seen = await pinchAndWatch(page, { from: 1, lat: 45, lng: 5, at: [0.4, 0.4], levels: 0.7 });
+  expectTogether(seen);
+  expect(seen.drift, 'the pins were measured').toHaveProperty('pins');
+});
+
+test('the wheel never takes the map past its edge', async ({ page, baseURL }, info) => {
+  test.skip(['android', 'iphone'].includes(info.project.name), 'a mouse wheel');
+  await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page);
+  await expect(page.locator('canvas.place-canvas-layer')).toBeAttached();
+  const past = await page.evaluate(async () => {
+    const { state } = await import('/app/core.js');
+    const map = /** @type {any} */ (state.currentMap);
+    map.setView([70, 10], map.getMinZoom() + 1, { animate: false });
+    await new Promise(r => setTimeout(r, 300));
+    let most = 0;
+    map.on('move', () => {
+      const z = map.getZoom();
+      const c = map.project(map.getCenter(), z).y;
+      most = Math.max(most, map.getSize().y / 2 - c, c + map.getSize().y / 2 - 256 * 2 ** z);
+    });
+    const el = map.getContainer(), r = el.getBoundingClientRect();
+    for (let i = 0; i < 4; i++) {
+      el.dispatchEvent(new WheelEvent('wheel', { deltaY: 3, deltaMode: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.8, bubbles: true, cancelable: true }));
+      await new Promise(f => setTimeout(f, 80));
+    }
+    await new Promise(f => setTimeout(f, 700));
+    return most;
+  });
+  expect(past, 'empty space above or below the world, px').toBeLessThan(SLACK);
+});
+
+test('a route\'s own map keeps its line width through a pinch', async ({ page, baseURL }) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page);
+  // With a planned track too, which the page adds to the map on its own.
+  await page.evaluate(async () => {
+    const { state } = await import('/app/core.js');
+    const routes = /** @type {any} */ (state.manifest).regions.flatMap((/** @type {any} */ r) => r.routes);
+    const route = routes.find((/** @type {any} */ r) => r.key === 'Demo Highlands/Lake Loop');
+    route.plannedFile = route.file;
+    location.hash = '#/routes/route/' + encodeURIComponent(route.key);
+  });
+  await page.waitForFunction(async () => {
+    const { state } = await import('/app/core.js');
+    const s = /** @type {any} */ (state);
+    return s._detailRenderer && s._detailRenderer._map === s.currentMap && s.currentMap.getContainer().querySelector('path[stroke-dasharray]');
+  });
+  await page.waitForTimeout(800);
+  for (const levels of [-1.6, 1.4]) {
+    const seen = await pinchAndWatch(page, { at: [0.5, 0.5], levels });
+    await test.step(`${levels} levels`, () => {
+      expectTogether(seen);
+      expect(seen.drift, 'the line was measured').toHaveProperty('line points');
+      expect(seen.strokes.length, 'the line width was measured').toBeGreaterThan(20);
+      const usual = seen.strokes[0];
+      expect(Math.min(...seen.strokes) / usual, 'thinnest, as a share of the usual width').toBeGreaterThan(0.93);
+      expect(Math.max(...seen.strokes) / usual, 'thickest, as a share of the usual width').toBeLessThan(1.07);
+    });
+  }
+  expect(fenced.errors).toEqual([]);
+});

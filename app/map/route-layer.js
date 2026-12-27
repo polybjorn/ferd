@@ -168,25 +168,16 @@ export function adjustTrailStrokes() {
   // briefly diverging mid-gesture). Costs more CPU than CSS-only
   // but keeps strokes constant and positions sticky.
   if (!state.currentMap) return;
-  const visit = (/** @type {LeafletLayer} */ layer) => {
-    if (layer._renderer && typeof layer._project === 'function') {
-      try { layer._project(); } catch { /* ignore */ }
-    }
-    if (typeof layer.eachLayer === 'function') {
-      layer.eachLayer(visit);
-    }
-  };
-  // Index-map overview layers and (in the route detail view) the detail
-  // polylines both need re-projecting so their strokes stay constant.
-  if (state._routeLayers) for (const t of state._routeLayers) visit(t.layer);
-  if (state._detailPolylines) for (const pl of state._detailPolylines) visit(pl);
-  if (state._areaGroup) visit(state._areaGroup);
   const renderers = [];
   if (state._areaRenderer) renderers.push(state._areaRenderer);
   if (state._routeRenderer) renderers.push(state._routeRenderer);
   if (state._detailRenderer && state._detailRenderer !== state._routeRenderer) renderers.push(state._detailRenderer);
   for (const r of renderers) {
-    if (r && r._update) { try { r._update(); } catch { /* ignore */ } }
+    if (!r || !r._update) continue;
+    // Everything the renderer holds, not a list of known lines: _update draws
+    // them all, and one still projected for the old zoom would leave the map.
+    for (const layer of Object.values(r._layers || {})) { try { layer._project(); } catch { /* ignore */ } }
+    try { r._update(); } catch { /* ignore */ }
   }
 }
 
@@ -199,15 +190,12 @@ export function adjustTrailStrokes() {
 // CSS transform races the compositor. It is expensive: it reprojects the
 // whole visible route geometry each frame.
 //
-// Touch devices have no smooth-wheel zoom. Their pan is a native pane
-// translate and their pinch / double-tap zoom is a native compositor CSS
-// animation that scales the whole map pane (routes included) for free, then
-// settles at zoomend (where simplifyRouteForZoom also re-thins). So on
-// coarse pointers we skip all per-frame work and only fix up at rest -
-// otherwise reprojecting per frame stalls the gesture when many routes show.
-//
-// Desktop keeps the per-frame path, gated on an actual zoom change so a
-// pure pan still uses Leaflet's cheap native translate.
+// Where WebGL draws the lines (attachGLRoutes: the home map on a touch
+// screen) this skips all per-frame work and only fixes up at rest, since
+// reprojecting many routes stalls a pinch. Everywhere else, a route's own map
+// on a phone included, a pinch would scale the strokes with the map, so the
+// per-frame path runs, gated on an actual zoom change so a pure pan still uses
+// Leaflet's cheap native translate.
 
 // The index map can show many routes; per-frame SVG reprojection (the
 // desktop path) stalls a touch pinch, and the browser balloons SVG stroke
@@ -497,15 +485,16 @@ export function attachGLRoutes(map) {
 
 /** @param {LeafletMap} map */
 export function bindTrailStrokeMotion(map) {
-  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  // Asked on each event: attachGLRoutes runs after this.
+  const drawnByGL = () => map.getContainer().classList.contains('gl-routes-active');
   let lastZoom = map.getZoom();
   map.on('zoomend moveend', function () {
     lastZoom = map.getZoom();
     adjustTrailStrokes();
   });
-  if (coarse) return;
   const sched = mapScheduler(map);
   map.on('move', function () {
+    if (drawnByGL()) return;
     const z = map.getZoom();
     if (z === lastZoom) return;
     lastZoom = z;
@@ -524,6 +513,7 @@ export function bindTrailStrokeMotion(map) {
     held = [];
   };
   map.on('zoomanim', function () {
+    if (drawnByGL()) return;
     release();
     const renderers = [state._routeRenderer, state._areaRenderer, state._detailRenderer].filter(r => r && r._container);
     const svgs = [...new Set(renderers.map(r => /** @type {SVGElement} */ (r._container)))];

@@ -28,6 +28,9 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 - A rating is read out by a screen reader as a number of stars.
 - Going back to the map right after opening a list could leave the list's Add button on the map in place of the map's own.
 - A route's picture keeps its line thickness when the view changes between Compact and Gallery. It used to be too thick or too thin for a moment.
+- The map stops at its lowest zoom and at its edges. Zooming out too far used to make it spring back and then slide, with the pins and routes moving along.
+- Groups of pins no longer merge during a pinch and split again when you let go.
+- The line on a route's own map keeps its thickness during a pinch on a phone.
 
 ## [2.2.1] - 2026-12-27
 

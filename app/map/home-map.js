@@ -7,8 +7,7 @@ import { addPhoneMapButtons } from './map-phone.js';
 import {
   DEFAULT_CONFIG, getRememberView, loadStoredView, placesEnabled, routesEnabled, saveStoredView,
 } from '../prefs.js';
-import { enableWheelZoom } from './map-wheel.js';
-import { addTileLayersToMap, applyCoverMinZoom, cleanupMap, mapScheduler } from './map-layers.js';
+import { addTileLayersToMap, applyCoverMinZoom, cleanupMap, createMap, mapScheduler } from './map-layers.js';
 import {
   adjustTrailStrokes, applyNonScalingStroke, applyRouteHighlight, attachGLRoutes,
   bindTrailStrokeMotion, fetchGpxText, setSelectedRoute, simplifyRouteForZoom,
@@ -70,29 +69,15 @@ export function renderUnifiedMap(focus) {
   const dv = focusInitialView || prevView || storedView || ((!placesEnabled() && routesEnabled())
     ? (state.config.default_view_routes || DEFAULT_CONFIG.default_view_routes)
     : (state.config.default_view || DEFAULT_CONFIG.default_view));
-  const map = L.map('map', {
-    zoomControl: true,
-    attributionControl: false,
-    maxBounds: [[-90, -200], [90, 200]],
-    maxBoundsViscosity: 1.0,
-    markerZoomAnimation: false,
-    // enableWheelZoom animates the wheel instead of Leaflet's stepped zoom.
-    scrollWheelZoom: false,
-    // Default zoomSnap (integer release): zoomSnap:0 makes the touch pinch
-    // re-round the tile pixel-origin every fractional frame, which vibrates
-    // the map. The GL route layer rides the release animation's transition
-    // (see followZoomAnim) so it stays glued instead.
-    renderer: L.svg()
-  }).setView(dv.center, dv.zoom);
-  enableWheelZoom(map);
+  const map = createMap().setView(dv.center, dv.zoom);
   L.control.attribution({ prefix: false }).addTo(map);
   collapseCreditOnPhone(map);
   state.currentMap = map;
   const sched = mapScheduler(map);
   applyCoverMinZoom(map);
   map.on('resize', function() { applyCoverMinZoom(map); });
-  // Keep route stroke widths constant through zoom (desktop) and settle at
-  // rest (all devices); see bindTrailStrokeMotion for the per-pointer split.
+  // Where WebGL draws the lines this only settles them at rest; see
+  // bindTrailStrokeMotion.
   bindTrailStrokeMotion(map);
   addTileLayersToMap(map);
   attachGLRoutes(map);
