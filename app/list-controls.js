@@ -28,14 +28,16 @@ export function useFilters(filters) {
 export function useNavAdd(id, title, onClick) {
   const canAdd = !!(state.auth && state.auth.authenticated) && !isReadOnly();
   const visit = usePageVisit();
-  useEffect(() => {
+  // A layout effect, so the button is in before the list can be closed: a list
+  // stays mounted when it is left, and a late one would replace the map's Add.
+  useLayoutEffect(() => {
     const nav = document.getElementById('nav-actions');
     if (!nav || !canAdd) return;
     const btn = addButton(id, title);
     btn.addEventListener('click', onClick);
     nav.replaceChildren(btn);
-    // Only its own button: the cleanup can run after the next page has put
-    // its Add in, and clearing the row would take that one too.
+    // Only its own button: a kept list cleans up on its next visit, when the
+    // row can hold another page's Add.
     return () => { btn.remove(); };
   }, [canAdd, visit]);
   return canAdd;
@@ -163,6 +165,16 @@ export function TagFilterButton({ options, filters, onChange }) {
  */
 export function withCurrent(values, current) {
   return current !== 'all' && !values.includes(current) ? values.concat([current]) : values;
+}
+
+/**
+ * Stands in for a list with nothing to show, with one button for the way on:
+ * add the first entry, or drop the search and filters that match nothing.
+ * @param {{ text: string, action?: string, onAction?: (() => void) | false }} props
+ */
+export function EmptyList({ text, action, onAction }) {
+  return html`<div class="ui-empty" role="status"><p>${text}</p>
+    ${onAction && html`<button type="button" class="ui-button ui-empty-action" id="list-empty-action" onClick=${onAction}>${action}</button>`}</div>`;
 }
 
 /** Narrows the map beside an open list to the entries it shows; null shows them all. @param {'places' | 'routes' | 'areas'} kind @param {string[] | null} ids */

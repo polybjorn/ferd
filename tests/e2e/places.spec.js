@@ -101,3 +101,50 @@ test('the place forms stop at the lengths the server takes', async ({ page, base
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
 });
+
+test('an empty list offers Add, and a search with no match offers Clear filters', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info, '#/places');
+  const action = page.locator('#list-empty-action:visible');
+  await expect(action).toHaveText('Add place');
+  await action.click();
+  await page.locator('#p-name').fill('Only place');
+  await page.locator('#p-coords').fill('46.47, 9.82');
+  await page.locator('#place-submit').click();
+  // The list behind takes no typing until the dialog has closed.
+  await expect(page.locator('.ui-dialog[open]')).toHaveCount(0);
+  await expect(page.locator('.place-card')).toHaveCount(1);
+  await expect(action).toHaveCount(0);
+
+  const search = page.locator('#search-input');
+  await search.fill('no such place');
+  await expect(action).toHaveText('Clear filters');
+  await action.click();
+  await expect(search).toHaveValue('');
+  await expect(page.locator('.place-card')).toHaveCount(1);
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('the stars are buttons, and the chosen one clears on a second press', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+  await page.locator('#map-add-btn:visible, #bar-add:visible').click();
+  await page.locator('label:has(#p-visited), #p-visited').first().click();
+  const rating = page.locator('.star-rating:visible');
+  const three = rating.getByRole('button', { name: '3 stars' });
+  await expect(three).toBeVisible();
+  // The section slides open, and a star that moves between press and release takes no click.
+  await page.locator('.ui-collapse', { has: three }).evaluate(el =>
+    Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
+  await three.click();
+  await expect(three).toHaveAttribute('aria-pressed', 'true');
+  await expect(rating).toHaveAttribute('data-value', '3');
+  await three.press('Enter');
+  await expect(three).toHaveAttribute('aria-pressed', 'false');
+  await expect(rating).toHaveAttribute('data-value', '');
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});

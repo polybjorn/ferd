@@ -2,7 +2,7 @@
 // picked in Appearance applies to the page at once and after a reload.
 // Both preferences sync to the account, so each test signs up its own.
 const { test, expect } = require('@playwright/test');
-const { fence, isPhone, openSettings, signUp } = require('./helpers');
+const { dialog, fence, isPhone, openSettings, signIn, signUp } = require('./helpers');
 
 /** The sync state the store keeps on the device, after writing `next` over it when given. */
 function savedSync(/** @type {import('@playwright/test').Page} */ page, /** @type {any} */ next = null) {
@@ -188,6 +188,33 @@ test('a phone goes from the list of pages to a page and back', async ({ page, ba
   await back.click();
   await expect(page.locator('#settings-nav [data-page="map"]')).toBeFocused();
   await expect(page.locator('#settings-body [data-panel="map"]')).toBeHidden();
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('the dialogs behind Lists are sheets on a phone, and Save waits for a change', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page);
+  await openSettings(page, 'lists');
+  for (const id of ['#s-manage-countries', '#s-manage-regions']) {
+    await page.locator(id).click();
+    const handle = dialog(page).locator('.ui-dialog-handle');
+    if (isPhone(info)) await expect(handle).toBeVisible();
+    else await expect(handle).toBeHidden();
+    if (id === '#s-manage-regions') {
+      const save = page.locator('#rgn-save');
+      await expect(save).toBeDisabled();
+      const name = page.locator('.rgn-name').first();
+      const old = await name.inputValue();
+      await name.fill(old + ' x');
+      await expect(save).toBeEnabled();
+      await name.fill(old);
+      await expect(save).toBeDisabled();
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#settings-body [data-panel="lists"]')).toBeVisible();
+  }
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);

@@ -246,7 +246,7 @@
 .history-head { display: flex; align-items: center; gap: var(--ui-space-2); flex-wrap: wrap; }
 /* The name takes the free width, which pushes the kind badge to the end. */
 .history-name { flex: 1 1 0; min-width: 0; font-size: var(--ui-text-sm); font-weight: 400; color: var(--text); }
-.history-kind { --ui-label-weight: 600; --ui-border: var(--border); letter-spacing: 0.1em; text-transform: uppercase; }
+.history-kind { --ui-label-weight: 600; --ui-border: var(--border); }
 .history-meta { font-size: var(--ui-text-xs); color: var(--muted); margin-top: var(--ui-space-1); display: flex; align-items: baseline; gap: var(--ui-space-3); flex-wrap: wrap; }
 .history-stars { color: var(--accent); }
 .history-note { font-size: var(--ui-text-xs); color: var(--muted); margin-top: var(--ui-space-1); }

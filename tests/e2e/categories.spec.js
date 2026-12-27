@@ -76,7 +76,7 @@ test('a new category is named, checked and saved', async ({ page, baseURL }, inf
   await signUp(page, info);
   await openCategories(page);
   await expect(page.locator('#cat-rows')).toHaveText('No categories yet.');
-  await expect(page.locator('#cat-save'), 'nothing to save yet').toBeHidden();
+  await expect(page.locator('#cat-save'), 'nothing to save yet').toBeDisabled();
 
   const name = page.locator('#cat-new-display'), add = page.locator('#cat-add'), error = page.locator('#cat-error');
   await add.click();
@@ -145,7 +145,7 @@ test('a new name, colour and order survive a reload', async ({ page, baseURL }, 
   await openCategories(page);
   expect(await shown(page)).toEqual(['Peaks', 'Cabins', 'Lakes']);
   await expect(row(page, 'lakes').locator('.cat-swatch.active')).toHaveAttribute('data-ci', '9');
-  await expect(page.locator('#cat-save')).toBeHidden();
+  await expect(page.locator('#cat-save')).toBeDisabled();
 
   // Colours follow the order shown.
   await page.locator('#cat-reset-colors').click();
@@ -224,7 +224,7 @@ test('a category hidden by default stays hidden after a reload', async ({ page, 
   // The toggle applies at once, with no Save.
   await row(page, 'huts').locator('.cat-hide').click();
   await expect(row(page, 'huts').locator('.cat-hide')).toHaveClass(/is-hidden/);
-  await expect(page.locator('#cat-save')).toBeHidden();
+  await expect(page.locator('#cat-save')).toBeDisabled();
 
   await reload(page);
   // Pins are drawn on a canvas, so the filter's count stands in for them: it

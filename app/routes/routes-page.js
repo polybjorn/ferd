@@ -10,7 +10,7 @@ import { drawRouteSilhouette, listView, trackLength } from '../history.js';
 import { enterList, listColumnOpen, openEntry } from '../list-column.js';
 import { attachContextMenu } from '../context-menu.js';
 import { openAddModal } from '../lazy-open.js';
-import { FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
+import { EmptyList, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
 import { Fragment, html, mountPage, useEffect, useRef, useState } from '../view.js';
 import { t, compareNames } from '../i18n.js';
 
@@ -104,7 +104,7 @@ function RoutesPage() {
   // Read for the subscription; state.manifest is the store's copy.
   routes.value;
   const [f, patch] = useFilters(state.trailFilters);
-  useNavAdd('add-route-btn', t('add.titleRoute'), () => openAddModal(null, 'route'));
+  const canAdd = useNavAdd('add-route-btn', t('add.titleRoute'), () => openAddModal(null, 'route'));
   const all = state.manifest ? state.manifest.regions.flatMap((/** @type {any} */ r) => r.routes) : [];
   // The GPX cache is warmed once per route file, so a click from the list
   // finds the response already cached; the limiter in fetchGpxText keeps the
@@ -191,7 +191,8 @@ function RoutesPage() {
     <//>`} />
     <${HiddenOnMap} count=${passing.length - filtered.length} onShow=${() => patch({})} />
     <div class=${'region-grid' + (view === 'grid' ? ' list-rows' : ' view-' + view)} id="trails-list-mount">
-      ${entries.length > 0 && keys.length === 0 && html`<div class="ui-empty" role="status"><p>${t('lists.noMatches')}</p></div>`}
+      ${!entries.length && html`<${EmptyList} text=${t('routes.empty')} action=${t('add.titleRoute')} onAction=${canAdd && (() => openAddModal(null, 'route'))} />`}
+      ${entries.length > 0 && keys.length === 0 && html`<${EmptyList} text=${t('lists.noMatches')} action=${t('lists.clearFilters')} onAction=${(!!f.search || filterCount > 0) && clear} />`}
       ${keys.map(key => {
         const items = /** @type {Record<string, any[]>} */ (grouped)[key];
         return html`<div class="region-group fade-in" key=${key}>

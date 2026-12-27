@@ -40,6 +40,7 @@ function MarkedCountriesView() {
   const rows = codes.map((/** @type {string} */ c) => ({ code: c, name: nameOf(c) }))
     .sort((/** @type {{ name: string }} */ a, /** @type {{ name: string }} */ b) => compareNames(a.name, b.name));
   return html`
+    <div class="ui-dialog-handle" aria-hidden="true"></div>
     <${DialogHead} title=${t('settings.general.markedCountries')} />
     <div class="ui-dialog-body">
       <div class="hint">${t('settings.general.markedCountriesHint')}</div>
@@ -47,10 +48,11 @@ function MarkedCountriesView() {
         <div class="ui-field"><${CountryInput} id="s-country-add" label=${t('form.country')} value=${name} onInput=${setName} /></div>
         <button type="button" class="ui-button ui-button-primary" id="s-country-add-btn" disabled=${!code} onMouseDown=${(/** @type {Event} */ e) => e.preventDefault()} onClick=${add}>${t('common.add')}</button>
       </div>
+      ${!rows.length && html`<div class="hint" id="s-country-empty">${t('settings.general.markedCountriesEmpty')}</div>`}
       <ul class="session-list" id="s-country-list">${rows.map((/** @type {{ code: string, name: string }} */ r) => html`<${CountryRow} key=${r.code} code=${r.code} name=${r.name} />`)}</ul>
     </div>`;
 }
 
 export function openMarkedCountriesModal() {
-  openViewModal(html`<${MarkedCountriesView} />`, { phone: 'fullscreen' });
+  openViewModal(html`<${MarkedCountriesView} />`, { phone: 'sheet' }).classList.add('countries-dialog');
 }

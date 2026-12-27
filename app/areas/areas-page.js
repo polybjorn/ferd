@@ -9,7 +9,7 @@ import { enterList, listColumnOpen } from '../list-column.js';
 import { attachContextMenu } from '../context-menu.js';
 import { openEditAreaModal } from './edit-area.js';
 import { openAddModal } from '../lazy-open.js';
-import { categoryColour, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
+import { categoryColour, EmptyList, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
 import { Fragment, html, mountPage, useEffect, useRef, useState } from '../view.js';
 import { t } from '../i18n.js';
 
@@ -54,7 +54,7 @@ function AreasPage() {
   areas.value; places.value; routes.value; labels.value;
   const [f, patch] = useFilters(state.areaFilters);
   const withRoutes = routesEnabled();
-  useNavAdd('add-area-btn', t('add.titleArea'), () => openAddModal(null, 'area'));
+  const canAdd = useNavAdd('add-area-btn', t('add.titleArea'), () => openAddModal(null, 'area'));
   // Only a route's track can tell whether it crosses an area, and tracks load
   // one by one, so route counts fill in after the list has drawn.
   const [routeCounts, setRouteCounts] = useState(/** @type {Map<string, RouteCount | null>} */ (new Map()));
@@ -125,8 +125,8 @@ function AreasPage() {
       <//>`} />
     <${HiddenOnMap} count=${passing.length - filtered.length} onShow=${() => patch({})} />
     <div class="category-grid list-rows" id="area-list">
-      ${!rows.length && html`<div class="ui-empty" role="status"><p>${t('areas.empty')}</p></div>`}
-      ${rows.length > 0 && keys.length === 0 && html`<div class="ui-empty" role="status"><p>${t('lists.noMatches')}</p></div>`}
+      ${!rows.length && html`<${EmptyList} text=${t('areas.empty')} action=${t('add.titleArea')} onAction=${canAdd && (() => openAddModal(null, 'area'))} />`}
+      ${rows.length > 0 && keys.length === 0 && html`<${EmptyList} text=${t('lists.noMatches')} action=${t('lists.clearFilters')} onAction=${(!!f.search || filterCount > 0) && clear} />`}
       ${keys.map(key => {
         const items = /** @type {Record<string, any[]>} */ (grouped)[key];
         return html`<div class="category-group fade-in" key=${key}>

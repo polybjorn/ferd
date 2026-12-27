@@ -1,4 +1,4 @@
-import { html, Toggle, useEffect, useRef, useState } from './view.js';
+import { html, STAR_PATH, Toggle, useEffect, useRef, useState } from './view.js';
 import { t } from './i18n.js';
 import { getShowField } from './prefs.js';
 import { wireCountryPicker, countryShown } from './countries.js';
@@ -55,18 +55,20 @@ export function roundCoord(n) {
 const valueOf = e => /** @type {HTMLInputElement} */ (e.currentTarget).value;
 
 /**
- * Clickable 1-5 stars; a second click on the chosen star clears it. The
- * glyphs differ (filled and empty) so the state reads without colour.
+ * Clickable 1-5 stars; a second click on the chosen star clears it. Filled
+ * and outlined stars differ in shape, so the state reads without colour.
+ * Only a mouse previews: a touch leaves no hover to end it.
  * @param {{ name: string, value: number, onChange: (n: number) => void }} props
  */
 export function StarRating({ name, value, onChange }) {
   const [hover, setHover] = useState(0);
-  const shown = hover || value;
-  return html`<div class="star-rating" data-name=${name} data-value=${value ? String(value) : ''}>
-    ${[1, 2, 3, 4, 5].map(i => html`<span key=${i}
+  return html`<div class="star-rating" role="group" aria-label=${t('form.rating')} data-name=${name} data-value=${value ? String(value) : ''}>
+    ${[1, 2, 3, 4, 5].map(i => html`<button type="button" key=${i}
       class=${'star' + (!hover && i <= value ? ' filled' : '') + (hover && i <= hover ? ' preview' : '')}
-      data-v=${i} onMouseEnter=${() => setHover(i)} onMouseLeave=${() => setHover(0)} onClick=${() => onChange(value === i ? 0 : i)}>${i <= shown ? '★' : '☆'}</span>`)}
-    <a href="#" class="star-clear" onClick=${(/** @type {Event} */ e) => { e.preventDefault(); onChange(0); }}>${t('form.clear')}</a>
+      data-v=${i} aria-label=${t('lists.stars', { count: i })} aria-pressed=${i === value ? 'true' : 'false'}
+      onPointerEnter=${(/** @type {PointerEvent} */ e) => { if (e.pointerType === 'mouse') setHover(i); }} onPointerLeave=${() => setHover(0)}
+      onClick=${() => onChange(value === i ? 0 : i)}><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d=${STAR_PATH} /></svg></button>`)}
+    <button type="button" class="star-clear" onClick=${() => onChange(0)}>${t('form.clear')}</button>
   </div>`;
 }
 

@@ -35,7 +35,7 @@ function formatLogRow(r) {
       break;
     case 'auth.login_failure':
       msg = tx('logs.failedSignIn', { target: target || html`<span class="log-name muted">${t('logs.unknown')}</span>` });
-      detail = [reason, d.ip].filter(Boolean).join(' · ');
+      detail = [reason, d.ip].filter(Boolean).join(', ');
       break;
     case 'auth.register':
       msg = tx(d.first_user ? 'logs.registeredFirst' : 'logs.registered', { actor });

@@ -362,7 +362,7 @@ export function openCatalogUpdateModal(place) {
     alert(t('catalogUpdate.noneForPlace'));
     return;
   }
-  openViewModal(html`<${CatalogUpdate} place=${place} entry=${result.entry} changes=${result.changes} />`, { phone: 'fullscreen' });
+  openViewModal(html`<${CatalogUpdate} place=${place} entry=${result.entry} changes=${result.changes} />`, { phone: 'sheet' });
 }
 
 /** @param {{ place: Place, entry: CatalogEntry, changes: CatalogChange[] }} props */
@@ -393,6 +393,7 @@ function CatalogUpdate({ place, entry, changes }) {
   // No selection means "Apply all" - apply every shown change.
   const applyClick = () => submit(any ? picked : new Set(changes.map(c => c.field)));
   return html`
+    <div class="ui-dialog-handle" aria-hidden="true"></div>
     <${DialogHead} title=${t('catalogUpdate.title')} />
     <div class="ui-dialog-body">
       <${CatalogDiff} changes=${changes} place=${place} entry=${entry} picked=${picked} onPick=${pickOne} />

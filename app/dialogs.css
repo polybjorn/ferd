@@ -4,7 +4,6 @@
 /* In the app layer the @layer line in app.css places, so a sheet added later
    keeps its place in the cascade. */
 @layer app {
-.stars-empty { opacity: 0.35; }
 /* "Add new" toggle for category/region selects */
 .select-or-new { display: flex; flex-direction: column; gap: var(--ui-space-2); }
 .select-or-new .new-input[hidden] { display: none; }
@@ -18,14 +17,17 @@
 }
 .country-add-row { align-items: flex-start; }
 .country-add-row > .ui-field { flex: 1; }
+/* Room for the picker's open list, so opening it does not resize the dialog. */
+.countries-dialog { min-block-size: min(30rem, 80%); }
+.country-add-row { margin-block: var(--ui-space-2); }
 .session-row { --ui-list-item-fill: var(--surface2); --ui-list-item-border: var(--border); }
 /* Default-visibility eye toggle (Manage categories/regions): shown = text,
    hidden-by-default = muted; hover is accent, not the destructive red. */
 .cat-hide, .rgn-hide { --ui-text: var(--text); }
 .cat-hide.is-hidden, .rgn-hide.is-hidden { --ui-text: var(--muted); }
 .cat-hide:hover:not(:disabled), .rgn-hide:hover:not(:disabled) { --ui-border: var(--accent); --ui-text: var(--accent); }
-.cat-hide .eye-wrap, .rgn-hide .eye-wrap { display: block; line-height: 0; }
-.cat-hide svg, .rgn-hide svg { display: block; width: 1rem; height: 1rem; }
+.cat-drag .grip-wrap, .cat-hide .eye-wrap, .rgn-hide .eye-wrap { display: block; line-height: 0; }
+.cat-drag svg, .cat-hide svg, .rgn-hide svg { display: block; width: 1rem; height: 1rem; }
 /* X drawn with two rotated bars (not a font character or SVG) so it centers
    identically on every OS - the unicode × sits off-center in some system
    fonts. Button content is empty; `.x-icon` paints the glyph. */
@@ -46,26 +48,44 @@
    so the user only sees "edited" after they leave the field. */
 .cat-input-wrap:has(.cat-display:focus) > .cat-display { padding-right: var(--ui-space-3); }
 .cat-input-wrap:has(.cat-display:focus) .tag-inside { display: none; }
-/* Clickable star rating: filled stars use accent, empty are muted.
+/* Rating stars to press: filled ones use accent, empty are muted outlines.
    Hovering the row previews the rating up to the cursor via .preview. */
 .star-rating {
-  display: inline-flex;
-  gap: var(--ui-space-1);
-  font-size: var(--ui-text-lg);
-  line-height: 1;
+  --star-size: 1.75rem;
+  --star-pad: 0.25rem;
+  display: flex;
+  align-items: center;
+  min-height: var(--ui-control-height, 2.25rem);
   -webkit-user-select: none;
   user-select: none;
 }
-.star-rating .star { color: var(--muted); cursor: pointer; transition: color var(--ui-duration-fast), transform var(--ui-duration-fast); }
+.star-rating .star {
+  width: var(--star-size);
+  height: var(--star-size);
+  padding: var(--star-pad);
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--ui-duration-fast), transform var(--ui-duration-fast);
+}
+/* No padding before the first star: it lines up with the label, and a press
+   area reaching past the row is cut off by the section around it. */
+.star-rating .star:first-child { width: calc(var(--star-size) - var(--star-pad)); padding-left: 0; }
+.star-rating .star svg { display: block; width: 100%; height: 100%; fill: none; }
+.star-rating :is(.star.filled, .star.preview) svg { fill: currentColor; }
+@media (pointer: coarse) { .star-rating { --star-size: 2.5rem; --star-pad: 0.5rem; } }
 .star-rating .star.filled,
 .star-rating .star.preview { color: var(--accent); }
 .star-rating .star:hover { transform: scale(1.1); }
 .star-rating .star-clear {
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  margin-left: var(--ui-space-2);
+  min-height: var(--star-size);
+  margin-left: var(--ui-space-1);
+  padding: 0 var(--ui-space-1);
+  background: none;
+  border: 0;
+  font-family: inherit;
   font-size: var(--ui-text-xs);
   color: var(--muted);
   text-decoration: underline;
@@ -131,7 +151,6 @@
   cursor: pointer;
   font-family: inherit;
   font-size: var(--ui-text-sm);
-  letter-spacing: normal;
   margin-top: var(--ui-space-1);
   padding: var(--ui-space-1) 0;
 }
@@ -417,6 +436,6 @@
   padding-top: 0;
   margin-top: 0;
 }
-.ui-dialog button.sessions-revoke-others { margin-left: auto; font-family: inherit; font-size: var(--ui-text-xs); font-weight: 400; background: transparent; border: none; color: var(--muted); cursor: pointer; padding: 0; letter-spacing: 0; }
+.ui-dialog button.sessions-revoke-others { margin-left: auto; font-family: inherit; font-size: var(--ui-text-xs); font-weight: 400; background: transparent; border: none; color: var(--muted); cursor: pointer; padding: 0; }
 .ui-dialog button.sessions-revoke-others:hover:not(:disabled) { color: var(--text); text-decoration: underline; }
 } /* @layer app */

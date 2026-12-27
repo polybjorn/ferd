@@ -3,7 +3,7 @@ import { displayCategory, displayRegion, state } from '../core.js';
 import { canEditPopup } from '../server.js';
 import { getShowField } from '../prefs.js';
 import { t } from '../i18n.js';
-import { html, useEffect, useState } from '../view.js';
+import { Stars, html, useEffect, useState } from '../view.js';
 
 // The map's popups as Preact views. Leaflet takes a popup's content as an
 // element, so each one renders into a fresh div; a popup whose layout
@@ -98,14 +98,6 @@ export function PlacePopup({ place: p, onEdit }) {
       <${PopupEdit} onEdit=${onEdit} />
       <span class="popup-status">${t(p.visited ? 'popup.visited' : 'popup.want')}</span>
     </div>`;
-}
-
-// The empty stars are the same glyph, dimmed, since ☆ and ★ render at
-// different widths in most fonts.
-/** @param {{ rating: number }} props */
-function Stars({ rating }) {
-  return html`<span title=${rating + '/5'}>${'★'.repeat(rating)}${rating < 5
-    ? html`<span class="popup-stars-dim">${'★'.repeat(5 - rating)}</span>` : null}</span>`;
 }
 
 const DIFFICULTIES = /** @type {Record<string, string>} */ ({

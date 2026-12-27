@@ -56,7 +56,7 @@ function CategoryRow({ r, index, open, onToggleSwatches, onColor, onDisplay, onR
   return html`<div class="cat-row" data-i=${index} style="margin-top:var(--ui-space-2)">
     <div style="display:flex;gap:var(--ui-space-2);align-items:center">
       <button type="button" class="ui-button ui-button-icon cat-drag btn-x" data-i=${index} aria-label=${t('categories.drag')} title=${t('categories.drag')}
-        style="flex:0 0 auto;cursor:grab;touch-action:none" onPointerDown=${(/** @type {PointerEvent} */ e) => onDragStart(e, index)}>☰</button>
+        style="flex:0 0 auto;cursor:grab;touch-action:none" onPointerDown=${(/** @type {PointerEvent} */ e) => onDragStart(e, index)}><span class="grip-wrap"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="5" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="9" cy="19" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="15" cy="19" r="1.6"/></svg></span></button>
       <button type="button" class=${'cat-color-dot' + (open ? ' open' : '')} data-i=${index} title=${t('categories.changeColor')}
         style=${'background:' + COLORS[r.color % COLORS.length]} onClick=${onToggleSwatches}></button>
       <span class="cat-input-wrap" style="position:relative;flex:1;min-width:0;display:block">
@@ -272,7 +272,7 @@ function CategoriesView({ initial, inUse }) {
     <div class="ui-dialog-actions">
       <button type="button" class="ui-button ui-button-quiet" id="cat-reset-colors" onClick=${resetColors}>${t('categories.resetColors')}</button>
       <span class="action-spacer"></span>
-      <span id="cat-save-slot" hidden=${!changed}><button type="button" class="ui-button ui-button-primary" id="cat-save" disabled=${busy} onClick=${save}>${t('common.save')}</button></span>
+      <button type="button" class="ui-button ui-button-primary" id="cat-save" disabled=${busy || !changed} onClick=${save}>${t('common.save')}</button>
     </div>`;
 }
 

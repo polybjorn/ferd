@@ -439,7 +439,7 @@ class ModalHeight(unittest.TestCase):
     # Insets on the fixed dialog follow the visible screen, where 100vh would
     # count the space behind a phone browser's toolbar.
     # A full-screen view fills the screen instead.
-    self.assertRegex(FRONTEND, r"\.ui-dialog:not\(\.ui-dialog-fullscreen\):is\([^{}]*\) \{ inset-block: 3rem; \}")
+    self.assertRegex(FRONTEND, r"\.ui-dialog:not\(\.ui-dialog-fullscreen, \.ui-dialog-sheet\):is\([^{}]*\) \{ inset-block: 3rem; \}")
 
   def test_a_scrolling_list_keeps_a_floor(self):
     self.assertRegex(FRONTEND, r"\.catalog-list\) \{\s+flex: 1 1 auto;\s+min-height: 4rem")

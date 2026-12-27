@@ -88,7 +88,8 @@ function SignInForm({ inDialog, onSuccess }) {
   const submitButton = html`<button type="submit" class="ui-button ui-button-primary" id="auth-submit" disabled=${busy}>${title}</button>`;
 
   if (inDialog) {
-    return html`<${DialogHead} title=${title} />
+    return html`<div class="ui-dialog-handle" aria-hidden="true"></div>
+      <${DialogHead} title=${title} />
       <form id="auth-form" onSubmit=${submit}>
         <div class="ui-dialog-body">${tabs}${fields}</div>
         <div class="ui-dialog-actions">${submitButton}</div>
@@ -115,7 +116,7 @@ function SignInForm({ inDialog, onSuccess }) {
 }
 
 export function openSignInModal() {
-  openViewModal(html`<${SignInForm} inDialog onSuccess=${() => { closeModal(); return loadDataAndRender(); }} />`, { phone: 'fullscreen' });
+  openViewModal(html`<${SignInForm} inDialog onSuccess=${() => { closeModal(); return loadDataAndRender(); }} />`, { phone: 'sheet' });
 }
 
 // Normalize a user-entered server address into an origin (+ optional path)
@@ -248,7 +249,7 @@ function PublicMaps() {
     ${names.length > 0 && html`<button type="button" class="signin-public-toggle" aria-expanded=${open ? 'true' : 'false'}
         aria-controls="signin-public-collapsible" onClick=${() => setOpen(!open)}>
         <span>${t('signIn.publicMaps', { count: names.length })}</span>
-        <span class="signin-public-chevron" aria-hidden="true">▼</span>
+        <span class="signin-public-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </button>
       <div class=${'ui-collapse' + (open ? ' open' : '')} id="signin-public-collapsible">
         <div class="ui-collapse-body"><div class="collapse-inner">

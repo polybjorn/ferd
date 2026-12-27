@@ -15,11 +15,18 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 - On a wide window, Places, Routes, Areas and History open in a column beside the map instead of on a page of their own. Pointing at a place marks its pin, clicking it opens it on the map, and what the list filters out is hidden on the map too.
 - The lists show each entry on one row: a route with its length, an area with how many places and routes it holds, a visit with its rating and date. The photo views are still in the View menu.
 - On a computer, Areas has its own tab beside Places and Routes, and the areas list has an Add button like the other two.
+- An empty list has a button to add the first entry, and a list with nothing left after filtering has one to clear the filters.
+- On a phone, signing in, the marked countries, the regions and a single catalogue update open as sheets from the bottom, like the other dialogs.
+- In Manage categories and Manage regions, Save is always in view and turns on once something has changed.
+- Section labels are written in sentence case instead of capitals.
 
 ### Fixed
 - The phone's bottom bar follows the chosen language. Its labels used to stay in English.
 - The unit under a route's elevation chart no longer covers the last number on the axis.
 - The About page names CodeFloe as where the source link goes. It used to say GitHub.
+- The rating stars in the place and route forms work from the keyboard, and are large enough to tap on a phone. A tapped star no longer stays highlighted after the rating is cleared.
+- A rating is read out by a screen reader as a number of stars.
+- Going back to the map right after opening a list could leave the list's Add button on the map in place of the map's own.
 
 ## [2.2.1] - 2026-12-27
 

@@ -582,7 +582,7 @@ function rowList(section) {
   if (!rows.length) return null;
   const label = section === 'places' ? t('mapFilter.categories') : t('mapFilter.regions');
   return html`<div class="filter-rows" role="group" aria-label=${label}>
-    <p class="ui-list-head" aria-hidden="true">${label}</p>${rows}
+    <p class="filter-rows-head" aria-hidden="true">${label}</p>${rows}
   </div>`;
 }
 

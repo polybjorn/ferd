@@ -12,7 +12,7 @@ import {
   findCatalogUpdate, groupAndSort, isCatalogOrphan, letterBucket, openCatalogBulkUpdateModal,
   openCatalogUpdateModal, placesWithCatalogUpdates,
 } from '../places-list.js';
-import { categoryColour, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
+import { categoryColour, EmptyList, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
 import { enterList, listColumnOpen, openEntry } from '../list-column.js';
 import { listView } from '../history.js';
 import { Fragment, html, mountPage, useEffect, useRef } from '../view.js';
@@ -210,7 +210,8 @@ function PlacesPage() {
   return html`<${ListTabs} current="places" />${controls}
     <${HiddenOnMap} count=${passing.length - filtered.length} onShow=${() => patch({})} />
     <div class=${'category-grid' + (view === 'grid' ? ' list-rows' : ' view-' + view)} id="place-list">
-      ${keys.length === 0 && html`<div class="ui-empty" role="status"><p>${t('lists.noMatches')}</p></div>`}
+      ${!all.length && html`<${EmptyList} text=${t('places.empty')} action=${t('place.add')} onAction=${canAdd && (() => openAddModal(null, 'place'))} />`}
+      ${all.length > 0 && keys.length === 0 && html`<${EmptyList} text=${t('lists.noMatches')} action=${t('lists.clearFilters')} onAction=${(!!f.search || filterCount > 0) && clear} />`}
       ${keys.map(key => {
         const items = /** @type {Record<string, any[]>} */ (grouped)[key];
         return html`<div class="category-group fade-in" key=${key}>

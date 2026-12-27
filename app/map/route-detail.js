@@ -15,12 +15,12 @@ import {
   MAX_ELEV_POINTS, adjustTrailStrokes, applyNonScalingStroke, bindTrailStrokeMotion,
   decimateCoords, fetchGpxText, parseGpxTracks, simplifyRouteForZoom,
 } from './route-layer.js';
-import { DIFFICULTY_LABELS, findRouteByKey, openEditTrailMetadataModal, ratingStars, routeIsMoving } from '../routes/route-meta.js';
+import { DIFFICULTY_LABELS, findRouteByKey, openEditTrailMetadataModal, routeIsMoving } from '../routes/route-meta.js';
 import { getTrailWeightFactor } from '../theme.js';
 import { wrappedRouter } from '../router.js';
 import { t } from '../i18n.js';
 import { routes } from '../store.js';
-import { AppError, html as vhtml, mountExtra, mountPage, useEffect, useRef } from '../view.js';
+import { AppError, Stars, html as vhtml, mountExtra, mountPage, useEffect, useRef } from '../view.js';
 import { parseXml } from '../trusted-types.js';
 
 /** @typedef {import('./route-layer.js').LeafletMap} LeafletMap */
@@ -683,7 +683,7 @@ function RouteMeta({ routeKey }) {
     vhtml`<span class="fact">${displayRegion(region.name)}</span>`,
   ];
   if (route.difficulty) facts.push(vhtml`<span class="fact">${DIFFICULTY_LABELS[route.difficulty] || route.difficulty}</span>`);
-  if (route.rating && getShowField('rating')) facts.push(vhtml`<span class="fact" title=${route.rating + '/5'}>${ratingStars(route.rating)}</span>`);
+  if (route.rating && getShowField('rating')) facts.push(vhtml`<span class="fact"><${Stars} rating=${route.rating} /></span>`);
   if (route.date_completed && getShowField('date')) facts.push(vhtml`<span class="fact">${route.date_completed}</span>`);
   // Source link moved here from the removed top stats bar.
   if (href) facts.push(vhtml`<a class="fact fact-source" href=${href} target="_blank" rel="noopener noreferrer">${domainFromUrl(/** @type {string} */ (route.source)) + ' '}<span><${ExternalIcon} /></span></a>`);

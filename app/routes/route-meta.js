@@ -21,15 +21,6 @@ function routeMetadataKey(route) {
   return file.split('/')[0] + '/' + route.name;
 }
 
-/** @param {number} rating */
-export function ratingStars(rating) {
-  // The empty stars are faded filled ones rather than ☆, so they stay
-  // glyph-identical (☆ and ★ render at different widths in most fonts).
-  if (!rating) return null;
-  const empty = 5 - rating;
-  return html`${'★'.repeat(rating)}${empty > 0 && html`<span class="stars-empty">${'★'.repeat(empty)}</span>`}`;
-}
-
 // Keys of routes mid-move. The old key leaves the store before the new one
 // is known, and the open detail page must not read that as a delete.
 const moving = new Set();

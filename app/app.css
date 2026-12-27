@@ -449,7 +449,6 @@ a:not([class]):hover { text-decoration: underline; }
   font-size: var(--ui-text-sm);
   font-weight: 400;
   color: var(--text);
-  letter-spacing: 0.05em;
   white-space: nowrap;
 }
 .nav-brand a { color: var(--text); text-decoration: none; }
@@ -461,12 +460,14 @@ a:not([class]):hover { text-decoration: underline; }
 @media (max-width: 600px) { #nav-crumb.crumb-mobile-only { display: inline; } }
 
 
+/* A rating out of five, sized by the text around it. */
+.stars { display: inline-block; width: 5em; height: 1em; vertical-align: -0.125em; }
+.stars .star-off { opacity: 0.35; }
+
 .nav-stat { display: flex; align-items: center; gap: var(--ui-space-1); }
 .nav-stat .label {
   font-size: var(--ui-text-xs);
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 .nav-stat .value { font-weight: 300; color: var(--text); }
 .nav-stat a { color: var(--accent); text-decoration: none; display: flex; align-items: center; gap: var(--ui-space-1); }
@@ -743,7 +744,7 @@ body:has(#list-column) .nav-start { clip-path: inset(50%); }
 .select-popover .select-option-multi.checked::before { background: var(--accent); border-color: var(--accent); }
 /* The box is ui-popover's; the old minimum width rides its hook. */
 .filter-popover { --ui-popover-width: 200px; }
-.filter-popover label { display: block; font-size: var(--ui-text-xs); color: var(--muted); margin-bottom: var(--ui-space-1); text-transform: uppercase; letter-spacing: 0.05em; }
+.filter-popover label { display: block; font-size: var(--ui-text-xs); color: var(--muted); margin-bottom: var(--ui-space-1); }
 .filter-popover .filter-clear {
   width: 100%;
   background: transparent;
@@ -751,7 +752,6 @@ body:has(#list-column) .nav-start { clip-path: inset(50%); }
   color: var(--accent);
   font-size: var(--ui-text-xs);
   font-family: inherit;
-  letter-spacing: 0.05em;
   padding: var(--ui-space-2) var(--ui-space-2);
   border-radius: var(--radius);
   cursor: pointer;
@@ -993,8 +993,6 @@ body.hide-map-filter .map-phone-buttons { order: 1; }
   margin: var(--ui-space-3) 0 var(--ui-space-1);
   font-size: var(--ui-text-xs);
   font-weight: 400;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 .map-search-heading-row .map-search-heading { margin: 0; }
@@ -1006,8 +1004,6 @@ body.hide-map-filter .map-phone-buttons { order: 1; }
   font-family: inherit;
   cursor: pointer;
   font-size: var(--ui-text-xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--accent);
   background: transparent;
   border: 0;
@@ -1047,7 +1043,6 @@ body.hide-map-filter .map-phone-buttons { order: 1; }
   cursor: pointer;
   font-size: var(--ui-text-sm);
   font-weight: 600;
-  letter-spacing: normal;
   color: var(--accent);
   background: none;
   border: 0;
@@ -1057,7 +1052,15 @@ body.hide-map-filter .map-phone-buttons { order: 1; }
 /* Padding rather than a margin on the head, which ui.css zeroes from a
    stronger layer. */
 .filter-rows { padding-top: var(--ui-space-3); }
-.filter-rows .ui-list-head { padding: 0 var(--ui-space-3) var(--ui-space-1); column-span: all; }
+.filter-rows-head {
+  margin: 0;
+  padding: 0 var(--ui-space-3) var(--ui-space-1);
+  column-span: all;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
 /* Read down like the list pages' grids. home-map.js sets the column width
    to the widest row, so a second column appears only when every name fits
    whole in it. No gap, since the rows' own padding already parts them. */
@@ -1103,7 +1106,7 @@ body.hide-map-filter .map-phone-buttons { order: 1; }
   }
   .map-search-list .map-search-result { min-block-size: var(--ui-touch-target); box-sizing: border-box; }
   :is(.ui-dialog, .map-panel) button.filter-link, .filter-row { min-block-size: var(--ui-touch-target); }
-  /* Clear stays one line of small caps, so the row keeps its height, and
+  /* Clear stays one line of small text, so the row keeps its height, and
      takes a full-height hit area that overlaps the space around it. */
   .map-search-clear::after {
     content: '';
@@ -1121,7 +1124,6 @@ body.hide-map-filter .map-phone-buttons { order: 1; }
   flex: 1;
   justify-content: space-between;
   border-radius: 0;
-  letter-spacing: 0.03em;
 }
 .panel-head + .panel-head { border-inline-start: 1px solid var(--border); }
 .panel-head .section-arrow {
@@ -1170,7 +1172,7 @@ body.hide-map-filter .map-phone-buttons { order: 1; }
 /* Drop leaflet-elevation's default steel-blue plot background; it tints the
    chart and bleeds up behind the graph title. Show the panel surface. */
 .elevation-control .background { background-color: transparent !important; }
-.detail-elev-stats { font-variant-numeric: tabular-nums; white-space: nowrap; text-transform: none; letter-spacing: normal; }
+.detail-elev-stats { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Loading and failure fill a page-sized box; an empty list is a ui-empty. */
 .app-state {
@@ -1225,7 +1227,6 @@ body.signin-only #app {
   margin: 0;
   font-size: var(--ui-text-lg);
   font-weight: 400;
-  letter-spacing: 0.08em;
   color: var(--text);
   margin-bottom: var(--ui-space-1);
 }
@@ -1249,7 +1250,6 @@ body.signin-only #app {
   color: var(--muted);
   font: inherit;
   font-size: var(--ui-text-xs);
-  letter-spacing: 0.05em;
   padding: var(--ui-space-2) var(--ui-space-3);
   cursor: pointer;
 }
@@ -1299,7 +1299,8 @@ body.signin-only #app {
   line-height: 1.35;
   color: var(--danger);
 }
-.signin-public-chevron { transition: transform var(--ui-duration-base) ease; font-size: var(--ui-text-xs); }
+.signin-public-chevron { display: block; line-height: 0; transition: transform var(--ui-duration-base) ease; }
+.signin-public-chevron svg { width: 1rem; height: 1rem; }
 .signin-public-toggle[aria-expanded="true"] .signin-public-chevron { transform: rotate(180deg); }
 #signin-public-collapsible.open .collapse-inner { padding-top: var(--ui-space-2); max-height: 40vh; overflow-y: auto; }
 .public-maps-list { display: flex; flex-direction: column; gap: var(--ui-space-2); }
@@ -1463,7 +1464,7 @@ body.signin-only #app {
 .leaflet-popup-content .popup-area-count[aria-expanded="true"],
 .leaflet-popup-content .popup-edit:hover,
 .leaflet-popup-content .popup-area-item:hover { text-decoration: underline; }
-.leaflet-popup-content .popup-edit { font-size: var(--ui-text-xs); letter-spacing: normal; text-transform: none; }
+.leaflet-popup-content .popup-edit { font-size: var(--ui-text-xs); }
 .leaflet-popup-content .popup-area-list {
   display: flex;
   flex-direction: column;
@@ -1517,8 +1518,6 @@ body.signin-only #app {
   align-items: center;
   gap: var(--ui-space-2);
   font-size: var(--ui-text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
 }
 .leaflet-popup-content .popup-meta > * { justify-self: start; white-space: nowrap; }
 /* Leaflet measures the popup at its min-content width with nowrap set inline, then lifts
@@ -1529,8 +1528,7 @@ body.signin-only #app {
 .leaflet-popup-content .popup-meta > :last-child { justify-self: end; }
 /* The status keeps the third column when there is no Edit button in the second. */
 .leaflet-popup-content .popup-meta .popup-status { grid-column: 3; }
-.leaflet-popup-content .popup-stars-dim { opacity: 0.35; }
-.leaflet-popup-content .popup-meta a { color: inherit; cursor: pointer; text-transform: none; letter-spacing: normal; font-size: var(--ui-text-xs); }
+.leaflet-popup-content .popup-meta a { color: inherit; cursor: pointer; font-size: var(--ui-text-xs); }
 .leaflet-popup-content .popup-meta a:hover { color: var(--accent); }
 
 .leaflet-control-layers { background: var(--surface) !important; border: 1px solid var(--border) !important; border-radius: var(--radius) !important; color: var(--text) !important; padding: 0 !important; }
@@ -1608,7 +1606,6 @@ body.signin-only #app {
   font-size: var(--ui-text-sm);
   font-weight: 400;
   line-height: 1;
-  letter-spacing: 0.03em;
   padding: var(--ui-space-2) var(--ui-space-3);
   border-radius: var(--radius);
   cursor: pointer;
@@ -1643,6 +1640,8 @@ body.signin-only #app {
 .about-muted { color: var(--muted); }
 .about-list { list-style: none; margin: 0; padding: 0; line-height: 1.5rem; }
 .about-list a { display: inline-block; }
+/* A finger gets a taller line for each link than a pointer needs. */
+@media (pointer: coarse) { .about-list a, .about-kv a, .about-more { padding-block: var(--ui-space-1); } }
 .about-more { display: inline-block; margin-top: var(--ui-space-2); font-size: var(--ui-text-sm); }
 
 /* Tile-picker (Leaflet layers control) enter/leave animation */
@@ -1725,7 +1724,6 @@ body.force-show-map-filter .map-panel {
    from ui.css; these rules size particular modals and fit Ferd's own
    content into them. */
 .ui-dialog.narrow-dialog { --ui-dialog-width: 380px; }
-.ui-dialog .ui-dialog-title { letter-spacing: 0.05em; }
 .ui-dialog .ui-dialog-actions { align-items: center; }
 /* A sheet or full-screen view with no action row ends on Ferd's own last
    row: the Settings sheet's Sign out, a confirm's button, About's credits.
@@ -1746,7 +1744,7 @@ body.force-show-map-filter .map-panel {
    browser's toolbar. Settings, Add and the catalog lists fit their content
    up to that height, held at the top edge so the tabs and filter box stay
    put when a tab or a filter result is shorter. */
-.ui-dialog:not(.ui-dialog-fullscreen):is(:has([data-panel]), :has(#add-body), :has(#cat-rows),
+.ui-dialog:not(.ui-dialog-fullscreen, .ui-dialog-sheet):is(:has([data-panel]), :has(#add-body), :has(#cat-rows),
           :has(#rgn-rows), :has(#cat-list), :has(#cat-mgr-list), :has(#catalog-bulk-list)) { inset-block: 3rem; }
 .ui-dialog:not(.ui-dialog-fullscreen):is(:has([data-panel]), :has(#add-body), :has(#cat-list), :has(#cat-mgr-list)) {
   inset-block: 3rem auto;
@@ -1788,7 +1786,6 @@ body.force-show-map-filter .map-panel {
 .signin-card h2 {
   font-size: var(--ui-text-md);
   font-weight: 400;
-  letter-spacing: 0.05em;
   color: var(--text);
   margin-bottom: var(--ui-space-4);
 }

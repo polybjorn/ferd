@@ -254,6 +254,13 @@ export function CopyButton({ target, ...rest }) {
   return html`<button type="button" class="ui-button ui-button-primary" ...${rest} onClick=${copy}>${copied ? t('common.copied') : t('common.copy')}</button>`;
 }
 
+export const STAR_PATH = 'm12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z';
+/** A rating out of five, the missing stars faded. @param {{ rating: number }} props */
+export function Stars({ rating }) {
+  return html`<svg class="stars" viewBox="0 0 120 24" role="img" fill="currentColor"><title>${t('lists.stars', { count: rating })}</title>${[0, 1, 2, 3, 4].map(i =>
+    html`<path key=${i} class=${i < rating ? '' : 'star-off'} transform=${'translate(' + i * 24 + ')'} d=${STAR_PATH} />`)}</svg>`;
+}
+
 const EYE_SHOWN = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
 const EYE_HIDDEN = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
 

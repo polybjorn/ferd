@@ -3,15 +3,15 @@ import { gpxUrlFor, isReadOnly } from './server.js';
 import { places, routes } from './store.js';
 import { deletePlaceItem, deleteRouteItem, fetchGpxText, liftPlace } from './map/index.js';
 import { getPref, getShowField, placesEnabled, routesEnabled } from './prefs.js';
-import { openEditTrailMetadataModal, ratingStars } from './routes/route-meta.js';
+import { openEditTrailMetadataModal } from './routes/route-meta.js';
 import { openEditPlaceModal } from './places/edit-place.js';
 import { nameCollator, findCatalogUpdate, openCatalogUpdateModal } from './places-list.js';
 import { focusHash } from './router.js';
 import { enterList, openEntry } from './list-column.js';
 import { attachContextMenu } from './context-menu.js';
 import { openAddModal } from './lazy-open.js';
-import { FilterSelect, GroupHeading, IndexControls, useFilters, useNavAdd, withCurrent } from './list-controls.js';
-import { Fragment, html, mountPage, useEffect, useRef } from './view.js';
+import { EmptyList, FilterSelect, GroupHeading, IndexControls, useFilters, useNavAdd, withCurrent } from './list-controls.js';
+import { Fragment, Stars, html, mountPage, useEffect, useRef } from './view.js';
 import { language, t } from './i18n.js';
 import { parseXml } from './trusted-types.js';
 
@@ -153,7 +153,7 @@ function HistoryCard({ e, view, show }) {
     return html`<div class="history-card" ref=${ref} onClick=${() => openEntry(e.href)}
     onMouseEnter=${() => liftPlace(e.kind === 'place' ? e.place.id : null)} onMouseLeave=${() => liftPlace(null)}>
       <span class="history-name">${e.name}</span>
-      ${stars && html`<span class="history-stars" title=${e.rating + '/5'}>${ratingStars(e.rating)}</span>`}
+      ${stars && html`<span class="history-stars"><${Stars} rating=${e.rating} /></span>`}
       <span class="row-info history-day">${date && dayInYear(e.date)}</span>
     </div>`;
   }
@@ -181,7 +181,7 @@ function HistoryCard({ e, view, show }) {
       </div>
       ${(date || stars) && html`<div class="history-meta">
         ${date && html`<span>${e.date}</span>`}
-        ${stars && html`<span class="history-stars" title=${e.rating + '/5'}>${ratingStars(e.rating)}</span>`}
+        ${stars && html`<span class="history-stars"><${Stars} rating=${e.rating} /></span>`}
       </div>`}
       ${!!e.note && show.note && html`<div class="history-note">${e.note}</div>`}
     </div>
@@ -196,11 +196,12 @@ export function HistoryPage() {
   const wantPlaces = placesEnabled();
   const wantRoutes = routesEnabled();
   const byKind = wantPlaces && wantRoutes;
-  useNavAdd('hist-add-btn', byKind ? t('history.addEither') : (wantPlaces ? t('place.add') : t('add.titleRoute')), () => openAddModal(null));
+  const addLabel = byKind ? t('history.addEither') : (wantPlaces ? t('place.add') : t('add.titleRoute'));
+  const canAdd = useNavAdd('hist-add-btn', addLabel, () => openAddModal(null));
   if ((wantPlaces && !state.places) || (wantRoutes && !state.manifest)) return html`<div class="app-state" aria-busy="true"><p class="ui-hint" role="status">${t('history.loading')}</p></div>`;
 
   const all = historyEntries(wantPlaces, wantRoutes);
-  if (!all.length) return html`<div class="history-list"><div class="ui-empty" role="status"><p>${t('history.empty')}</p></div></div>`;
+  if (!all.length) return html`<div class="history-list"><${EmptyList} text=${t('history.empty')} action=${addLabel} onAction=${canAdd && (() => openAddModal(null))} /></div>`;
 
   const view = listView('history');
   const show = { image: getShowField('image'), note: getShowField('note'), rating: getShowField('rating'), date: getShowField('date') };
@@ -251,7 +252,7 @@ export function HistoryPage() {
             </div>
           </div>`)}
         </div>`
-      : html`<div class="history-list"><div class="ui-empty" role="status"><p>${t('history.noMatches')}</p></div></div>`}`;
+      : html`<div class="history-list"><${EmptyList} text=${t('history.noMatches')} action=${t('lists.clearFilters')} onAction=${(!!f.search || filterCount > 0) && clear} /></div>`}`;
 }
 
 // [value, label key]; the labels are looked up when asked for.

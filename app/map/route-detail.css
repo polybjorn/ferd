@@ -48,8 +48,8 @@ body[data-view="route"] .detail-layout { padding-bottom: var(--ui-bottom-bar-spa
 .map-expand-btn {
   position: relative;
   display: block !important;
-  width: 30px;
-  height: 30px;
+  width: calc(var(--map-btn-size) - 2px);
+  height: calc(var(--map-btn-size) - 2px);
   color: var(--text);
   background: var(--surface);
   text-decoration: none;
@@ -132,8 +132,6 @@ body[data-view="route"] .detail-layout { padding-bottom: var(--ui-bottom-bar-spa
   display: block;
   font-size: var(--ui-text-xs);
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--muted);
   margin-bottom: var(--ui-space-1);
 }
@@ -156,7 +154,7 @@ body[data-view="route"] .detail-layout { padding-bottom: var(--ui-bottom-bar-spa
    master-collapsible segment list below that scrolls inside a fixed area
    so 100+ rows never become a tall wall. Clicking a row swaps the graph. */
 .detail-elev-title {
-  font-size: var(--ui-text-xs); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+  font-size: var(--ui-text-xs); font-weight: 600;
   color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-bottom: none;
   padding: var(--ui-space-2) var(--ui-space-2); cursor: pointer; -webkit-user-select: none; user-select: none;
   display: flex; align-items: center; gap: var(--ui-space-2);
@@ -202,7 +200,7 @@ body[data-view="route"] .detail-layout { padding-bottom: var(--ui-bottom-bar-spa
 .elev-segments { position: relative; }
 .elev-segments-toggle {
   width: 100%; text-align: left; cursor: pointer; font: inherit;
-  font-size: var(--ui-text-xs); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+  font-size: var(--ui-text-xs); font-weight: 600;
   color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-top: none;
   padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-2) var(--ui-space-2); display: flex; align-items: center; gap: var(--ui-space-2);
 }
@@ -218,7 +216,7 @@ body[data-view="route"] .detail-layout { padding-bottom: var(--ui-bottom-bar-spa
    with the row columns), then the chevron. The totals click shows the
    whole route. */
 .elev-toggle-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.elev-toggle-stats { text-transform: none; letter-spacing: normal; cursor: pointer; }
+.elev-toggle-stats { cursor: pointer; }
 .elev-toggle-stats:hover, .elev-toggle-stats.active { color: var(--text); }
 .elev-segments-list {
   position: absolute; top: 100%; left: 0; right: 0; z-index: var(--ui-z-dropdown);
@@ -229,7 +227,7 @@ body[data-view="route"] .detail-layout { padding-bottom: var(--ui-bottom-bar-spa
 .elev-segments-list.collapsed { max-height: 0; overflow: hidden; border: none; box-shadow: none; }
 .seg-row {
   display: flex; align-items: center; gap: var(--ui-space-2); cursor: pointer;
-  padding: var(--ui-space-1) var(--ui-space-4) var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-xs); letter-spacing: 0.03em;
+  padding: var(--ui-space-1) var(--ui-space-4) var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-xs);
   color: var(--muted); border-top: 1px solid var(--border);
 }
 .seg-row:first-child { border-top: none; }
@@ -241,7 +239,7 @@ body[data-view="route"] .detail-layout { padding-bottom: var(--ui-bottom-bar-spa
 .elev-segments .seg-num { width: 1.9rem; flex: none; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .elev-segments .seg-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .elev-segments .seg-stat,
-.detail-elev-title .seg-stat { flex: none; color: var(--muted); display: flex; align-items: baseline; font-variant-numeric: tabular-nums; text-transform: none; letter-spacing: normal; }
+.detail-elev-title .seg-stat { flex: none; color: var(--muted); display: flex; align-items: baseline; font-variant-numeric: tabular-nums; }
 .elev-segments .seg-dist, .elev-segments .seg-gain,
 .detail-elev-title .seg-dist, .detail-elev-title .seg-gain { box-sizing: border-box; text-align: right; margin-left: var(--ui-space-2); padding-left: var(--ui-space-2); border-left: 1px solid var(--border); }
 .elev-segments .seg-dist, .detail-elev-title .seg-dist { width: 5.2rem; }

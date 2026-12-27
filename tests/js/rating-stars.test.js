@@ -1,49 +1,40 @@
 'use strict';
-// ratingStars returns a view, so the empty stars are a real span rather than
-// markup set as HTML, and no caller needs dangerouslySetInnerHTML.
+// A rating reads the same everywhere it shows: five drawn stars, the missing
+// ones faded, and the count as the picture's name.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
 const app = require('./app-source');
 const VENDOR = path.join(__dirname, '..', '..', 'vendor');
-const m = /function ratingStars\([\s\S]*?\n}/.exec(app);
-assert.ok(m, 'ratingStars not found in app/');
+const shape = /const STAR_PATH = '[^']+';/.exec(app);
+const m = /function Stars\([\s\S]*?\n}/.exec(app);
+assert.ok(shape && m, 'STAR_PATH and Stars not found in app/');
 
-// htm bound to an h that builds the markup string, which is enough for a
-// template of plain elements and text.
-const flat = c => (Array.isArray(c) ? c.map(flat).join('') : c == null || c === false ? '' : String(c));
-const h = (type, props, ...children) => {
-  const attrs = Object.entries(props || {}).map(([k, v]) => ` ${k}="${v}"`).join('');
-  return `<${type}${attrs}>${flat(children)}</${type}>`;
-};
+// htm bound to an h that keeps each element as plain data.
+const h = (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity) });
 
-async function stars() {
+async function stars(rating) {
   const { default: htm } = await import(path.join(VENDOR, 'htm', 'htm.js'));
-  const ctx = { html: htm.bind(h) };
+  const ctx = { html: htm.bind(h), t: (key, args) => `${key}:${args.count}` };
   vm.createContext(ctx);
-  vm.runInContext(m[0] + '\nglobalThis.__stars = ratingStars;', ctx);
-  return r => flat(ctx.__stars(r));
+  vm.runInContext(`${shape[0]}\n${m[0]}\nglobalThis.__stars = Stars;`, ctx);
+  return ctx.__stars({ rating });
 }
 
-test('a partial rating fades the empty stars', async () => {
-  const s = await stars();
-  assert.equal(s(3), '★★★<span class="stars-empty">★★</span>');
-  assert.equal(s(4), '★★★★<span class="stars-empty">★</span>');
-  assert.equal(s(5), '★★★★★');
-  assert.equal(s(0), '');
+test('a rating draws five stars and fades the missing ones', async () => {
+  for (const rating of [1, 3, 5]) {
+    const svg = await stars(rating);
+    const drawn = svg.children.filter(c => c.type === 'path');
+    assert.equal(drawn.length, 5);
+    assert.deepEqual(drawn.map(p => p.props.class === 'star-off'), [0, 1, 2, 3, 4].map(i => i >= rating));
+  }
 });
 
-test('no caller sets the stars as HTML', () => {
-  const dir = path.join(__dirname, '..', '..', 'app');
-  const calls = [];
-  for (const f of fs.readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.js'))) {
-    for (const line of fs.readFileSync(path.join(dir, f), 'utf8').split('\n')) {
-      if (/ratingStars\(/.test(line) && !/function ratingStars/.test(line)) calls.push([f, line]);
-    }
-  }
-  assert.ok(calls.length >= 2);
-  for (const [f, line] of calls) assert.doesNotMatch(line, /dangerouslySetInnerHTML/, f);
+test('the picture is named by its count', async () => {
+  const svg = await stars(4);
+  assert.equal(svg.props.role, 'img');
+  const title = svg.children.find(c => c.type === 'title');
+  assert.equal(title.children.join(''), 'lists.stars:4');
 });

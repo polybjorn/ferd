@@ -79,6 +79,7 @@ function RegionsView({ regions }) {
       .catch((/** @type {Error} */ e) => { setBusy(false); setError(e.message); });
   };
   return html`
+    <div class="ui-dialog-handle" aria-hidden="true"></div>
     <${DialogHead} title=${t('regions.title')} />
     <div class="ui-dialog-body">
       <h3 class="settings-h" style="display:flex;align-items:baseline;gap:var(--ui-space-2)">${t('regions.heading')}
@@ -88,11 +89,11 @@ function RegionsView({ regions }) {
       <${ErrorBox} id="rgn-error" msg=${error} />
     </div>
     <div class="ui-dialog-actions">
-      <span id="rgn-save-slot" hidden=${!changed}><button type="button" class="ui-button ui-button-primary" id="rgn-save" disabled=${busy} onClick=${save}>${t('common.save')}</button></span>
+      <button type="button" class="ui-button ui-button-primary" id="rgn-save" disabled=${busy || !changed} onClick=${save}>${t('common.save')}</button>
     </div>`;
 }
 
 export function openManageRegionsModal() {
   const regions = (state.manifest && state.manifest.regions) ? state.manifest.regions : [];
-  openViewModal(html`<${RegionsView} regions=${regions} />`, { phone: 'fullscreen' });
+  openViewModal(html`<${RegionsView} regions=${regions} />`, { phone: 'sheet' });
 }

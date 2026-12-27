@@ -244,6 +244,28 @@ test('the header Add button survives a list page', async ({ page, baseURL }, inf
   expect(fenced.errors).toEqual([]);
 });
 
+test('a list closed as it opens leaves the map its Add button', async ({ page, baseURL }, info) => {
+  test.skip(isPhone(info), 'the phone has no list column');
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page);
+  await expect(page.locator('#map-add-btn')).toBeVisible();
+  // Closed in the task that shows the list, before anything it left for after the paint.
+  await page.evaluate(() => new Promise(done => {
+    new MutationObserver((_, seen) => {
+      if (!document.getElementById('place-list')) return;
+      seen.disconnect();
+      document.getElementById('list-column-close')?.click();
+      done(undefined);
+    }).observe(document.body, { childList: true, subtree: true });
+    document.getElementById('tab-places')?.click();
+  }));
+  await expect(page.locator('#list-column')).toHaveCount(0);
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(r, 200))));
+  expect(await page.locator('#nav-actions button').evaluateAll(all => all.map(b => b.id))).toEqual(['map-add-btn']);
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
 for (const width of [320, 412]) {
   test(`a modal takes the phone layout at ${width}px`, async ({ page, baseURL }, info) => {
     test.skip(!isPhone(info), 'the phone layout is the phone projects\' concern');
