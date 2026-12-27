@@ -130,6 +130,26 @@ test('a route picture keeps its line width when the view changes', async ({ page
   expect(fenced.errors.filter(e => !/gpx|Failed to load|ERR_FAILED/i.test(e))).toEqual([]);
 });
 
+// The chart's modules arrive after the page is left, and must find nothing to do.
+test('leaving a route before its elevation chart has loaded raises no error', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  const name = 'E2E left early';
+  await signUp(page, info);
+  /** @type {() => void} */
+  let release = () => {};
+  const held = new Promise(resolve => { release = () => resolve(undefined); });
+  let asked = 0;
+  await page.route('**/vendor/src/**', async r => { asked++; await held; await r.continue(); });
+  await importAndOpen(page, info, name, gpx([name]));
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await page.goBack();
+  await expect(page.locator('.route-card').filter({ hasText: name })).toBeVisible();
+  release();
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(300);
+  expect(fenced.errors).toEqual([]);
+});
+
 test('a route without elevation data shows its length and no graph', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   const name = 'E2E flat route';

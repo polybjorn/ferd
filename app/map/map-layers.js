@@ -389,7 +389,12 @@ export function mapScheduler(map) {
 export function cleanupMap() {
   if (state.currentElevation) {
     const controls = Array.isArray(state.currentElevation) ? state.currentElevation : [state.currentElevation];
-    for (const ctrl of controls) { try { ctrl.remove(); } catch {} }
+    for (const ctrl of controls) {
+      try { ctrl.remove(); } catch {}
+      // The control builds its chart once its own modules have loaded, removed
+      // or not, and would then reach for the map it no longer has.
+      for (const step of ['_initChart', '_initButton', '_initSummary', '_initMarker', '_initLayer', 'fire']) ctrl[step] = () => ctrl;
+    }
     state.currentElevation = null;
   }
   if (state._currentMapResizeObserver) {
