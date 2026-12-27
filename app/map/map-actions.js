@@ -1,4 +1,4 @@
-import { displayRegion, manifestRoutes, state } from '../core.js';
+import { coveredLeft, displayRegion, manifestRoutes, setMapHash, state } from '../core.js';
 import { dataLayer } from '../store.js';
 import { html } from '../view.js';
 import { PlacePopup, popupElement } from './popups.js';
@@ -29,7 +29,7 @@ import { t } from '../i18n.js';
  */
 export function goToPlace(map, place) {
   revealPlaceMarker(map, place);
-  history.replaceState(null, '', '#/?focus=place:' + encodeURIComponent(place.name));
+  setMapHash('#/?focus=place:' + encodeURIComponent(place.name));
 }
 /**
  * @param {LeafletMap} map
@@ -37,7 +37,7 @@ export function goToPlace(map, place) {
  */
 export function goToRoute(map, key) {
   const entry = (state._routeLayers || []).find((/** @type {RouteRecord} */ t) => t.route.key === key);
-  history.replaceState(null, '', '#/?focus=route:' + encodeURIComponent(key));
+  setMapHash('#/?focus=route:' + encodeURIComponent(key));
   if (entry) {
     // Route is already loaded - fit to its actual bounds and open
     // the popup directly.
@@ -46,7 +46,7 @@ export function goToRoute(map, key) {
     entry.layer.eachLayer((/** @type {LeafletLayer} */ l) => { if (l.getBounds) layers.push(l); });
     if (layers.length) {
       const b = layers[0].getBounds();
-      if (b.isValid()) map.fitBounds(b, { padding: [40, 40] });
+      if (b.isValid()) map.fitBounds(b, { paddingTopLeft: [coveredLeft() + 40, 40], paddingBottomRight: [40, 40] });
       if (entry.layer.openPopup) entry.layer.openPopup(b.getCenter());
     }
     return;
@@ -57,7 +57,7 @@ export function goToRoute(map, key) {
   const route = manifestRoutes().find(rt => rt.key === key);
   if (route && route.bbox && route.bbox.length === 4) {
     const b = L.latLngBounds([route.bbox[0], route.bbox[1]], [route.bbox[2], route.bbox[3]]);
-    if (b.isValid()) map.fitBounds(b, { padding: [40, 40] });
+    if (b.isValid()) map.fitBounds(b, { paddingTopLeft: [coveredLeft() + 40, 40], paddingBottomRight: [40, 40] });
   }
 }
 /** @param {number} size */
@@ -233,4 +233,15 @@ function animatePlaceCardOut(slug) {
     card.style.borderBottomWidth = '0';
     setTimeout(resolve, 190);
   });
+}
+
+/** Moves the map on screen to a place or route and opens it; false when it is not there to open. @param {{ type: string, name: string, slug?: string }} focus */
+export function showOnMap(focus) {
+  const map = state.currentMap;
+  if (!map) return false;
+  if (focus.type === 'route') { goToRoute(map, focus.name); return true; }
+  const place = (state.places || []).find(p => p._slug === (focus.slug || focus.name) || p.name === focus.name);
+  if (focus.type !== 'place' || !place) return false;
+  revealPlaceMarker(map, place);
+  return true;
 }

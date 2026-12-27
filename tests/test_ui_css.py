@@ -186,8 +186,7 @@ class ThemeContrast(unittest.TestCase):
     self.assertNotRegex(FRONTEND, r"(?<![-\w])color:[^;}\n]*--status-")
 
   def test_place_status_is_fill_not_colour(self):
-    for selector in (r"\.dot-visited", r"\.dot-want",
-                     r"\.popup-area-item::before", r"\.popup-area-item\.done::before"):
+    for selector in (r"\.popup-area-item::before", r"\.popup-area-item\.done::before"):
       rule = re.search(selector + r" \{([^}]*)\}", FRONTEND)
       self.assertIsNotNone(rule, selector)
       self.assertIn("var(--text)", rule.group(1), selector)

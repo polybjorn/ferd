@@ -1,4 +1,4 @@
-import { state } from './core.js';
+import { setMapHash, state } from './core.js';
 import { isReadOnly } from './server.js';
 import { deletePlaceItem, deleteRouteItem, openPlacePopup } from './map/index.js';
 import { openEditTrailMetadataModal } from './routes/route-meta.js';
@@ -33,7 +33,7 @@ export function openMapPlaceContextMenu(place, oe, map) {
   const items = [];
   items.push({ label: t('menu.open'), onClick: function() {
     openPlacePopup(map, place);
-    history.replaceState(null, '', focusHash('place', place._slug || place.name));
+    setMapHash(focusHash('place', place._slug || place.name));
   } });
   if (Array.isArray(place.sources) && place.sources.length) {
     items.push({ label: t('popup.source'), onClick: function() { window.open(/** @type {string[]} */ (place.sources)[0], '_blank', 'noopener'); } });

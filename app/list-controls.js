@@ -5,6 +5,8 @@ import { _selPopover, closeSelectPopover, enhanceSelectsIn, openMultiSelectList 
 import { listView, listViewOptions } from './history.js';
 import { html, usePageVisit, useEffect, useLayoutEffect, useRef, useState } from './view.js';
 import { t } from './i18n.js';
+import { listColumnOpen } from './list-column.js';
+import { applyMapFilters, resetMapFilters } from './map/index.js';
 
 // Controls the list pages share: the search box, the filter and view
 // popovers, the Add button in the nav, and the phone's Lists tabs.
@@ -60,10 +62,21 @@ export function IndexControls({ placeholder, search, onSearch, count, kind, onVi
   </div>`;
 }
 
-/** A list group's category colour, which only the data knows. @param {{ category: string }} props */
-export function CategoryDot({ category }) {
-  const colour = (category && /** @type {Record<string, string>} */ (state.categoryColors)[category]) || 'var(--muted)';
-  return html`<span class="group-color-dot" style=${'background:' + colour}></span>`;
+/** @param {string} category */
+export function categoryColour(category) {
+  return (category && /** @type {Record<string, string>} */ (state.categoryColors)[category]) || 'var(--muted)';
+}
+/**
+ * A list section's name, over a line in the section's own colour.
+ * @param {{ className: string, colour?: string, children?: any }} props
+ */
+export function GroupHeading({ className, colour, children }) {
+  return html`<div class=${className} style=${colour ? '--group-colour:' + colour : undefined}>${children}</div>`;
+}
+/** Marks an entry as visited or completed; one that is not has nothing. @param {{ on: boolean, label: string }} props */
+export function Tick({ on, label }) {
+  return html`<span class="list-tick">${on && html`<svg role="img" aria-label=${label} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`}</span>`;
 }
 
 const LIST_LABELS = /** @type {Record<string, string>} */ ({ places: 'lists.places', routes: 'lists.routes', areas: 'lists.areas' });
@@ -106,7 +119,7 @@ function ViewPopover({ kind, onView }) {
   return html`<div class="filter-dropdown ui-menu-anchor">
     <button type="button" class="filter-btn" id="view-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="view-popover">${t('lists.view')}</button>
     <div class="ui-menu ui-menu-end" id="view-popover" role="menu" aria-label=${t('lists.view')} hidden>
-      ${listViewOptions(kind).map(o => html`<button type="button" key=${o[0]} class="ui-menu-item" role="menuitemradio" aria-checked=${cur === o[0] ? 'true' : 'false'} data-view=${o[0]} onClick=${() => {
+      ${listViewOptions().map(o => html`<button type="button" key=${o[0]} class="ui-menu-item" role="menuitemradio" aria-checked=${cur === o[0] ? 'true' : 'false'} data-view=${o[0]} onClick=${() => {
         setPref(kind + '-view', o[0]);
         onView();
       }}>${o[1]}</button>`)}
@@ -150,4 +163,20 @@ export function TagFilterButton({ options, filters, onChange }) {
  */
 export function withCurrent(values, current) {
   return current !== 'all' && !values.includes(current) ? values.concat([current]) : values;
+}
+
+/** Narrows the map beside an open list to the entries it shows; null shows them all. @param {'places' | 'routes' | 'areas'} kind @param {string[] | null} ids */
+export function useMapFilter(kind, ids) {
+  const visit = usePageVisit();
+  useEffect(() => {
+    if (listColumnOpen() !== kind || (!ids && !state._listFilter)) return;
+    state._listFilter = ids && { [kind]: new Set(ids) };
+    applyMapFilters();
+  }, [ids && ids.join('\n'), visit]);
+}
+
+/** Says how many entries the map's own filters keep out of the list beside it. @param {{ count: number, onShow: () => void }} props */
+export function HiddenOnMap({ count, onShow }) {
+  return count > 0 && html`<p class="list-hidden">${t('lists.hiddenOnMap', { count })}
+    <button type="button" class="ui-button ui-button-quiet" id="list-show-all" onClick=${() => { resetMapFilters(); onShow(); }}>${t('lists.showAll')}</button></p>`;
 }

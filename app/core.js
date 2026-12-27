@@ -191,6 +191,8 @@ export const state = {
   showPlanned: true,
   showPlaces: true,
   showTrails: true,
+  // What an open list narrows the map to: the ids that pass its search and filters.
+  _listFilter: /** @type {{places?: Set<string>, routes?: Set<string>, areas?: Set<string>} | null} */ (null),
   // unified-map layer refs
   _placeRecords: /** @type {Place[] | null} */ (null),
   _placeClusterGroup: /** @type {any} */ (null),
@@ -511,3 +513,13 @@ export function reduceMotion() {
 export function manifestRoutes() {
   return ((state.manifest && state.manifest.regions) || []).flatMap(region => region.routes);
 }
+
+// The width of map the open list column covers.
+export function coveredLeft() {
+  const el = document.getElementById('list-column');
+  return el ? el.offsetWidth : 0;
+}
+
+// While a list is open the address names the list, so a pick on the map leaves it.
+/** @param {string} hash */
+export function setMapHash(hash) { if (!coveredLeft()) history.replaceState(null, '', hash); }

@@ -46,7 +46,7 @@ test('a fast hash change mounts only the newest list page', async ({ page, baseU
 test('a list page left for another and the map comes back as it was left', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   // The demo's places outgrow a short window, so there is a scroll to keep.
-  if (!isPhone(info)) await page.setViewportSize({ width: 1024, height: 480 });
+  if (!isPhone(info)) await page.setViewportSize({ width: 1024, height: 320 });
   await signIn(page, '#/places');
   await expect(page.locator('.place-card').first()).toBeVisible();
   const app = page.locator('#app');

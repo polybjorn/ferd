@@ -13,14 +13,15 @@ import { rebuildMapFilterPanel } from './map-panel.js';
 import { applyMapFilters } from './place-layer.js';
 import { flushMapSync } from './sync.js';
 import { trustedScriptUrl } from '../trusted-types.js';
-export { areaFadeOut, routesInArea } from './area-layer.js';
+export { areaAllowed, areaFadeOut, routesInArea } from './area-layer.js';
 export { showResultOnMap } from './map-phone.js';
 export { syncCountriesOnMap } from './country-layer.js';
-export { renderUnifiedMap } from './home-map.js';
+export { fillMapAdd, renderUnifiedMap, resetMapFilters } from './home-map.js';
 export {
   deletePlaceItem,
   deleteRouteItem,
   openPlacePopup,
+  showOnMap,
 } from './map-actions.js';
 export { applyCoverMinZoom, cleanupMap, parseOverlays, TOPO_CREDITS } from './map-layers.js';
 export { refreshPlaceMarkerIcons } from './map-markers.js';
@@ -31,7 +32,7 @@ export {
   refreshPlacesPresentation,
 } from './map-popups.js';
 export { enterPickCoordsMode } from './pick-coords.js';
-export { swapPlaceClusterGroup } from './place-layer.js';
+export { applyMapFilters, liftPlace, placeAllowed, routeAllowed, swapPlaceClusterGroup } from './place-layer.js';
 export { fetchGpxText, refreshTrailWeights } from './route-layer.js';
 export { bindMapToStore, homeMapMounted } from './sync.js';
 
@@ -122,4 +123,11 @@ export function fitAddedAreas(before) {
   const bounds = L.latLngBounds();
   for (const x of added) bounds.extend(x.layer.getBounds());
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
+}
+
+// A popup opened under the list column would be hidden by it, so popups keep
+// clear of the width it covers.
+/** @param {number} px */
+export function setMapCover(px) {
+  if (typeof L !== 'undefined') L.Popup.prototype.options.autoPanPaddingTopLeft = px ? [px + 10, 5] : null;
 }

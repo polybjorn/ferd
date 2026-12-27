@@ -1,14 +1,16 @@
 import { state } from './core.js';
 import { historyEnabled, listsHash, placesEnabled, routesEnabled } from './prefs.js';
-import { renderUnifiedMap, showTrailDetail } from './map/index.js';
+import { homeMapMounted, renderUnifiedMap, showTrailDetail } from './map/index.js';
 import { DIALOG_STYLES, LIST_STYLES, withStyles } from './lazy-open.js';
 import { unmountPage } from './view.js';
+import { closeListColumn, dropListColumn, listColumnOpen, prepareListColumn } from './list-column.js';
+import { t } from './i18n.js';
 
 /** @param {string} type @param {string} slug */
 export function focusHash(type, slug) { return '#/' + type + '/' + slug; }
 
 /** @param {string} hash */
-function parseFocus(hash) {
+export function parseFocus(hash) {
   const base = hash.split('?')[0];
   if (base.startsWith('#/place/')) {
     const slug = decodeURIComponent(base.slice('#/place/'.length));
@@ -62,16 +64,21 @@ export function router() {
   if (navActions) navActions.replaceChildren();
   const hash = location.hash || '#/';
   const base = hash.split('?')[0];
+  const onMap = base === '#/' || base === '#' || base === '#/map';
+  if (onMap && state._navByHash && listColumnOpen() && homeMapMounted() && !parseFocus(hash)) { closeListColumn(); return; }
+  if (!['#/places', '#/routes', '#/areas', '#/history'].includes(base)) dropListColumn();
   if (base.startsWith('#/place/') || base.startsWith('#/route/')) return renderUnifiedMap(parseFocus(hash));
-  if (base === '#/' || base === '#' || base === '#/map') return renderUnifiedMap(parseFocus(hash));
+  if (onMap) return renderUnifiedMap(parseFocus(hash));
   // Replaced rather than pushed, so Back skips the step to the tab.
   if (base === '#/lists') { location.replace(listsHash()); return; }
   if (base === '#/places') {
     if (!placesEnabled()) { location.hash = '#/'; return; }
+    prepareListColumn('places', t('lists.places'));
     return mountLazy(() => withStyles(import('./places/places-page.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderPlacesIndex());
   }
   if (base === '#/routes') {
     if (!routesEnabled()) { location.hash = '#/'; return; }
+    prepareListColumn('routes', t('lists.routes'));
     return mountLazy(() => withStyles(import('./routes/routes-page.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderTrailsIndex());
   }
   if (base.startsWith('#/routes/route/')) {
@@ -81,11 +88,13 @@ export function router() {
   }
   if (base === '#/areas') {
     if (!placesEnabled()) { location.hash = '#/'; return; }
+    prepareListColumn('areas', t('lists.areas'));
     return mountLazy(() => withStyles(import('./areas/areas-page.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderAreasIndex());
   }
   if (base === '#/you') return mountLazy(() => withStyles(import('./you.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderYouPage());
   if (base === '#/history') {
     if (!historyEnabled()) { location.hash = '#/'; return; }
+    prepareListColumn('history', t('history.title'));
     return mountLazy(() => withStyles(import('./history.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderHistoryIndex());
   }
   renderUnifiedMap(null);

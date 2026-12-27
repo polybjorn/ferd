@@ -1,4 +1,5 @@
 import { GPX_NS, state } from '../core.js';
+import { routeShown } from './place-layer.js';
 import { applyAuth, routeStatusColor } from '../server.js';
 import { gpxText } from '../store.js';
 import { _geometryPolygons } from '../area-geo.js';
@@ -404,8 +405,7 @@ export function attachGLRoutes(map) {
       visit(record.layer);
     };
     for (const record of state._routeLayers || []) {
-      if (state.hiddenRegions.has(record.region)) continue;
-      if (!(record.completed ? state.showCompleted : state.showPlanned)) continue;
+      if (!routeShown(record)) continue;
       drawRoute(record);
     }
     const data = areaArr.concat(baseArr, topArr);

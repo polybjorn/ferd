@@ -690,6 +690,27 @@ body.nav-float.map-chrome-hidden #map .leaflet-top { top: 0; }
 }
 body:is(.signin-only, .app-booting) .bottom-bar { --ui-bottom-bar-display: none; }
 
+/* A list beside the map on a wide window (list-column.js). */
+#list-column {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 380px;
+  z-index: var(--ui-z-dropdown);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+.list-column-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 2px 0 var(--ui-space-4); }
+#list-column-title { margin: 0; font-size: var(--ui-text-lg); font-weight: 600; }
+#list-column-close svg { width: 20px; height: 20px; }
+#list-column-body { flex: 1; min-height: 0; overflow-y: auto; }
+#app:has(#list-column) .leaflet-left { left: 380px; }
+#app:has(#list-column) .map-panel { display: none; }
+body.map-chrome-hidden #list-column { display: none; }
+body:has(#list-column) .nav-start { clip-path: inset(50%); }
+
 #app:has(#map),
 #app:has(.detail-layout) {
   overflow: hidden;
@@ -800,8 +821,7 @@ body:is(.signin-only, .app-booting) .bottom-bar { --ui-bottom-bar-display: none;
   }
 }
 .place-card { align-items: flex-start; }
-.place-card .ui-dot { margin-top: var(--ui-space-1); }
-.place-card .name { font-size: var(--ui-text-sm); font-weight: 300; }
+.place-card .name { font-size: var(--ui-text-sm); }
 .place-card .note { font-size: var(--ui-text-xs); color: var(--muted); margin-top: var(--ui-space-1); }
 
 .catalog-diff {
@@ -856,12 +876,6 @@ body:is(.signin-only, .app-booting) .bottom-bar { --ui-bottom-bar-display: none;
   #catalog-update-confirm .lbl-default,
   #catalog-update-confirm .lbl-alt { transition: none; }
 }
-
-/* A hollow dot draws its ring as a shadow, since the ui layer owns the fill. */
-.dot-visited { --ui-dot-color: var(--text); }
-.dot-want { --ui-dot-color: transparent; box-shadow: inset 0 0 0 1.5px var(--text); }
-.dot-completed { --ui-dot-color: var(--status-completed); }
-.dot-planned { --ui-dot-color: transparent; box-shadow: inset 0 0 0 1.5px var(--status-planned); }
 
 /* Map view */
 #map {

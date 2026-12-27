@@ -19,6 +19,7 @@ const SCRIPTS = [
 // of one level at a time. tests/test_ui_css.py holds this list to the graph.
 export const MAP_MODULES = [
   '/app/countries.js',
+  '/app/list-column.js',
   '/app/router.js',
   '/app/map/area-layer.js',
   '/app/map/country-layer.js',

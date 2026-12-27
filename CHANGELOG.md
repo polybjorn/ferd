@@ -12,6 +12,8 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 - Settings, Account and Admin are one Settings window, with its pages in a list at the side. On a phone the list comes first, and each page opens from it. The window keeps its size from page to page.
 - What to show in Ferd and the optional fields are tick boxes on Settings > General, and so are what the map opens with and its buttons on Settings > Map.
 - In Settings, each other row has its name at one side and its switch, menu or button at the other. Sessions, tokens and users are lists of the same kind, and what an admin can do to a user is in the menu at the end of the row.
+- On a wide window, Places, Routes, Areas and History open in a column beside the map instead of on a page of their own. Pointing at a place marks its pin, clicking it opens it on the map, and what the list filters out is hidden on the map too.
+- The lists show each entry on one row: a route with its length, an area with how many places and routes it holds, a visit with its rating and date. The photo views are still in the View menu.
 - On a computer, Areas has its own tab beside Places and Routes, and the areas list has an Add button like the other two.
 
 ### Fixed

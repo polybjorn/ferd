@@ -59,10 +59,9 @@ let visits = 0;
 const Visit = createContext(0);
 export function usePageVisit() { return useContext(Visit); }
 
-/** @param {HTMLElement} app */
-function leaveKept(app) {
+function leaveKept() {
   if (!shown) return;
-  shown.scroll = app.scrollTop;
+  if (shown.host.parentElement) shown.scroll = shown.host.parentElement.scrollTop;
   shown.host.remove();
   shown = null;
 }
@@ -73,7 +72,7 @@ export function mountPage(view, keep) {
   if (!app) return;
   visits++;
   if (!keep) {
-    leaveKept(app);
+    leaveKept();
     if (!pageMounted) app.replaceChildren();
     render(h(Visit.Provider, { value: visits }, view), app);
     pageMounted = true;
@@ -89,16 +88,18 @@ export function mountPage(view, keep) {
     page.host.dataset.returned = '';
   }
   const back = page !== shown;
-  if (back) { leaveKept(app); app.replaceChildren(page.host); }
+  // A wide window shows a list in the column over the map.
+  const target = document.getElementById('list-column-body') || app;
+  if (back) { leaveKept(); target.replaceChildren(page.host); }
   // The signals integration skips a component whose props did not change, and
   // a visit must render: a setting may have changed while the page was away.
   render(h(Visit.Provider, { value: visits }, cloneElement(view, { visit: visits })), page.host);
   shown = page;
   if (back) {
-    app.scrollTop = page.scroll;
+    target.scrollTop = page.scroll;
     // bar-motion reads a scroll it did not see coming as the user's, and
     // would take a jump back down the list for a scroll down.
-    app.dispatchEvent(new Event('scrollrestore'));
+    target.dispatchEvent(new Event('scrollrestore'));
   }
 }
 // A view mounted inside imperative page markup (the route detail's meta
@@ -114,7 +115,7 @@ export function unmountPage() {
   extraRoots.forEach(el => render(null, el));
   extraRoots.clear();
   const app = document.getElementById('app');
-  if (app) leaveKept(app);
+  leaveKept();
   if (!pageMounted) return;
   pageMounted = false;
   if (app) render(null, app);

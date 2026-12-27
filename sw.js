@@ -80,6 +80,7 @@ const SHELL_ASSETS = [
   '/app/modal.js',
   '/app/places-list.js',
   '/app/places/places-page.js',
+  '/app/list-column.js',
   '/app/list-controls.js',
   '/app/places/add-place.js',
   '/app/places/edit-place.js',

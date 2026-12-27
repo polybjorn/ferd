@@ -1,4 +1,4 @@
-import { colourClass, reduceMotion, state } from '../core.js';
+import { colourClass, coveredLeft, reduceMotion, setMapHash, state } from '../core.js';
 import { rideZoomAnim } from './map-layers.js';
 
 // WebKit frees a removed canvas's backing store lazily and caps the total, so
@@ -249,9 +249,9 @@ const PlaceCanvasLayer = L.Layer.extend({
     };
     if (Math.floor(map.getZoom()) !== targetZoom) {
       map.once('moveend', open);
-      map.setView([place.lat, place.lon], targetZoom);
+      map.setView(clearCentre(map, place, targetZoom), targetZoom);
     } else {
-      map.setView([place.lat, place.lon], targetZoom);
+      map.setView(clearCentre(map, place, targetZoom), targetZoom);
       setTimeout(open, 60);
     }
   },
@@ -414,17 +414,21 @@ const PlaceCanvasLayer = L.Layer.extend({
     const pinStyle = (typeof getPinStyle === 'function') ? getPinStyle() : 'ring';
     const catColors = /** @type {Record<string, string>} */ ((state && state.categoryColors) || {});
     const ink = mapInk();
-    for (const f of features) {
+    const lifted = this._liftedPlaceId;
+    const top = lifted ? features.find((/** @type {any} */ f) => f.properties.cluster
+      ? this._supercluster.getLeaves(f.properties.cluster_id, Infinity).some((/** @type {any} */ leaf) => leaf.properties.place.id === lifted)
+      : f.properties.place.id === lifted) : null;
+    for (const f of top ? features.filter((/** @type {any} */ f) => f !== top).concat([top]) : features) {
       const coords = f.geometry.coordinates;
       const projected = crs.latLngToPoint(L.latLng(coords[1], coords[0]), z);
       const pt = projected.subtract(pixelOrigin);
       if (f.properties.cluster) {
-        this._drawCluster(ctx, pt, f.properties.point_count, ink);
+        this._drawCluster(ctx, pt, f.properties.point_count, ink, f === top ? 1.3 : 1);
       } else {
         const place = f.properties.place;
         const color = catColors[place.category] || '#888';
         ctx.globalAlpha = place.id === this._fadingPlaceId ? this._fadeAlpha : 1;
-        this._drawMarker(ctx, pt, place, color, markerSize, pinStyle, ink);
+        this._drawMarker(ctx, pt, place, color, f === top ? markerSize * 1.5 : markerSize, pinStyle, ink);
         ctx.globalAlpha = 1;
       }
     }
@@ -521,9 +525,9 @@ const PlaceCanvasLayer = L.Layer.extend({
     }
   },
 
-  /** @param {CanvasRenderingContext2D} ctx @param {Pt} pt @param {number} count @param {MapInk} ink */
-  _drawCluster: function(ctx, pt, count, ink) {
-    const r = clusterDiscRadius(count);
+  /** @param {CanvasRenderingContext2D} ctx @param {Pt} pt @param {number} count @param {MapInk} ink @param {number} [scale] */
+  _drawCluster: function(ctx, pt, count, ink, scale = 1) {
+    const r = clusterDiscRadius(count) * scale;
     ctx.beginPath();
     discPath(ctx, pt.x, pt.y, r + HALO);
     paintHalo(ctx, ink);
@@ -630,7 +634,7 @@ const PlaceCanvasLayer = L.Layer.extend({
         Math.min(this._map.getMaxZoom() || 18, expandZoom));
     } else {
       const place = target.properties.place;
-      history.replaceState(null, '', focusHash('place', place._slug || place.name));
+      setMapHash(focusHash('place', place._slug || place.name));
       openPlacePopup(this._map, place);
     }
   },
@@ -661,14 +665,40 @@ export function swapPlaceClusterGroup() {
 // The filter sheet counts what these let through, so the count and the map
 // cannot disagree.
 /** @param {Place} p */
-export function placeShown(p) {
+export function placeAllowed(p) {
   if (state.hiddenCategories.has(p.category)) return false;
   return p.visited ? state.showVisited : state.showWant;
 }
+
+/** @param {Place} p */
+export function placeShown(p) {
+  const only = state._listFilter?.places;
+  return placeAllowed(p) && (!only || only.has(p.id || p._slug || ''));
+}
 /** @param {{ region: string, completed: boolean }} t */
-export function routeShown(t) {
+export function routeAllowed(t) {
   if (state.hiddenRegions.has(t.region)) return false;
   return t.completed ? state.showCompleted : state.showPlanned;
+}
+
+/** @param {{ region: string, completed: boolean, route: ManifestRoute }} t */
+export function routeShown(t) {
+  const only = state._listFilter?.routes;
+  return routeAllowed(t) && (!only || only.has(t.route.key));
+}
+
+/** Draws one place's pin larger and on top, as its row is pointed at. @param {string | null} id */
+export function liftPlace(id) {
+  const cg = state._placeClusterGroup;
+  if (!cg || (cg._liftedPlaceId || null) === id) return;
+  cg._liftedPlaceId = id;
+  cg._redraw();
+}
+
+// Halfway across the whole map can be behind the list column; this is halfway across what it leaves free.
+/** @param {LeafletMap} map @param {Place} place @param {number} zoom */
+function clearCentre(map, place, zoom) {
+  return map.unproject(map.project([place.lat, place.lon], zoom).subtract([coveredLeft() / 2, 0]), zoom);
 }
 
 export function applyMapFilters() {

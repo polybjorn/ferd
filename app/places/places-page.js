@@ -1,8 +1,8 @@
-import { displayCategory, setActiveTab, setCrumb, sortedCategorySlugs, state } from '../core.js';
+import { displayCategory, sortedCategorySlugs, state } from '../core.js';
 import { isReadOnly } from '../server.js';
 import { catalogCache, labels, places } from '../store.js';
 import { collectTags, tagsIncludeAll } from '../tags.js';
-import { cleanupMap, deletePlaceItem } from '../map/index.js';
+import { deletePlaceItem, liftPlace, placeAllowed } from '../map/index.js';
 import { getShowField, setPref } from '../prefs.js';
 import { openEditPlaceModal } from './edit-place.js';
 import { focusHash } from '../router.js';
@@ -12,7 +12,8 @@ import {
   findCatalogUpdate, groupAndSort, isCatalogOrphan, letterBucket, openCatalogBulkUpdateModal,
   openCatalogUpdateModal, placesWithCatalogUpdates,
 } from '../places-list.js';
-import { CategoryDot, IndexControls, FilterSelect, ListTabs, TagFilterButton, useFilters, useNavAdd, withCurrent } from '../list-controls.js';
+import { categoryColour, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
+import { enterList, listColumnOpen, openEntry } from '../list-column.js';
 import { listView } from '../history.js';
 import { Fragment, html, mountPage, useEffect, useRef } from '../view.js';
 import { t, compareNames } from '../i18n.js';
@@ -49,9 +50,7 @@ function placeMatches(p, f, hasUpdate) {
 const FOCUS_RE = /^(top|bottom|center|left|right|\d{1,3}%\s+\d{1,3}%)$/;
 
 export function renderPlacesIndex() {
-  setActiveTab('places');
-  setCrumb(t('lists.places'));
-  cleanupMap();
+  enterList('places', t('lists.places'));
   setPref('lists-tab', 'places');
   mountPage(html`<${PlacesPage} />`, 'places');
 }
@@ -70,7 +69,7 @@ const ICON_BOOK = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 /** @param {any} p */
 function menuItems(p) {
   const items = /** @type {any[]} */ ([]);
-  items.push({ label: t('lists.openOnMap'), onClick: () => { location.hash = '#/?focus=place:' + encodeURIComponent(p.name); } });
+  items.push({ label: t('lists.openOnMap'), onClick: () => { openEntry('#/?focus=place:' + encodeURIComponent(p.name)); } });
   if (Array.isArray(p.sources) && p.sources.length) {
     items.push({ label: t('lists.openSource'), onClick: () => { window.open(p.sources[0], '_blank', 'noopener'); } });
   }
@@ -102,17 +101,18 @@ function PlaceCard({ p, view, showImage, showNote }) {
   };
   const focus = typeof p.image_focus === 'string' && FOCUS_RE.test(p.image_focus.trim()) ? p.image_focus.trim() : '';
   const tags = getShowField('tags') && Array.isArray(p.tags) && p.tags.length ? p.tags : null;
-  const row = html`<span class=${'ui-dot ' + (p.visited ? 'dot-visited' : 'dot-want')}></span>
-    <div class="place-text">
+  const catalog = p.from_catalog && html`<button type="button" class=${'catalog-mark' + (orphan ? ' orphan' : (upd ? ' update-available' : ''))}
+      data-place-slug=${p._slug || ''} onClick=${openUpdate}
+      title=${orphan ? t('places.orphan') : updateTitle(p)}>${orphan ? ICON_ORPHAN : ICON_BOOK}</button>`;
+  const row = html`<div class="place-text">
       <div class="name">${p.name}</div>
       ${p.note && showNote && html`<div class="note">${p.note}</div>`}
-      ${tags && html`<div class="place-tags">${tags.map((/** @type {string} */ t) => html`<span class="ui-badge ui-badge-pill tag" key=${t}>${'#' + t}</span>`)}</div>`}
+      ${view !== 'grid' && tags && html`<div class="place-tags">${tags.map((/** @type {string} */ t) => html`<span class="ui-badge ui-badge-pill tag" key=${t}>${'#' + t}</span>`)}</div>`}
     </div>
-    ${p.from_catalog && html`<button type="button" class=${'catalog-mark' + (orphan ? ' orphan' : (upd ? ' update-available' : ''))}
-      data-place-slug=${p._slug || ''} onClick=${openUpdate}
-      title=${orphan ? t('places.orphan') : updateTitle(p)}>${orphan ? ICON_ORPHAN : ICON_BOOK}</button>`}`;
+    ${catalog}<${Tick} on=${!!p.visited} label=${t('lists.visited')} />`;
   return html`<div class="place-card" ref=${ref} data-place-id=${p.id || ''} data-place-name=${p.name} data-place-slug=${p._slug || ''}
-    onClick=${() => { location.hash = focusHash('place', p._slug || p.name); }}>
+    onClick=${() => openEntry(focusHash('place', p._slug || p.name))}
+    onMouseEnter=${() => liftPlace(p.id)} onMouseLeave=${() => liftPlace(null)}>
     ${view === 'grid' ? row : html`
       ${p.image && showImage
         ? html`<img class="card-media" src=${p.image} alt="" style=${focus ? 'object-position:' + focus : undefined} loading="lazy" decoding="async"
@@ -133,84 +133,18 @@ function showOnlyCategory(cat) {
   location.hash = '#/';
 }
 
-// Cards are centered within each section, so a section's leftmost card is
-// indented from the section edge. Pure CSS can't put the header above that
-// moving edge, so shift each header to share the leftmost card's left (and,
-// by symmetry, right) inset, measured from the actual card.
-//
-// An IntersectionObserver tracks which sections are on screen; only those are
-// measured per resize frame, and a section gets aligned as it scrolls into
-// view. Reads are batched ahead of writes to keep it to about one reflow.
-/** @param {{ current: HTMLElement | null }} listRef */
-function useHeaderAlignment(listRef) {
-  const visible = useRef(/** @type {Set<HTMLElement>} */ (new Set()));
-  const align = () => {
-    const list = listRef.current;
-    if (!list) return;
-    const skip = list.classList.contains('view-compact') || list.classList.contains('view-gallery');
-    const pads = /** @type {Array<[HTMLElement, number]>} */ ([]);
-    visible.current.forEach((/** @type {HTMLElement} */ g) => {
-      const label = /** @type {HTMLElement | null} */ (g.querySelector('.category-label'));
-      if (!label) return;
-      const grid = g.querySelector('.place-grid');
-      const first = grid && grid.querySelector('.place-card');
-      if (skip || !grid || !first) { pads.push([label, 0]); return; }
-      pads.push([label, Math.max(0, Math.round(first.getBoundingClientRect().left - grid.getBoundingClientRect().left))]);
-    });
-    pads.forEach(([label, pad]) => {
-      label.style.marginLeft = pad ? pad + 'px' : '';
-      label.style.marginRight = pad ? pad + 'px' : '';
-    });
-  };
-  const alignRef = useRef(align);
-  alignRef.current = align;
-  // Per frame while resizing; only the visible few are measured.
-  useEffect(() => {
-    let raf = 0;
-    const onResize = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => { raf = 0; alignRef.current(); });
-    };
-    window.addEventListener('resize', onResize);
-    return () => { window.removeEventListener('resize', onResize); if (raf) cancelAnimationFrame(raf); };
-  }, []);
-  // Sections come and go with the data, so the observer follows the DOM.
-  useEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-    const groups = /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.category-group'));
-    visible.current.clear();
-    if (typeof IntersectionObserver === 'undefined') {
-      // Without the observer there is nothing to track, so align every section.
-      groups.forEach(g => visible.current.add(g));
-      align();
-      return;
-    }
-    const io = new IntersectionObserver(entries => {
-      let changed = false;
-      entries.forEach(e => {
-        const g = /** @type {HTMLElement} */ (e.target);
-        if (e.isIntersecting) {
-          if (!visible.current.has(g)) { visible.current.add(g); changed = true; }
-        } else {
-          visible.current.delete(g);
-        }
-      });
-      if (changed) align();
-    }, { root: document.getElementById('app'), rootMargin: '200px 0px' });
-    groups.forEach(g => io.observe(g));
-    return () => io.disconnect();
-  });
-}
-
 function PlacesPage() {
   // Read for the subscription: the page follows the places, their labels
   // (category colours) and the catalogue; state.places is their copy.
   places.value; labels.value; catalogCache.value;
   const [f, patch] = useFilters(state.placeFilters);
-  const listRef = useRef(/** @type {HTMLDivElement | null} */ (null));
-  useHeaderAlignment(listRef);
   const canAdd = useNavAdd('add-place-btn', t('place.add'), () => openAddModal(null, 'place'));
+  const filterCount = /** @type {string[]} */ (['status', 'country', 'category', 'catalog']).filter(k => /** @type {Record<string, any>} */ (f)[k] !== 'all').length
+    + (f.tags && f.tags.length ? 1 : 0);
+  const inColumn = listColumnOpen() === 'places';
+  const passing = (state.places || []).filter((/** @type {any} */ p) => placeMatches(p, f, findCatalogUpdate));
+  const filtered = inColumn ? passing.filter(placeAllowed) : passing;
+  useMapFilter('places', f.search.trim() || filterCount ? filtered.map((/** @type {any} */ p) => p.id || p._slug) : null);
   if (!state.places) return html`<div class="app-state" aria-busy="true"><p class="ui-hint" role="status">${t('places.loading')}</p></div>`;
 
   const all = state.places;
@@ -223,7 +157,6 @@ function PlacesPage() {
   // Editors only, and only while catalog updates are pending.
   const pending = canAdd ? placesWithCatalogUpdates().length : 0;
 
-  const filtered = all.filter((/** @type {any} */ p) => placeMatches(p, f, findCatalogUpdate));
   const mode = state.groupBy;
   const byCategory = mode === 'category';
   const byLetter = mode === 'letter';
@@ -235,8 +168,6 @@ function PlacesPage() {
     byCategory || byLetter ? null : compareNames
   );
 
-  const filterCount = /** @type {string[]} */ (['status', 'country', 'category', 'catalog']).filter(k => /** @type {Record<string, any>} */ (f)[k] !== 'all').length
-    + (f.tags && f.tags.length ? 1 : 0);
   const clear = () => {
     if (!f.search && !filterCount) return;
     patch({ search: '', status: 'all', country: 'all', category: 'all', catalog: 'all', tags: [] });
@@ -277,20 +208,18 @@ function PlacesPage() {
   </${IndexControls}>`;
 
   return html`<${ListTabs} current="places" />${controls}
-    <div class=${'category-grid' + (view !== 'grid' ? ' view-' + view : '')} id="place-list" ref=${listRef}>
+    <${HiddenOnMap} count=${passing.length - filtered.length} onShow=${() => patch({})} />
+    <div class=${'category-grid' + (view === 'grid' ? ' list-rows' : ' view-' + view)} id="place-list">
       ${keys.length === 0 && html`<div class="ui-empty" role="status"><p>${t('lists.noMatches')}</p></div>`}
       ${keys.map(key => {
         const items = /** @type {Record<string, any[]>} */ (grouped)[key];
-        const visited = items.filter((/** @type {any} */ p) => p.visited).length;
         return html`<div class="category-group fade-in" key=${key}>
-          <div class="category-label">
-            ${byCategory && html`<${CategoryDot} category=${key} />`}
+          <${GroupHeading} className="category-label" colour=${byCategory ? categoryColour(key) : undefined}>
             ${byCategory
-              ? html`<span class="section-link" data-filter-cat=${key} title=${t('places.showOnlyCategory')} onClick=${() => showOnlyCategory(key)}>${displayCategory(key)}</span>`
+              ? html`<span class="section-link" data-filter-cat=${key} title=${t('places.showOnlyCategory')} onClick=${() => inColumn ? patch({ category: f.category === key ? 'all' : key }) : showOnlyCategory(key)}>${displayCategory(key)}</span>`
               : html`<span>${key}</span>`}
-            <span class="place-count">${'(' + visited + '/' + items.length + ')'}</span>
-          </div>
-          <div class="ui-grid place-grid">
+          <//>
+          <div class=${view === 'grid' ? 'row-list' : 'ui-grid place-grid'}>
             ${items.map((/** @type {any} */ p) => html`<${PlaceCard} key=${p.id || p._slug} p=${p} view=${view} showImage=${showImage} showNote=${showNote} />`)}
           </div>
         </div>`;

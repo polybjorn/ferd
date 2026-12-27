@@ -28,7 +28,14 @@ const IN_VIEW = '.ui-dialog-actions button, #add-body [type=submit]';
  * it names fails the test, so the list cannot outlive what it excuses.
  * @type {{ scenes: string[], projects?: string[], locales?: string[], finding: RegExp, why: string }[]}
  */
-const KNOWN = [];
+const KNOWN = [
+  {
+    scenes: ['routes', 'areas'],
+    projects: ['chromium'],
+    finding: /^layout: section#list-column .* tall inside its padding/,
+    why: 'the column runs the height of the map, however few entries it lists',
+  },
+];
 
 const tap = (/** @type {Page} */ page, /** @type {string} */ selector) => page.locator(selector).first().click();
 

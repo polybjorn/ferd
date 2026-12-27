@@ -1,5 +1,5 @@
 import {
-  addButton, displayCategory, displayRegion, setActiveTab, setCrumb, sortedCategorySlugs, state,
+  addButton, displayCategory, displayRegion, setActiveTab, setCrumb, setMapHash, sortedCategorySlugs, state,
 } from '../core.js';
 import { gpxUrlFor, isReadOnly, routeStatusColor } from '../server.js';
 import { collapseCreditOnPhone, MapPanel } from './map-panel.js';
@@ -18,7 +18,7 @@ import { html, renderFresh } from '../view.js';
 import { t } from '../i18n.js';
 import { popupElement, RoutePopup } from './popups.js';
 import { openPlacePopup, revealPlaceMarker } from './map-actions.js';
-import { applyMapFilters, createPlaceLayerGroup, initUnifiedSearch, placeShown, routeShown } from './place-layer.js';
+import { applyMapFilters, createPlaceLayerGroup, initUnifiedSearch, placeAllowed, routeAllowed } from './place-layer.js';
 import { focusHash } from '../router.js';
 import { getTrailWeightFactor } from '../theme.js';
 import { openAddModal, openMapPlaceContextMenu, openMapRouteContextMenu } from '../lazy-open.js';
@@ -272,7 +272,7 @@ export function renderUnifiedMap(focus) {
       const idx = cands.findIndex(r => r.route.key === state._selectedRouteKey);
       if (idx !== -1 && cands.length > 1) pick = cands[(idx + 1) % cands.length];
       const slug = pick.route._slug || pick.route.key;
-      history.replaceState(null, '', focusHash('route', slug));
+      setMapHash(focusHash('route', slug));
       setSelectedRoute(pick.route.key);
       pick.layer.openPopup(e.latlng);
     } else {
@@ -541,7 +541,11 @@ export function renderUnifiedMap(focus) {
     initUnifiedSearch(map);
   }
 
-  // Add action lives in the nav (left of Menu), like the list pages.
+  fillMapAdd();
+}
+
+// Add action lives in the nav (left of Menu), like the list pages.
+export function fillMapAdd() {
   const navActionsEl = document.getElementById('nav-actions');
   if (navActionsEl && state.auth.authenticated && !isReadOnly() && (placesEnabled() || routesEnabled())) {
     const title = placesEnabled() && routesEnabled()
@@ -693,8 +697,8 @@ function syncFilterControls() {
   const places = state._placeRecords || [];
   /** @type {Record<string, number[]>} */
   const counts = {
-    places: [places.filter(placeShown).length, places.length],
-    routes: [routes.filter(routeShown).length, routes.length],
+    places: [places.filter(placeAllowed).length, places.length],
+    routes: [routes.filter(routeAllowed).length, routes.length],
   };
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-count]')).forEach(el => {
     const [shown, total] = counts[el.dataset.count || ''];
@@ -814,15 +818,19 @@ function bindFilterControls(el) {
   el.addEventListener('change', onStatusChange);
 }
 
+export function resetMapFilters() {
+  state.hiddenCategories.clear();
+  state.hiddenRegions.clear();
+  state.showVisited = state.showWant = state.showCompleted = state.showPlanned = true;
+  applyMapFilters();
+  syncFilterControls();
+}
+
 /** @param {HTMLElement} dialog */
 export function bindFilterSheet(dialog) {
   dialog.addEventListener('click', function(/** @type {MouseEvent} */ e) {
     if (!/** @type {HTMLElement} */ (e.target).closest('[data-filter-reset]')) return;
-    state.hiddenCategories.clear();
-    state.hiddenRegions.clear();
-    state.showVisited = state.showWant = state.showCompleted = state.showPlanned = true;
-    applyMapFilters();
-    syncFilterControls();
+    resetMapFilters();
   });
   bindFilterControls(dialog);
 }

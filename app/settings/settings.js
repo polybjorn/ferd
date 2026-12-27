@@ -32,6 +32,7 @@ import {
   CopyButton, DialogHead, ErrorBox, Field, RadioPills, Toggle, html, openViewModal, useEffect, useRef, usePhone, useState,
 } from '../view.js';
 import { wrappedRouter } from '../router.js';
+import { listColumnOpen } from '../list-column.js';
 
 /** @param {string | null | undefined} ua */
 export function deviceLabel(ua) {
@@ -291,7 +292,8 @@ function setMainFeature(feat, on) {
   refreshTabVisibility();
   // Keeps the menu's phone Places/Routes section in sync.
   renderAuthWidget();
-  if (!refreshMapFeatures()) wrappedRouter();
+  // An open list belongs to the feature too, so it follows the switch.
+  if (!refreshMapFeatures() || listColumnOpen()) wrappedRouter();
 }
 
 // Menu items and the Add modal's Browse tab, none of which touch the map.

@@ -1,16 +1,17 @@
-import { displayRegion, setActiveTab, setCrumb, state } from '../core.js';
+import { displayRegion, formatDistance, state } from '../core.js';
 import { gpxUrlFor, isReadOnly } from '../server.js';
 import { routes } from '../store.js';
 import { collectTags, tagsIncludeAll } from '../tags.js';
-import { cleanupMap, deleteRouteItem, fetchGpxText } from '../map/index.js';
+import { deleteRouteItem, fetchGpxText, routeAllowed } from '../map/index.js';
 import { setPref } from '../prefs.js';
 import { openEditTrailMetadataModal } from './route-meta.js';
 import { groupAndSort, letterBucket } from '../places-list.js';
-import { drawRouteSilhouette, listView } from '../history.js';
+import { drawRouteSilhouette, listView, trackLength } from '../history.js';
+import { enterList, listColumnOpen, openEntry } from '../list-column.js';
 import { attachContextMenu } from '../context-menu.js';
 import { openAddModal } from '../lazy-open.js';
-import { IndexControls, FilterSelect, ListTabs, TagFilterButton, useFilters, useNavAdd, withCurrent } from '../list-controls.js';
-import { Fragment, html, mountPage, useEffect, useRef } from '../view.js';
+import { FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
+import { Fragment, html, mountPage, useEffect, useRef, useState } from '../view.js';
 import { t, compareNames } from '../i18n.js';
 
 // ROUTE-LIST-BEGIN (tests/js/list-filter.test.js runs this block)
@@ -40,9 +41,7 @@ const DIFFICULTIES = /** @type {Record<string, string>} */ ({
 const RATINGS = ['unrated', '1', '2', '3', '4', '5'];
 
 export function renderTrailsIndex() {
-  setActiveTab('routes');
-  setCrumb(t('lists.routes'));
-  cleanupMap();
+  enterList('routes', t('lists.routes'));
   setPref('lists-tab', 'routes');
   mountPage(html`<${RoutesPage} />`, 'routes');
 }
@@ -51,7 +50,7 @@ export function renderTrailsIndex() {
 function menuItems(route, regionName) {
   const items = /** @type {any[]} */ ([]);
   const canEdit = !isReadOnly() && state.auth && state.auth.authenticated;
-  items.push({ label: t('lists.openOnMap'), onClick: () => { location.hash = '#/?focus=route:' + encodeURIComponent(route.key); } });
+  items.push({ label: t('lists.openOnMap'), onClick: () => { openEntry('#/?focus=route:' + encodeURIComponent(route.key)); } });
   items.push({ label: t('lists.openDetail'), onClick: () => { location.hash = '#/routes/route/' + encodeURIComponent(route.key); } });
   if (route.source) items.push({ label: t('lists.openSource'), onClick: () => { window.open(route.source, '_blank', 'noopener'); } });
   if (canEdit) items.push({ label: t('lists.edit'), onClick: () => { openEditTrailMetadataModal(route, regionName); } });
@@ -75,8 +74,10 @@ function RouteCard({ route, region, view }) {
   useEffect(() => {
     if (view !== 'grid' && canvas.current) drawRouteSilhouette(canvas.current, route);
   }, [view, route.file, route.key]);
-  const row = html`<span class=${'ui-dot ' + (route.completed ? 'dot-completed' : 'dot-planned')}></span>
-    <span class="name">${route.name}</span>`;
+  const metres = lengths.get(route.file);
+  const row = html`<span class="name">${route.name}</span>
+    ${metres ? html`<span class="route-length">${formatDistance(metres)}</span>` : null}
+    <${Tick} on=${!!route.completed} label=${t('routes.completed')} />`;
   return html`<div class="route-card" ref=${ref} data-route-key=${route.key}
     onClick=${() => { location.hash = '#/routes/route/' + encodeURIComponent(route.key); }}>
     ${view === 'grid' ? row : html`<canvas class="card-media route-thumb" ref=${canvas} data-route-key=${route.key}></canvas>
@@ -96,6 +97,9 @@ function showOnlyRegion(region) {
   location.hash = '#/';
 }
 
+// Each GPX file's length in metres, kept so a later visit shows it at once.
+const lengths = /** @type {Map<string, number>} */ (new Map());
+
 function RoutesPage() {
   // Read for the subscription; state.manifest is the store's copy.
   routes.value;
@@ -106,9 +110,28 @@ function RoutesPage() {
   // finds the response already cached; the limiter in fetchGpxText keeps the
   // burst polite.
   const files = all.map((/** @type {any} */ r) => r.file).join('\n');
+  const [, setMeasured] = useState(0);
   useEffect(() => {
-    for (const file of files ? files.split('\n') : []) fetchGpxText(gpxUrlFor(file)).catch(() => { /* ignore */ });
+    let live = true;
+    let frame = 0;
+    for (const file of files ? files.split('\n') : []) {
+      fetchGpxText(gpxUrlFor(file)).then((/** @type {string} */ text) => {
+        if (!live || lengths.has(file)) return;
+        lengths.set(file, trackLength(text));
+        // One render for the files that arrive together.
+        frame ||= requestAnimationFrame(() => { frame = 0; setMeasured((/** @type {number} */ n) => n + 1); });
+      }).catch(() => { /* ignore */ });
+    }
+    return () => { live = false; cancelAnimationFrame(frame); };
   }, [files]);
+  const filterCount = /** @type {string[]} */ (['status', 'region', 'difficulty', 'rating']).filter(k => /** @type {Record<string, any>} */ (f)[k] !== 'all').length
+    + (f.tags && f.tags.length ? 1 : 0);
+  const inColumn = listColumnOpen() === 'routes';
+  const entries = (state.manifest ? state.manifest.regions : []).flatMap((/** @type {any} */ r) => r.routes.map((/** @type {any} */ rt) => ({ route: rt, region: r.name })));
+  const passing = entries.filter((/** @type {any} */ e) => routeMatches(e, f));
+  const filtered = inColumn
+    ? passing.filter((/** @type {any} */ e) => routeAllowed({ region: e.region, completed: !!e.route.completed })) : passing;
+  useMapFilter('routes', f.search.trim() || filterCount ? filtered.map((/** @type {any} */ e) => e.route.key) : null);
   if (!state.manifest) return html`<div class="app-state" aria-busy="true"><p class="ui-hint" role="status">${t('routes.loading')}</p></div>`;
 
   const regions = state.manifest.regions;
@@ -121,8 +144,6 @@ function RoutesPage() {
   const regionValues = withCurrent(regionNames.map((/** @type {string} */ n) => n.toLowerCase()), f.region);
   const regionLabel = new Map(regionNames.map((/** @type {string} */ n) => [n.toLowerCase(), displayRegion(n)]));
   const tagOptions = collectTags(all);
-  const entries = regions.flatMap((/** @type {any} */ r) => r.routes.map((/** @type {any} */ rt) => ({ route: rt, region: r.name })));
-  const filtered = entries.filter((/** @type {any} */ e) => routeMatches(e, f));
   const byLetter = state.trailsGroupBy === 'letter';
   const { grouped, keys } = groupAndSort(
     filtered,
@@ -135,8 +156,6 @@ function RoutesPage() {
       return compareNames(a, b);
     }
   );
-  const filterCount = /** @type {string[]} */ (['status', 'region', 'difficulty', 'rating']).filter(k => /** @type {Record<string, any>} */ (f)[k] !== 'all').length
-    + (f.tags && f.tags.length ? 1 : 0);
   const clear = () => {
     if (!f.search && !filterCount) return;
     patch({ search: '', status: 'all', region: 'all', difficulty: 'all', rating: 'all', tags: [] });
@@ -170,18 +189,19 @@ function RoutesPage() {
         <option value="letter">${t('lists.groupByLetter')}</option>
       </select>
     <//>`} />
-    <div class=${'region-grid' + (view !== 'grid' ? ' view-' + view : '')} id="trails-list-mount">
+    <${HiddenOnMap} count=${passing.length - filtered.length} onShow=${() => patch({})} />
+    <div class=${'region-grid' + (view === 'grid' ? ' list-rows' : ' view-' + view)} id="trails-list-mount">
+      ${entries.length > 0 && keys.length === 0 && html`<div class="ui-empty" role="status"><p>${t('lists.noMatches')}</p></div>`}
       ${keys.map(key => {
         const items = /** @type {Record<string, any[]>} */ (grouped)[key];
-        const done = items.filter((/** @type {any} */ e) => e.route.completed).length;
         return html`<div class="region-group fade-in" key=${key}>
-          <div class="region-label">
+          <${GroupHeading} className="region-label">
             ${byLetter
               ? html`<span>${key}</span>`
-              : html`<span class="section-link" data-filter-region=${key} title=${t('routes.showOnlyRegion')} onClick=${() => showOnlyRegion(key)}>${displayRegion(key)}</span>`}
-            <span class="route-count">${'(' + done + '/' + items.length + ')'}</span>
-          </div>
-          <div class="ui-grid ui-grid-fill route-grid">
+              : html`<span class="section-link" data-filter-region=${key} title=${t('routes.showOnlyRegion')} onClick=${() => inColumn
+        ? patch({ region: f.region === key.toLowerCase() ? 'all' : key.toLowerCase() }) : showOnlyRegion(key)}>${displayRegion(key)}</span>`}
+          <//>
+          <div class=${view === 'grid' ? 'row-list' : 'ui-grid ui-grid-fill route-grid'}>
             ${items.map((/** @type {any} */ e) => html`<${RouteCard} key=${e.route.key} route=${e.route} region=${e.region} view=${view} />`)}
           </div>
         </div>`;

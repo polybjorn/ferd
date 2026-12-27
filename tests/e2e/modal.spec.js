@@ -233,7 +233,7 @@ test('the header Add button survives a list page', async ({ page, baseURL }, inf
 
   await page.locator('#tab-places').click();
   await expect(add).toHaveCount(1);
-  await page.locator('#nav-home').click();
+  await page.locator('#list-column-close').click();
   await expect(page.locator('#map-add-btn')).toBeVisible();
   // Preact runs the list page's effect cleanup after the next paint, once the
   // map has put its button in, so look again past that point without retrying.

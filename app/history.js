@@ -1,26 +1,25 @@
-import { GPX_NS, setActiveTab, setCrumb, state } from './core.js';
+import { GPX_NS, state } from './core.js';
 import { gpxUrlFor, isReadOnly } from './server.js';
 import { places, routes } from './store.js';
-import { cleanupMap, deletePlaceItem, deleteRouteItem, fetchGpxText } from './map/index.js';
+import { deletePlaceItem, deleteRouteItem, fetchGpxText, liftPlace } from './map/index.js';
 import { getPref, getShowField, placesEnabled, routesEnabled } from './prefs.js';
 import { openEditTrailMetadataModal, ratingStars } from './routes/route-meta.js';
 import { openEditPlaceModal } from './places/edit-place.js';
 import { nameCollator, findCatalogUpdate, openCatalogUpdateModal } from './places-list.js';
 import { focusHash } from './router.js';
+import { enterList, openEntry } from './list-column.js';
 import { attachContextMenu } from './context-menu.js';
 import { openAddModal } from './lazy-open.js';
-import { FilterSelect, IndexControls, useFilters, useNavAdd, withCurrent } from './list-controls.js';
+import { FilterSelect, GroupHeading, IndexControls, useFilters, useNavAdd, withCurrent } from './list-controls.js';
 import { Fragment, html, mountPage, useEffect, useRef } from './view.js';
-import { t } from './i18n.js';
+import { language, t } from './i18n.js';
 import { parseXml } from './trusted-types.js';
 
 const FOCUS_RE = /^(top|bottom|center|left|right|\d{1,3}%\s+\d{1,3}%)$/;
 const RATINGS = ['unrated', '1', '2', '3', '4', '5'];
 
 export function renderHistoryIndex() {
-  setActiveTab('history');
-  setCrumb(t('history.title'));
-  cleanupMap();
+  enterList('history', t('history.title'));
   mountPage(html`<${HistoryIndex} />`, 'history');
 }
 
@@ -102,7 +101,7 @@ function menuItems(e) {
   const canEdit = !isReadOnly() && state.auth && state.auth.authenticated;
   if (e.kind === 'place') {
     const place = e.place;
-    items.push({ label: t('lists.openOnMap'), onClick: () => { location.hash = '#/?focus=place:' + encodeURIComponent(place.name); } });
+    items.push({ label: t('lists.openOnMap'), onClick: () => { openEntry('#/?focus=place:' + encodeURIComponent(place.name)); } });
     if (Array.isArray(place.sources) && place.sources.length) {
       items.push({ label: t('lists.openSource'), onClick: () => { window.open(place.sources[0], '_blank', 'noopener'); } });
     }
@@ -116,7 +115,7 @@ function menuItems(e) {
     }
   } else {
     const route = e.route;
-    items.push({ label: t('lists.openOnMap'), onClick: () => { location.hash = '#/?focus=route:' + encodeURIComponent(route.key); } });
+    items.push({ label: t('lists.openOnMap'), onClick: () => { openEntry('#/?focus=route:' + encodeURIComponent(route.key)); } });
     items.push({ label: t('lists.openDetail'), onClick: () => { location.hash = '#/routes/route/' + encodeURIComponent(route.key); } });
     if (route.source) items.push({ label: t('lists.openSource'), onClick: () => { window.open(route.source, '_blank', 'noopener'); } });
     if (canEdit) items.push({ label: t('lists.edit'), onClick: () => { openEditTrailMetadataModal(route, e.region); } });
@@ -126,6 +125,13 @@ function menuItems(e) {
     }
   }
   return items;
+}
+
+/** The part of a date its year heading leaves out: "2 June", or "June" for a month alone. @param {string} date YYYY, YYYY-MM or YYYY-MM-DD */
+function dayInYear(date) {
+  const [year, month, day] = date.split('-').map(Number);
+  if (!month) return '';
+  return new Intl.DateTimeFormat(language() === 'en' ? 'en-GB' : language(), day ? { day: 'numeric', month: 'long' } : { month: 'long' }).format(new Date(year, month - 1, day || 1));
 }
 
 /** @param {{ e: any, view: string, show: Record<string, boolean> }} props */
@@ -141,6 +147,16 @@ function HistoryCard({ e, view, show }) {
   useEffect(() => {
     if (route && canvas.current) drawRouteSilhouette(canvas.current, route);
   }, [view, route && route.file, route && route.key]);
+  const date = !!e.date && show.date;
+  const stars = !!e.rating && show.rating;
+  if (view === 'grid') {
+    return html`<div class="history-card" ref=${ref} onClick=${() => openEntry(e.href)}
+    onMouseEnter=${() => liftPlace(e.kind === 'place' ? e.place.id : null)} onMouseLeave=${() => liftPlace(null)}>
+      <span class="history-name">${e.name}</span>
+      ${stars && html`<span class="history-stars" title=${e.rating + '/5'}>${ratingStars(e.rating)}</span>`}
+      <span class="row-info history-day">${date && dayInYear(e.date)}</span>
+    </div>`;
+  }
   let media;
   if (e.kind === 'place' && e.image && show.image) {
     const focus = typeof e.image_focus === 'string' && FOCUS_RE.test(e.image_focus.trim()) ? e.image_focus.trim() : '';
@@ -155,9 +171,8 @@ function HistoryCard({ e, view, show }) {
     // with entries that have one.
     media = html`<div class="history-image-spacer"></div>`;
   }
-  const date = !!e.date && show.date;
-  const stars = !!e.rating && show.rating;
-  return html`<div class="history-card" ref=${ref} onClick=${() => { location.hash = e.href; }}>
+  return html`<div class="history-card" ref=${ref} onClick=${() => openEntry(e.href)}
+    onMouseEnter=${() => liftPlace(e.kind === 'place' ? e.place.id : null)} onMouseLeave=${() => liftPlace(null)}>
     ${media}
     <div class="history-body">
       <div class="history-head">
@@ -228,10 +243,10 @@ export function HistoryPage() {
       <//>
     <//>`} />
     ${groups.length
-      ? html`<div class=${'history-list ' + view}>
+      ? html`<div class=${'history-list ' + (view === 'grid' ? 'list-rows' : view)}>
           ${groups.map(g => html`<div class="history-group fade-in" key=${g.label}>
-            <div class="history-year">${g.label}</div>
-            <div class="history-cards">
+            <${GroupHeading} className="history-year">${g.label}<//>
+            <div class=${view === 'grid' ? 'row-list' : 'history-cards'}>
               ${g.items.map(e => html`<${HistoryCard} key=${e.key} e=${e} view=${view} show=${show} />`)}
             </div>
           </div>`)}
@@ -241,18 +256,17 @@ export function HistoryPage() {
 
 // [value, label key]; the labels are looked up when asked for.
 const LIST_VIEWS = [['grid', 'lists.viewGrid'], ['compact', 'lists.viewCompact'], ['gallery', 'lists.viewGallery']];
-const HISTORY_VIEWS = [['compact', 'lists.viewCompact'], ['gallery', 'lists.viewGallery']];
-/** The layouts a list page offers as [value, label], its default first. @param {string} kind */
-export function listViewOptions(kind) {
-  return (kind === 'history' ? HISTORY_VIEWS : LIST_VIEWS).map(([v, key]) => [v, t(key)]);
+/** The layouts a list page offers as [value, label], its default first. */
+export function listViewOptions() {
+  return LIST_VIEWS.map(([v, key]) => [v, t(key)]);
 }
 
-// Layout for a list page, from its `<kind>-view` pref: 'grid' (multi-column
-// cards, Places and Routes only), 'compact' (single-column cards) or
+// Layout for a list page, from its `<kind>-view` pref: 'grid' (one line an
+// entry), 'compact' (single-column cards) or
 // 'gallery' (single column, media on top).
 /** @param {string} kind 'places', 'routes' or 'history' */
 export function listView(kind) {
-  const opts = listViewOptions(kind);
+  const opts = listViewOptions();
   const v = getPref(kind + '-view', opts[0][0]);
   return opts.some(o => o[0] === v) ? v : opts[0][0];
 }
@@ -293,6 +307,21 @@ function gpxSegments(text) {
     }
   }
   return segments;
+}
+
+/** A GPX track's length in metres, along the ground. @param {string} text */
+export function trackLength(text) {
+  const rad = Math.PI / 180;
+  let sum = 0;
+  for (const pts of gpxSegments(text)) {
+    for (let i = 1; i < pts.length; i++) {
+      const [a, b] = [pts[i - 1], pts[i]];
+      const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2
+        + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2;
+      sum += 2 * 6371000 * Math.asin(Math.sqrt(h));
+    }
+  }
+  return sum;
 }
 
 // Shared silhouette renderer: draw a route's GPX track shape onto a canvas,

@@ -1,4 +1,4 @@
-import { manifestRoutes, reduceMotion, state } from '../core.js';
+import { coveredLeft, manifestRoutes, reduceMotion, state } from '../core.js';
 import { gpxUrlFor, routeStatusColor } from '../server.js';
 import { compareNames } from '../i18n.js';
 import {
@@ -176,13 +176,17 @@ function markAreasByRoute() {
     }, function() {});
   }
 }
+/** @param {Area} area @param {boolean} visited */
+export function areaAllowed(area, visited) {
+  return !state.hiddenCategories.has(area.category) && (visited ? state.showVisited : state.showWant);
+}
+
 export function applyAreaFilters() {
   const group = state._areaGroup;
   if (!group) return;
   for (const { area, layer, visited } of state._areaLayers || []) {
-    const show = placesEnabled()
-      && !state.hiddenCategories.has(area.category)
-      && (visited ? state.showVisited : state.showWant);
+    const only = state._listFilter?.areas;
+    const show = placesEnabled() && areaAllowed(area, visited) && (!only || only.has(area.id));
     if (show && !group.hasLayer(layer)) group.addLayer(layer);
     else if (!show && group.hasLayer(layer)) group.removeLayer(layer);
   }
@@ -256,6 +260,6 @@ export function revealArea(map, id) {
   if (!entry) return;
   const b = entry.layer.getBounds();
   if (!b.isValid()) return;
-  map.fitBounds(b, { padding: [40, 40] });
+  map.fitBounds(b, { paddingTopLeft: [coveredLeft() + 40, 40], paddingBottomRight: [40, 40] });
   openAreaPopup(map, entry.area, b.getCenter());
 }
