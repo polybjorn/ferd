@@ -65,6 +65,9 @@
 .star-rating .star:hover { transform: scale(1.1); }
 .star-rating .star-clear {
   align-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   margin-left: var(--ui-space-2);
   font-size: var(--ui-text-xs);
   color: var(--muted);
@@ -146,7 +149,6 @@
 .area-result-detail { display: block; margin-top: 0.1rem; }
 .ui-dialog .file-picker .file-name { font-size: var(--ui-text-sm); color: var(--text); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-dialog input[type="file"].file-input-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
-#p-coords-manual { line-height: 24px; }
 .ui-dialog .success-note { font-size: var(--ui-text-sm); color: var(--green, #6db26d); margin-top: var(--ui-space-2); }
 .ui-dialog h3.sessions-h { display: flex; align-items: baseline; gap: var(--ui-space-3); }
 /* The category label input stays outside a .ui-field: its tag sits inside the
@@ -166,14 +168,41 @@
 /* A browse row is a <label>, and kept the dialog label's spacing and size. */
 .ui-dialog .browse-row { margin: var(--ui-space-3) 0 var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--text); }
 
-/* Browse routes and Browse areas (app/add/browse-routes.js, browse-areas.js):
-   one row per catalog entry, its import button at the end. */
-.route-browse-hint { font-size: var(--ui-text-xs); color: var(--muted); padding: var(--ui-space-2) 0; }
-.ui-dialog .route-browse-row { display: flex; align-items: flex-start; gap: var(--ui-space-2); margin: 0; padding: var(--ui-space-2) 0; border-bottom: 1px solid var(--border); }
-.route-browse-text { flex: 1; min-width: 0; display: block; }
-.route-browse-head { display: flex; align-items: center; gap: var(--ui-space-2); width: 100%; }
-.route-browse-name { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.route-browse-meta { display: block; font-size: var(--ui-text-xs); color: var(--muted); }
+/* The Add dialog's catalogue (app/add/browse-catalog.js). */
+.catalog-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-bottom: var(--ui-space-2); }
+.catalog-tools > .ui-field { flex: 1 1 10rem; min-width: 0; }
+@media (max-width: 600px) { .catalog-tools > .ui-field { flex-basis: 100%; } }
+.ui-dialog .catalog-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-height: 3.5rem;
+  margin: 0;
+  padding: var(--ui-space-2) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--ui-text-sm);
+  color: var(--text);
+}
+.ui-dialog .catalog-row:last-child { border-bottom: none; }
+.catalog-row:has(input:enabled) { cursor: pointer; }
+.catalog-text { flex: 1; min-width: 0; }
+.catalog-text > .catalog-name, .catalog-text > .catalog-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.catalog-name { font-weight: 500; }
+.catalog-meta { font-size: var(--ui-text-xs); color: var(--muted); }
+
+/* The file line under the area search. */
+.area-file { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); overflow-wrap: anywhere; }
+.ui-dialog button#a-file-pick {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  min-height: 24px;
+  padding: 0;
+  text-decoration: underline;
+}
+.ui-dialog button#a-file-pick:hover { color: var(--text); }
 .feature-pills { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-top: var(--ui-space-2); }
 @container (max-width: 24rem) {
   [data-panel="general"] .feature-pills:not(.optional-fields) { display: grid; grid-template-columns: repeat(2, 1fr); }
@@ -343,7 +372,7 @@
 .notes-anim .row-note {
   transition: max-height var(--ui-duration-base) ease, opacity var(--ui-duration-fast) ease, margin-top var(--ui-duration-base) ease;
 }
-.row-src { flex: 0 0 auto; font-size: var(--ui-text-xs); color: var(--muted); text-decoration: none; padding: 0.05rem var(--ui-space-2); border: 1px solid var(--control-border); border-radius: var(--ui-radius-full); }
+.row-src { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 24px; font-size: var(--ui-text-xs); color: var(--muted); text-decoration: none; padding: 0.05rem var(--ui-space-2); border: 1px solid var(--control-border); border-radius: var(--ui-radius-full); }
 .row-src:hover { color: var(--text); border-color: var(--text); }
 .ui-dialog .log-row:last-child { border-bottom: none; }
 .ui-dialog .log-row .log-head {
@@ -383,4 +412,15 @@
   color: var(--danger);
   margin: 0;
 }
+/* The Add dialog's forms pair their short fields, so they fit without folds. */
+.ui-dialog:has(#add-body) { --ui-dialog-width: 640px; }
+/* The body and the action row sit inside a pane and its form, and still have
+   to be the dialog's own flex rows for the body to scroll between them. */
+#add-body, .add-pane, .add-pane > form { display: contents; }
+.add-pane[hidden] { display: none; }
+.form-pair { display: flex; flex-wrap: wrap; gap: var(--ui-space-4); }
+.form-pair > * { flex: 1 1 14rem; min-width: 0; }
+/* The Add modal's tabs are its head, whose border is line enough. ui.css draws
+   the row's own line in this colour. */
+.ui-dialog .ui-dialog-head > .ui-tabs { flex: 1; min-width: 0; --ui-dialog-border: transparent; }
 } /* @layer app */

@@ -10,47 +10,69 @@ import { BrowseRoutes } from './browse-routes.js';
 import { BrowseAreas } from './browse-areas.js';
 
 /**
- * @typedef {'place' | 'route' | 'area' | 'browse' | 'routes' | 'areas'} AddTab
+ * @typedef {'place' | 'route' | 'area'} AddKind
+ * @typedef {'form' | 'catalog'} AddView
  * @typedef {{ lat: number, lng: number }} Coords
  */
 
-/** @param {AddTab} tab */
-const tabLabel = tab => ({
-  place: t('add.tabPlace'), route: t('add.tabRoute'), area: t('add.tabArea'), browse: t('add.tabBrowse'),
-  routes: t('add.tabBrowseRoutes'), areas: t('add.tabBrowseAreas'),
-})[tab];
-/** @param {AddTab} tab */
-const tabTitle = tab => ({
-  place: t('add.titlePlace'), route: t('add.titleRoute'), area: t('add.titleArea'), browse: t('add.titleBrowse'),
-  routes: t('add.titleBrowseRoutes'), areas: t('add.titleBrowseAreas'),
-})[tab];
+const kindLabel = (/** @type {AddKind} */ kind) => ({ place: t('add.tabPlace'), route: t('add.tabRoute'), area: t('add.tabArea') })[kind];
+/** @param {AddKind} kind @param {AddView} view */
+const paneTitle = (kind, view) => (view === 'form'
+  ? { place: t('add.titlePlace'), route: t('add.titleRoute'), area: t('add.titleArea') }
+  : { place: t('add.titleBrowse'), route: t('add.titleBrowseRoutes'), area: t('add.titleBrowseAreas') })[kind];
+
+const FORMS = { place: AddPlace, route: AddRoute, area: AddArea };
+const CATALOGS = { place: Browse, route: BrowseRoutes, area: BrowseAreas };
 
 /**
- * @param {{ tabs: AddTab[], prefillCoords?: Coords | null, draft?: any,
+ * One form or catalogue per kind. A pane once shown stays mounted while
+ * another is up, so typed text and ticked rows survive a look elsewhere.
+ * @param {{ kinds: AddKind[], prefillCoords?: Coords | null, draft?: any,
  *   reopen: (coords: Coords, draft: any) => void }} props
  */
-function AddDialog({ tabs, prefillCoords, draft, reopen }) {
-  const [tab, setTab] = useState(tabs[0]);
+function AddDialog({ kinds, prefillCoords, draft, reopen }) {
+  const [kind, setKind] = useState(kinds[0]);
+  const [view, setView] = useState(/** @type {AddView} */ ('form'));
+  const shown = `${kind}-${view}`;
+  const [seen, setSeen] = useState([shown]);
   const body = useRef(/** @type {HTMLDivElement | null} */ (null));
-  // A tab's selects appear after the dialog opened, so they get the themed
+  /** @param {AddKind} k @param {AddView} v */
+  const show = (k, v) => {
+    setKind(k);
+    setView(v);
+    setSeen((/** @type {string[]} */ prev) => (prev.includes(`${k}-${v}`) ? prev : [...prev, `${k}-${v}`]));
+  };
+  // A pane's selects appear after the dialog opened, so they get the themed
   // list here.
-  useEffect(() => { enhanceSelectsIn(body.current); }, [tab]);
-  // With one tab there is no tab row, so the head names the form instead.
-  const lead = tabs.length > 1
+  useEffect(() => { enhanceSelectsIn(body.current); }, [shown]);
+  // The button that switched the view is hidden now, so focus moves to the
+  // one that leads back.
+  const lastView = useRef(view);
+  useEffect(() => {
+    if (lastView.current === view) return;
+    lastView.current = view;
+    const back = /** @type {HTMLElement | null | undefined} */ (body.current?.querySelector('.add-pane:not([hidden]) [data-view]'));
+    back?.focus({ preventScroll: true });
+  }, [view]);
+  const lead = kinds.length > 1
     ? html`<div class="ui-tabs" id="add-tabs">
-        ${tabs.map(x => html`<button type="button" key=${x} data-tab=${x} class="ui-tab" aria-pressed=${String(x === tab)} onClick=${() => setTab(x)}>${tabLabel(x)}</button>`)}
+        ${kinds.map(k => html`<button type="button" key=${k} data-tab=${k} class="ui-tab" aria-pressed=${String(k === kind)} onClick=${() => show(k, view)}>${kindLabel(k)}</button>`)}
       </div>`
     : null;
-  return html`<${DialogHead} title=${tabTitle(tabs[0])} lead=${lead} />
-    <div class="ui-dialog-body">
-      <div id="add-body" ref=${body}>
-        ${tab === 'place' ? html`<${AddPlace} key="place" prefillCoords=${prefillCoords} draft=${draft} reopen=${reopen} />`
-          : tab === 'route' ? html`<${AddRoute} key="route" />`
-          : tab === 'area' ? html`<${AddArea} key="area" />`
-          : tab === 'routes' ? html`<${BrowseRoutes} key="routes" />`
-          : tab === 'areas' ? html`<${BrowseAreas} key="areas" />`
-          : html`<${Browse} key="browse" />`}
-      </div>
+  // Catalogue reads the merged catalog in server mode and the bundled one
+  // without a server (see fetchCatalog), and is gone when the feature is off.
+  const hasCatalog = catalogEnabled();
+  return html`<${DialogHead} title=${paneTitle(kind, view)} lead=${lead} />
+    <div id="add-body" ref=${body}>
+      ${seen.map((/** @type {string} */ key) => {
+        const [k, v] = /** @type {[AddKind, AddView]} */ (key.split('-'));
+        const Pane = v === 'form' ? FORMS[k] : CATALOGS[k];
+        return html`<div class="add-pane" key=${key} hidden=${key !== shown}>
+          ${v === 'form'
+            ? html`<${Pane} onCatalog=${hasCatalog ? () => show(k, 'catalog') : null} prefillCoords=${prefillCoords} draft=${draft} reopen=${reopen} />`
+            : html`<${Pane} onForm=${() => show(k, 'form')} />`}
+        </div>`;
+      })}
     </div>`;
 }
 
@@ -63,32 +85,17 @@ export function openAddModal(prefillCoords, initialTab = null, draft = undefined
   const showPlaces = placesEnabled();
   const showTrails = routesEnabled();
   if (!showPlaces && !showTrails) return;
-  // Entry-point determines which tabs the modal exposes:
-  //   'place' (Places list Add)  -> [Place, Browse]
-  //   'route' (Routes list Add)  -> [Route, Browse routes]
-  //   'area'  (Areas list Add)   -> [Area, Browse areas]
-  //   null    (map Add button)   -> [Place, Route, Area, Browse, Browse routes, Browse areas], filtered by enabled features
-  // Browse reads the merged catalog in server mode and the bundled shipped
-  // catalog.json in local mode (see fetchCatalog); hidden when the Catalog
-  // feature is toggled off.
-  const showBrowse = catalogEnabled();
-  /** @type {AddTab[]} */
-  let tabs;
-  if (initialTab === 'route') {
-    tabs = showBrowse ? ['route', 'routes'] : ['route'];
-  } else if (initialTab === 'area' && showPlaces) {
-    tabs = showBrowse ? ['area', 'areas'] : ['area'];
-  } else if (initialTab === 'place') {
-    tabs = showPlaces ? (showBrowse ? ['place', 'browse'] : ['place']) : ['route'];
-  } else {
-    tabs = [];
-    if (showPlaces) tabs.push('place');
-    if (showTrails) tabs.push('route');
-    if (showPlaces) tabs.push('area');
-    if (showPlaces && showBrowse) tabs.push('browse');
-    if (showTrails && showBrowse) tabs.push('routes');
-    if (showPlaces && showBrowse) tabs.push('areas');
+  // The map's Add button offers every enabled kind; a list's offers its own.
+  /** @type {AddKind[]} */
+  let kinds = [];
+  if (initialTab === 'route') kinds = ['route'];
+  else if (initialTab === 'area' && showPlaces) kinds = ['area'];
+  else if (initialTab === 'place') kinds = showPlaces ? ['place'] : ['route'];
+  else {
+    if (showPlaces) kinds.push('place');
+    if (showTrails) kinds.push('route');
+    if (showPlaces) kinds.push('area');
   }
   const reopen = (/** @type {Coords} */ coords, /** @type {any} */ snapshot) => openAddModal(coords, 'place', snapshot);
-  openViewModal(html`<${AddDialog} tabs=${tabs} prefillCoords=${prefillCoords} draft=${draft} reopen=${reopen} />`, { phone: 'fullscreen' });
+  openViewModal(html`<${AddDialog} kinds=${kinds} prefillCoords=${prefillCoords} draft=${draft} reopen=${reopen} />`, { phone: 'fullscreen' });
 }

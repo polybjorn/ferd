@@ -31,6 +31,7 @@ const SHELL_ASSETS = [
   '/app/add/browse-areas.js',
   '/app/add/browse-catalog.js',
   '/app/add/browse-routes.js',
+  '/app/add/pane-foot.js',
   '/app/app.css',
   '/app/area-geo.js',
   '/app/areas/add-area.js',

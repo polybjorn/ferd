@@ -42,8 +42,8 @@ for (const v of tabbedViews()) {
     continue;
   }
   test(`${v.name} themes its selects on every tab switch`, () => {
-    assert.match(v.body, /useEffect\(\(\) => \{ enhanceSelectsIn\((\w+)\.current\); \}, \[tab\]\);/,
-      `${v.file}: ${v.name} needs useEffect(() => { enhanceSelectsIn(<ref>.current); }, [tab])`);
+    assert.match(v.body, /useEffect\(\(\) => \{ enhanceSelectsIn\((\w+)\.current\); \}, \[(?:tab|shown)\]\);/,
+      `${v.file}: ${v.name} needs useEffect(() => { enhanceSelectsIn(<ref>.current); }, [<what shows>])`);
     const ref = /enhanceSelectsIn\((\w+)\.current\)/.exec(v.body)[1];
     assert.match(v.body, new RegExp(`ref=\\$\\{${ref}\\}`), `${v.file}: ${v.name} never attaches ${ref}`);
   });

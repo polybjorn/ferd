@@ -178,7 +178,7 @@ function confirmLeaveLocal() {
 
 // Names, not wording, so they stay out of the translation tables.
 const REPO = 'https://codefloe.com/polybjorn/ferd';
-const REPO_HOST = 'GitHub';
+const REPO_HOST = 'CodeFloe';
 const LICENSE = 'GPL-3.0-or-later';
 // The libraries a user meets on screen; vendor/NOTICES.md lists every one.
 const BUILT_WITH = [

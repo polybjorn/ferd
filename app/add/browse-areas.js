@@ -29,8 +29,8 @@ import { BrowseCatalog, fetchCatalog } from './browse-catalog.js';
 /** @returns {Promise<AreaCatalog>} */
 const fetchAreaCatalog = () => fetchCatalog('catalog-areas.json', () => api('GET', '/catalog/areas'));
 
-/** @param {string} name */
-const haveArea = name => (state.areas || []).some(a => a.name === name);
+/** @param {AreaCatalogEntry} e */
+const haveArea = e => (state.areas || []).some(a => a.name === e.name);
 
 /** @param {AreaCatalogEntry} e */
 async function importArea(e) {
@@ -44,15 +44,15 @@ async function importArea(e) {
   await dataLayer.createArea(area);
 }
 
-// Zoom to the new area once the dialog has closed: the ids from before the
-// import tell it apart.
+// Zoom to the new areas once the dialog has closed: the ids from before the
+// import tell them apart.
 const fitImported = () => {
   const before = new Set((state.areas || []).map(a => a.id));
   return () => fitAddedAreas(/** @type {Set<string>} */ (before));
 };
 
-// The Browse areas tab of the Add dialog.
-export function BrowseAreas() {
+/** @param {{ onForm: () => void }} props */
+export function BrowseAreas({ onForm }) {
   const strings = { empty: t('browseAreas.empty'), hint: t('browseAreas.hint'), noImport: t('browseAreas.noImport') };
-  return html`<${BrowseCatalog} kind="area" strings=${strings} load=${fetchAreaCatalog} have=${haveArea} importEntry=${importArea} after=${fitImported} />`;
+  return html`<${BrowseCatalog} kind="area" strings=${strings} load=${fetchAreaCatalog} have=${haveArea} importEntry=${importArea} after=${fitImported} onForm=${onForm} />`;
 }

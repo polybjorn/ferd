@@ -128,10 +128,10 @@ function EditRoute({ route, regionName }) {
             <${RadioPills} name="tm-difficulty" options=${difficultyOptions()} initial=${v.difficulty}
               onPick=${(/** @type {string} */ difficulty) => patch({ difficulty })} />
           <//>
-          ${getShowField('tags') && html`<${Field} id="tm-tags" label=${t('form.tagsComma')}>
+          ${getShowField('tags') && html`<${Field} id="tm-tags" label=${t('form.tags')}>
             <input type="text" id="tm-tags" value=${v.tags} placeholder=${t('route.tagsPlaceholder')} onInput=${text('tags')} />
           <//>`}
-          ${getShowField('note') && html`<${Field} id="tm-notes" label=${t('form.notes')}>
+          ${getShowField('note') && html`<${Field} id="tm-notes" label=${t('form.note')}>
             <textarea rows="3" id="tm-notes" maxlength="2000" value=${v.notes} onInput=${text('notes')}></textarea>
           <//>`}
           <${Field} id="tm-source" label=${t('form.sourceUrl')}>

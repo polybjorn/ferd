@@ -81,7 +81,7 @@ function RegionsView({ regions }) {
   return html`
     <${DialogHead} title=${t('regions.title')} />
     <div class="ui-dialog-body">
-      <h3 class="settings-h" style="margin-top:var(--ui-space-3);display:flex;align-items:baseline;gap:var(--ui-space-2)">${t('regions.heading')}
+      <h3 class="settings-h" style="display:flex;align-items:baseline;gap:var(--ui-space-2)">${t('regions.heading')}
         <span id="rgn-clear-warning" class="action-warning" style="margin-left:auto;text-align:right" hidden=${!lost}>${lost ? t('regions.clearWarning', { count: lost }) : ''}</span></h3>
       <div id="rgn-rows">${rows.map((r, i) => html`<${RegionRow} key=${r.original} index=${i} region=${r} onName=${(/** @type {string} */ from, /** @type {string} */ v) => setNames(n => ({ ...n, [from]: v }))} onRemove=${remove} />`)}</div>
       <div id="rgn-empty" class="hint" hidden=${rows.length > 0}>${t('regions.empty')}</div>

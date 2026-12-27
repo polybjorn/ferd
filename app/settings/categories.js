@@ -250,7 +250,7 @@ function CategoriesView({ initial, inUse }) {
   return html`
     <${DialogHead} title=${t('categories.title')} />
     <div class="ui-dialog-body">
-      <h3 class="settings-h" style="margin-top:var(--ui-space-3)">${t('categories.add')}</h3>
+      <h3 class="settings-h">${t('categories.add')}</h3>
       <div class="row" style="margin-top:var(--ui-space-1)">
         <div class="ui-field"><input type="text" id="cat-new-display" maxlength=${LABEL_MAX} placeholder=${t('categories.newPlaceholder')} value=${newText} onInput=${(/** @type {Event} */ e) => setNewText(/** @type {HTMLInputElement} */ (e.currentTarget).value)} /></div>
         <button type="button" class="ui-button ui-button-primary" id="cat-add" style="flex:0 0 auto" onClick=${add}>${t('categories.add')}</button>

@@ -227,8 +227,18 @@ export function refreshTabVisibility() {
   if (skip) skip.textContent = t('app.skipToContent');
   const back = document.getElementById('nav-back');
   if (back) back.setAttribute('aria-label', t('nav.back'));
+  const tabAreas = document.getElementById('tab-areas');
+  if (tabAreas) { tabAreas.style.display = placesEnabled() ? '' : 'none'; tabAreas.textContent = t('lists.areas'); }
   const tabHistory = document.getElementById('tab-history');
-  if (tabHistory) tabHistory.style.display = historyEnabled() ? '' : 'none';
+  if (tabHistory) { tabHistory.style.display = historyEnabled() ? '' : 'none'; tabHistory.textContent = t('history.title'); }
+  const bar = document.getElementById('bottom-bar');
+  if (bar) bar.setAttribute('aria-label', t('nav.views'));
+  /** @type {Record<string, string>} */
+  const barLabels = { map: t('nav.map'), lists: t('lists.tabs'), search: t('nav.search'), add: t('common.add'), you: t('you.title') };
+  Object.keys(barLabels).forEach(v => {
+    const label = document.querySelector('#bar-' + v + ' span');
+    if (label) label.textContent = barLabels[v];
+  });
   // Lists and Search both cover places, areas and routes, so they go with
   // the last of them, and Add with them for someone who can edit. You holds
   // Settings, so the bar always has it.

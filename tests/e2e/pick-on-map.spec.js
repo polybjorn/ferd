@@ -20,9 +20,11 @@ async function openAdd(/** @type {import('@playwright/test').Page} */ page) {
   await expect(dialog(page).getByRole('button', { name: 'Pick on map' })).toBeVisible();
 }
 
-/** The "lat, lon" text the dialog shows after a pick, as numbers. */
+/** The coordinates the form holds after a pick, as numbers. */
 async function shownCoords(/** @type {import('@playwright/test').Page} */ page) {
-  const text = await dialog(page).getByText(/^-?\d+\.\d{5}, -?\d+\.\d{5}$/).innerText();
+  const field = dialog(page).locator('#p-coords');
+  await expect(field).toHaveValue(/^-?\d+\.\d+, -?\d+\.\d+$/);
+  const text = await field.inputValue();
   const [lat, lon] = text.split(', ').map(Number);
   return { lat, lon };
 }
@@ -41,10 +43,9 @@ test('a picked position fills the Add dialog and saves with the place', async ({
   await clickMap(page);
   await expect(page.getByText(BANNER)).toBeHidden();
 
-  // The draft comes back with the name kept and the button reworded.
+  // The draft comes back with the name kept and the coordinates filled in.
   const form = dialog(page);
   await expect(form.getByRole('textbox', { name: /^Name\b/ })).toHaveValue(name);
-  await expect(form.getByRole('button', { name: 'Re-pick on map' })).toBeVisible();
   const picked = await shownCoords(page);
 
   await form.getByRole('button', { name: 'Add place' }).click();

@@ -5,14 +5,15 @@ import {
   AREA_CATEGORY_KINDS, AREA_MAX_FILE_BYTES, AREA_TARGET_POINTS, _areaPointCount,
   nominatimAreas, parseAreaGeoJson,
 } from '../area-geo.js';
-import { FilePick, categorySlugs } from '../form-fields.js';
+import { categorySlugs } from '../form-fields.js';
 import { fitAddedAreas } from '../map/index.js';
 import { getShowField } from '../prefs.js';
 import { closeModal } from '../modal.js';
 import { t } from '../i18n.js';
 import { ErrorBox, Field, Toggle, html, useEffect, useLayoutEffect, useRef, useState } from '../view.js';
+import { PaneFoot } from '../add/pane-foot.js';
 import { areaValues, newAreaItems } from './area-payload.js';
-import { AreaFields, AreaLocalName } from './edit-area.js';
+import { AreaFields } from './edit-area.js';
 
 /** @param {Event} e */
 const valueOf = e => /** @type {HTMLInputElement} */ (e.currentTarget).value;
@@ -76,7 +77,9 @@ function SearchNote() {
   </div>`;
 }
 
-export function AddArea() {
+// The Area form of the Add dialog. `onCatalog` shows the catalogue instead.
+/** @param {{ onCatalog: (() => void) | null }} props */
+export function AddArea({ onCatalog }) {
   const [v, setV] = useState(() => areaValues(null, categorySlugs()));
   /** @param {Partial<typeof v>} p */
   const patch = p => setV((/** @type {any} */ prev) => ({ ...prev, ...p }));
@@ -284,55 +287,57 @@ export function AddArea() {
   };
 
   return html`<form id="area-form" onSubmit=${submit}>
-    <div class="ui-section">
-      <div class="ui-field">
-        <${SearchNote} />
-        <div class="ui-control-row">
-          <input type="text" id="a-search" maxlength="200" enterkeyhint="search" placeholder=${t('area.searchPlaceholder')}
-            value=${q} onInput=${(/** @type {Event} */ e) => setQ(valueOf(e))}
-            onKeyDown=${(/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } }} />
-          <button type="button" class="ui-button ui-button-primary" id="a-search-go" disabled=${searching} onClick=${runSearch}>${t('area.search')}</button>
+    <div class="ui-dialog-body">
+      <div class="ui-section">
+        <div class="ui-field">
+          <${SearchNote} />
+          <div class="ui-control-row">
+            <input type="text" id="a-search" maxlength="200" enterkeyhint="search" placeholder=${t('area.searchPlaceholder')}
+              value=${q} onInput=${(/** @type {Event} */ e) => setQ(valueOf(e))}
+              onKeyDown=${(/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } }} />
+            <button type="button" class="ui-button" id="a-search-go" disabled=${searching} onClick=${runSearch}>${t('area.search')}</button>
+          </div>
+          <div class="area-results" id="a-results" ref=${resultsEl} hidden=${!found || !found.length}>
+            ${(found || []).map((/** @type {any} */ result, /** @type {number} */ i) => html`<button type="button" class="ui-list-item area-result" key=${searchId + ':' + i}
+              aria-pressed=${String(picked === i)} hidden=${folded && picked !== i}
+              onClick=${(/** @type {Event} */ e) => pickResult(result, i, /** @type {HTMLElement} */ (e.currentTarget), found ? found.length : 0)}>
+              <span class="ui-list-item-main">
+                <span class="area-result-name">${result.name}</span>
+                ${result.detail && html`<span class="area-result-detail">${result.detail}</span>`}
+              </span>
+              <span class="ui-list-item-end area-result-kind">${result.kind}</span>
+            </button>`)}
+          </div>
+          <div class="area-results-foot">
+            <button type="button" class="area-results-more" id="a-results-more" hidden=${!showMore} onClick=${showAll}>${t('area.showAll', { count: found ? found.length : 0 })}</button>
+            <span class="area-results-credit" id="a-results-credit" hidden=${!found || !found.length}>${t('area.credit')}</span>
+          </div>
+          ${countryCode && pickedResult && html`<div class="ui-control-row area-country-offer" id="a-country-offer">
+            <p class="ui-hint">${t(countryMarked ? 'area.countryMarked' : 'area.countryOffer', { name: pickedResult.name })}</p>
+            ${!countryMarked && html`<button type="button" class="ui-button" id="a-country-mark" disabled=${busy} onClick=${markCountry}>${t('area.markCountry')}</button>`}
+          </div>`}
+          <input type="file" id="a-file" ref=${fileInput} tabindex="-1" accept=".geojson,.json,application/geo+json,application/json" class="file-input-hidden"
+            onChange=${(/** @type {Event} */ e) => { const files = /** @type {HTMLInputElement} */ (e.currentTarget).files; onFile(files && files[0] || null); }} />
+          <p class="ui-hint area-file">
+            ${file && html`<span id="a-file-name">${file.name}</span>`}
+            ${info && html`<span id="a-file-info">${info}</span>`}
+            <button type="button" id="a-file-pick" onClick=${() => fileInput.current && fileInput.current.click()}>${t(file ? 'form.changeFile' : 'area.useFile')}</button>
+          </p>
         </div>
-        <div class="area-results" id="a-results" ref=${resultsEl} hidden=${!found || !found.length}>
-          ${(found || []).map((/** @type {any} */ result, /** @type {number} */ i) => html`<button type="button" class="ui-list-item area-result" key=${searchId + ':' + i}
-            aria-pressed=${String(picked === i)} hidden=${folded && picked !== i}
-            onClick=${(/** @type {Event} */ e) => pickResult(result, i, /** @type {HTMLElement} */ (e.currentTarget), found ? found.length : 0)}>
-            <span class="ui-list-item-main">
-              <span class="area-result-name">${result.name}</span>
-              ${result.detail && html`<span class="area-result-detail">${result.detail}</span>`}
-            </span>
-            <span class="ui-list-item-end area-result-kind">${result.kind}</span>
-          </button>`)}
+        <div id="a-split-row" hidden=${!splitAvailable}>
+          <${Toggle} id="a-split" label=${t('area.split')} initial=${split} onToggle=${setSplit} />
         </div>
-        <div class="area-results-foot">
-          <button type="button" class="area-results-more" id="a-results-more" hidden=${!showMore} onClick=${showAll}>${t('area.showAll', { count: found ? found.length : 0 })}</button>
-          <span class="area-results-credit" id="a-results-credit" hidden=${!found || !found.length}>${t('area.credit')}</span>
-        </div>
-        ${countryCode && pickedResult && html`<div class="ui-control-row area-country-offer" id="a-country-offer">
-          <p class="ui-hint">${t(countryMarked ? 'area.countryMarked' : 'area.countryOffer', { name: pickedResult.name })}</p>
-          ${!countryMarked && html`<button type="button" class="ui-button" id="a-country-mark" disabled=${busy} onClick=${markCountry}>${t('area.markCountry')}</button>`}
-        </div>`}
-      </div>
-      <${Field} label=${t('area.orFile')}>
-        <${FilePick} id="a-file" accept=".geojson,.json,application/geo+json,application/json" file=${file} onFile=${onFile} inputRef=${fileInput} />
-        <p class="ui-hint" id="a-file-info" hidden=${!info}>${info}</p>
-      <//>
-      <div id="a-split-row" hidden=${!splitAvailable}>
-        <${Toggle} id="a-split" label=${t('area.split')} initial=${split} onToggle=${setSplit} />
-      </div>
-      <div id="a-name-row" hidden=${separate}>
-        <div class="ui-section">
+        <div id="a-name-row" hidden=${separate}>
           <${Field} id="a-name" label=${t('form.name')} required>
             <input type="text" id="a-name" required=${!separate} maxlength="200" value=${v.name} onInput=${(/** @type {Event} */ e) => patch({ name: valueOf(e) })} />
           <//>
-          <${AreaLocalName} prefix="a" v=${v} patch=${patch} />
         </div>
+        <${AreaFields} prefix="a" v=${v} patch=${patch} extraCategories=${extraCategory ? [extraCategory] : []} noLocalName=${separate} />
       </div>
-      <${AreaFields} prefix="a" v=${v} patch=${patch} extraCategories=${extraCategory ? [extraCategory] : []} />
+      <${ErrorBox} id="area-error" msg=${error} />
     </div>
-    <${ErrorBox} id="area-error" msg=${error} />
-    <div class="form-actions">
+    <${PaneFoot} to="catalog" onSwitch=${onCatalog}>
       <button type="submit" class="ui-button ui-button-primary" id="area-submit" disabled=${busy}>${t('area.add')}</button>
-    </div>
+    <//>
   </form>`;
 }

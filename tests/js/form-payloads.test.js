@@ -21,7 +21,7 @@ vm.runInContext(tagFn[0] + '\n'
   // A stand-in that records what it was given; the geometry rules are tested in area-geo.test.js.
   + 'function buildAreaGeometry(polygons) { return { type: "stub", count: polygons.length }; }\n'
   + ['FORM-FIELDS', 'PLACE-PAYLOAD', 'AREA-PAYLOAD', 'ROUTE-PAYLOAD'].map(block).join('\n')
-  + '\nglobalThis.api = { choiceFrom, choiceValue, sourcesFromText, roundCoord, placeValues, placeSnapshot,'
+  + '\nglobalThis.api = { choiceFrom, choiceValue, sourcesFromText, roundCoord, parseCoords, placeValues, placeSnapshot,'
   + ' placePayload, editPlacePayload, areaValues, areaFormPayload, areaLocalName, editAreaPayload, newAreaItems,'
   + ' routeMetaValues, routeMetaFields, editRoutePlan, gpxUploadPlan };', ctx);
 // Values built in vm have another realm's prototypes, which deepEqual rejects.
@@ -233,4 +233,13 @@ test('a completed upload with no region carries date and rating', () => {
   assert.equal(plan.metaKey, 'Loop');
   assert.equal(plan.metadata.date_completed, '2025');
   assert.equal(plan.metadata.rating, 4);
+});
+
+test('a position is read as typed or pasted, and nothing else is', () => {
+  assert.deepEqual(api.parseCoords(' 60.39299, 5.32415 '), { lat: '60.39299', lon: '5.32415' });
+  assert.deepEqual(api.parseCoords('-33.9 18.4'), { lat: '-33.9', lon: '18.4' });
+  assert.deepEqual(api.parseCoords('60,39 5,32'), { lat: '60.39', lon: '5.32' });
+  for (const bad of ['', '60.39', 'Bergen', '91, 5', '60, 181', '60.39, 5.32, 7']) {
+    assert.deepEqual(api.parseCoords(bad), { lat: '', lon: '' }, bad);
+  }
 });

@@ -430,7 +430,7 @@ phoneWidth.addEventListener('change', syncNavFloat);
 export function setActiveTab(view, screen) {
   document.body.dataset.view = screen || view;
   syncNavFloat();
-  ['places', 'routes', 'history'].forEach(v => {
+  ['places', 'routes', 'areas', 'history'].forEach(v => {
     const el = document.getElementById('tab-' + v);
     if (!el) return;
     if (v === view) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');

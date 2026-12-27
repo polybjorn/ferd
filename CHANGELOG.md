@@ -4,6 +4,18 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+- The Add dialog has one tab each for Place, Route and Area, and shows every field at once instead of folding some away. It is wider on a computer, and its Add button stays in view while the form scrolls.
+- The catalogue opens from a button in the Add dialog, for the kind being added. Routes and areas can be ticked and added several at a time, as places already could.
+- A place's coordinates are typed or pasted in one field, as "60.39299, 5.32415".
+- Adding from a list opens the form for that kind only.
+- On a computer, Areas has its own tab beside Places and Routes, and the areas list has an Add button like the other two.
+
+### Fixed
+- The phone's bottom bar follows the chosen language. Its labels used to stay in English.
+- The unit under a route's elevation chart no longer covers the last number on the axis.
+- The About page names CodeFloe as where the source link goes. It used to say GitHub.
+
 ## [2.2.1] - 2026-12-27
 
 ### Fixed

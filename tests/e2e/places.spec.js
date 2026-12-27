@@ -44,9 +44,7 @@ test('adds a place, shows it, edits it and deletes it', async ({ page, baseURL }
   await page.locator('#map-add-btn:visible, #bar-add:visible').click();
   await expect(page.locator('#add-tabs')).toBeVisible();
   await page.locator('#p-name').fill(name);
-  await page.locator('#p-coords-manual').click();
-  await page.locator('#p-lat').fill('46.47');
-  await page.locator('#p-lon').fill('9.82');
+  await page.locator('#p-coords').fill('46.47, 9.82');
   await page.locator('#place-submit').click();
   await expect(page.locator('#add-tabs')).toBeHidden();
 
@@ -82,9 +80,7 @@ test('the place forms stop at the lengths the server takes', async ({ page, base
 
   await page.locator('#map-add-btn:visible, #bar-add:visible').click();
   await typePast(page.locator('#p-name'), 200);
-  await page.locator('#p-coords-manual').click();
-  await page.locator('#p-lat').fill('46.47');
-  await page.locator('#p-lon').fill('9.82');
+  await page.locator('#p-coords').fill('46.47, 9.82');
   await page.locator('#p-category').selectOption('__new__');
   await typePast(page.locator('#p-category-new'), 64);
   await typePast(page.locator('#p-note'), 2000);

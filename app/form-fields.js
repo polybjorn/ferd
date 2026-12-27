@@ -118,7 +118,7 @@ export function DoneFields({ ids, label, dateLabel, on, onToggle, date, onDate, 
   return html`<div>
     <${Toggle} id=${ids.toggle} label=${label} initial=${on} onToggle=${onToggle} />
     ${(showDate || showRating) && html`<${Collapsible} id=${ids.extras} open=${on}>
-      <div class="ui-section">
+      <div class="form-pair">
         ${showDate && html`<div class="ui-field">
           <label class="ui-field-label" for=${ids.date}>${dateLabel}</label>
           <input type="date" id=${ids.date} value=${date} onInput=${(/** @type {Event} */ e) => onDate(valueOf(e))} />
@@ -142,17 +142,16 @@ export function CountryInput({ id, value, onInput, label }) {
 }
 
 /**
- * A file input behind a button. `inputRef` lets the form clear the file.
+ * A file input behind a button.
  * @param {{ id: string, accept: string, required?: boolean, file: File | null,
- *   onFile: (f: File | null) => void, inputRef?: { current: HTMLInputElement | null } }} props
+ *   onFile: (f: File | null) => void }} props
  */
-export function FilePick({ id, accept, required, file, onFile, inputRef }) {
-  const own = useRef(/** @type {HTMLInputElement | null} */ (null));
-  const ref = inputRef || own;
+export function FilePick({ id, accept, required, file, onFile }) {
+  const ref = useRef(/** @type {HTMLInputElement | null} */ (null));
   return html`<div class="ui-control-row">
     <input type="file" id=${id} ref=${ref} tabindex="-1" accept=${accept} class="file-input-hidden" required=${required}
       onChange=${(/** @type {Event} */ e) => { const files = /** @type {HTMLInputElement} */ (e.currentTarget).files; onFile(files && files[0] || null); }} />
-    <button type="button" class="ui-button ui-button-primary" id=${id + '-pick'} onClick=${() => ref.current && ref.current.click()}>${t('form.chooseFile')}</button>
+    <button type="button" class="ui-button" id=${id + '-pick'} onClick=${() => ref.current && ref.current.click()}>${file ? t('form.changeFile') : t('form.chooseFile')}</button>
     <span class=${'ui-control-text' + (file ? ' has-file' : '')} id=${id + '-name'}>${file ? file.name : t('form.noFile')}</span>
   </div>`;
 }

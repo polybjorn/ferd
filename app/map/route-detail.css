@@ -102,7 +102,7 @@ body[data-view="route"] .detail-layout { padding-bottom: var(--ui-bottom-bar-spa
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--ui-space-2);
+  gap: 0 var(--ui-space-4);
   line-height: 1.6;
   color: var(--muted);
 }
@@ -118,11 +118,6 @@ body[data-view="route"] .detail-layout { padding-bottom: var(--ui-bottom-bar-spa
   border-radius: 50%;
   display: inline-block;
   margin-right: var(--ui-space-2);
-}
-.route-meta-line .sep {
-  color: var(--border);
-  -webkit-user-select: none;
-  user-select: none;
 }
 .route-meta-notes {
   font-size: var(--ui-text-xs);
@@ -154,6 +149,8 @@ body[data-view="route"] .detail-layout { padding-bottom: var(--ui-bottom-bar-spa
 .detail-elev-graph .elevation-detached svg { width: 100% !important; display: block; margin-top: -8px; margin-bottom: -20px; }
 .detail-elev-graph .elevation-detached .elevation-summary { display: none !important; }
 .detail-elev-graph .elevation-detached .elevation-toggle-icon { display: none !important; }
+/* The library centres the unit on the end of the axis, over a number there. */
+.detail-elev-graph .elevation-control .x.axis.bottom > text { text-anchor: end; transform: translate(21px, -7.5px); }
 .detail-elev-graph .elevation-control .area { fill: var(--track-color, var(--accent)); fill-opacity: 0.35; stroke: var(--track-color, var(--accent)); }
 /* Many-segment routes: a fixed graph on top (whole route by default), a
    master-collapsible segment list below that scrolls inside a fixed area

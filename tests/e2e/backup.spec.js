@@ -68,9 +68,7 @@ async function openLocalMap(/** @type {import('@playwright/test').Page} */ page)
 async function addPlace(/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ name) {
   await page.locator('#map-add-btn:visible, #bar-add:visible').click();
   await page.locator('#p-name').fill(name);
-  await page.locator('#p-coords-manual').click();
-  await page.locator('#p-lat').fill('46.47');
-  await page.locator('#p-lon').fill('9.82');
+  await page.locator('#p-coords').fill('46.47, 9.82');
   await page.locator('#place-submit').click();
   await expect(page.locator('#add-tabs')).toBeHidden();
 }

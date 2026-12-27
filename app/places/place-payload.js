@@ -58,6 +58,25 @@ export function placeSnapshot(v) {
   };
 }
 
+const DOT_PAIR = /^([+-]?\d+(?:\.\d+)?)(?:\s*[,;]\s*|\s+)([+-]?\d+(?:\.\d+)?)$/;
+const COMMA_PAIR = /^([+-]?\d+,\d+)(?:\s*;\s*|,?\s+)([+-]?\d+,\d+)$/;
+
+/**
+ * A typed or pasted position, "lat, lon", as the two strings the payload
+ * takes. Decimal commas are read when both numbers have one. Blank strings
+ * when it is not a position on Earth.
+ * @param {string} text
+ * @returns {{ lat: string, lon: string }}
+ */
+export function parseCoords(text) {
+  const raw = text.trim();
+  const m = COMMA_PAIR.exec(raw) || DOT_PAIR.exec(raw);
+  if (!m) return { lat: '', lon: '' };
+  const [lat, lon] = [m[1], m[2]].map(n => n.replace(',', '.'));
+  if (Math.abs(Number(lat)) > 90 || Math.abs(Number(lon)) > 180) return { lat: '', lon: '' };
+  return { lat, lon };
+}
+
 /**
  * The payload to save, or `{ error: 'coords' }` without a position. A field
  * the user has hidden in Settings > Optional fields is not read.

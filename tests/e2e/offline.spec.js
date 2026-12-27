@@ -57,9 +57,7 @@ test('the shell loads offline and an offline edit syncs on reconnect', async ({ 
   await page.locator('#map-add-btn:visible, #bar-add:visible').click();
   await expect(page.locator('#add-tabs')).toBeVisible();
   await page.locator('#p-name').fill(name);
-  await page.locator('#p-coords-manual').click();
-  await page.locator('#p-lat').fill('46.47');
-  await page.locator('#p-lon').fill('9.82');
+  await page.locator('#p-coords').fill('46.47, 9.82');
   await page.locator('#place-submit').click();
   await expect(page.locator('#add-tabs')).toBeHidden();
   await expect(page.locator('.ui-dialog[open]')).toHaveCount(0);

@@ -292,12 +292,12 @@ class TargetsAndFocus(unittest.TestCase):
     self.assertIn("outline-offset: 2px", body)
 
   def test_clipping_panels_leave_room_for_a_ring(self):
-    body = self.body("#browse-list, #cat-list")
+    body = self.body(".catalog-list, #cat-list")
     self.assertIn("margin-inline: -4px", body)
     self.assertIn("padding-inline: 4px", body)
 
   def test_a_growing_form_keeps_its_width_when_the_scrollbar_appears(self):
-    body = self.body(".ui-dialog .ui-dialog-body:has(#add-body, textarea)")
+    body = self.body(".ui-dialog .ui-dialog-body:has(textarea)")
     self.assertIn("scrollbar-gutter: stable", body)
 
   def test_the_map_credit_reads_without_a_box(self):
@@ -445,7 +445,7 @@ class ModalHeight(unittest.TestCase):
     self.assertRegex(FRONTEND, r"\.ui-dialog:not\(\.ui-dialog-fullscreen\):is\([^{}]*\) \{ inset-block: 3rem; \}")
 
   def test_a_scrolling_list_keeps_a_floor(self):
-    self.assertRegex(FRONTEND, r"#catalog-bulk-list\) \{\s+flex: 1 1 auto;\s+min-height: 4rem")
+    self.assertRegex(FRONTEND, r"\.catalog-list\) \{\s+flex: 1 1 auto;\s+min-height: 4rem")
 
 
 def view_source(*names):
@@ -567,7 +567,7 @@ class ModuleLists(unittest.TestCase):
 
   # Loaded by a dynamic import(), so a preload would fetch it on the first load.
   LAZY = {
-    "add/add.js", "add/browse.js", "add/browse-routes.js", "add/browse-areas.js", "add/browse-catalog.js", "areas/add-area.js", "places/add-place.js", "routes/add-route.js",
+    "add/add.js", "add/browse.js", "add/browse-routes.js", "add/browse-areas.js", "add/browse-catalog.js", "add/pane-foot.js", "areas/add-area.js", "places/add-place.js", "routes/add-route.js",
     "backup.js", "settings/account.js", "settings/catalog.js", "settings/categories.js", "settings/countries.js",
     "settings/logs.js", "settings/regions.js", "settings/settings.js", "map/route-detail.js",
     "areas/areas-page.js", "history.js", "list-controls.js", "places/places-page.js",

@@ -26,8 +26,7 @@ button { min-height: 24px; }
 button.nav-action-btn:focus-visible { outline-color: currentColor; }
 button:is(.cat-swatch, .cat-color-dot):focus-visible { outline-offset: 2px; }
 /* These clip what sticks out, and a checkbox ring sits outside the box. */
-#browse-list, #cat-list { margin-inline: -4px; padding-inline: 4px; }
-#browse-list { max-height: 50vh; overflow-y: auto; }
+.catalog-list, #cat-list { margin-inline: -4px; padding-inline: 4px; }
 
 /* Tell native controls (date picker, radios, scrollbars) which palette to
    follow. The data-mode attribute is set by applyTheme(). */
@@ -1628,7 +1627,8 @@ body.signin-only #app {
 .about-kv a { color: var(--accent); text-decoration: none; }
 .about-kv a:hover { text-decoration: underline; }
 .about-muted { color: var(--muted); }
-.about-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ui-space-1); }
+.about-list { list-style: none; margin: 0; padding: 0; line-height: 1.5rem; }
+.about-list a { display: inline-block; }
 .about-more { display: inline-block; margin-top: var(--ui-space-2); font-size: var(--ui-text-sm); }
 
 /* Tile-picker (Leaflet layers control) enter/leave animation */
@@ -1679,7 +1679,7 @@ body.force-show-map-filter .map-panel {
   padding-top: var(--ui-space-4);
   border-top: 1px solid var(--border-hover, var(--border));
 }
-.ui-dialog [data-panel] > h3.settings-h:first-child {
+.ui-dialog :is([data-panel], .ui-dialog-body) > h3.settings-h:first-child {
   border-top: none;
   padding-top: 0;
   margin-top: 0;
@@ -1741,49 +1741,35 @@ body.force-show-map-filter .map-panel {
     calc(var(--ui-corner-gap) - var(--ui-space-4) - env(safe-area-inset-bottom, 0px)));
 }
 .ui-dialog .action-spacer { flex: 1; }
-/* The Add modal's tabs are its head. */
-.ui-dialog .ui-dialog-head > .ui-tabs { flex: 1; min-width: 0; margin-bottom: 0; box-shadow: none; }
 
 /* Tall modals keep 3rem clear above and below. The insets size the dialog
    to the visible screen, where 100vh would count the space behind a phone
    browser's toolbar. Settings, Add and the catalog lists fit their content
    up to that height, held at the top edge so the tabs and filter box stay
    put when a tab or a filter result is shorter. */
-.ui-dialog:not(.ui-dialog-fullscreen):is(:has([data-panel]), :has(#add-tabs), :has(#add-body), :has(#cat-rows),
+.ui-dialog:not(.ui-dialog-fullscreen):is(:has([data-panel]), :has(#add-body), :has(#cat-rows),
           :has(#rgn-rows), :has(#cat-list), :has(#cat-mgr-list), :has(#catalog-bulk-list)) { inset-block: 3rem; }
-.ui-dialog:not(.ui-dialog-fullscreen):is(:has([data-panel]), :has(#add-tabs), :has(#cat-list), :has(#cat-mgr-list)) {
+.ui-dialog:not(.ui-dialog-fullscreen):is(:has([data-panel]), :has(#add-body), :has(#cat-list), :has(#cat-mgr-list)) {
   inset-block: 3rem auto;
   --ui-dialog-max-height: calc(100% - 6rem);
 }
 /* A note dragged taller or a longer tab brings the scrollbar in, and the
    fields must not narrow when it does. */
-.ui-dialog .ui-dialog-body:has(#add-body, textarea) { scrollbar-gutter: stable; }
+.ui-dialog .ui-dialog-body:has(textarea) { scrollbar-gutter: stable; }
 /* A list scrolls inside the body, so the filter or form above it stays put.
    The floor keeps its rows reachable in a modal too short to fit it, which
    the body scrolls instead. */
-.ui-dialog .ui-dialog-body:has(> :is(#cat-rows, #rgn-rows, #cat-list, #cat-mgr-list, #catalog-bulk-list)) {
+.ui-dialog .ui-dialog-body:has(> :is(#cat-rows, #rgn-rows, #cat-list, #cat-mgr-list, #catalog-bulk-list, .catalog-list)) {
   display: flex;
   flex-direction: column;
 }
-.ui-dialog .ui-dialog-body > :is(#cat-rows, #rgn-rows, #cat-list, #cat-mgr-list, #catalog-bulk-list) {
+.ui-dialog .ui-dialog-body > :is(#cat-rows, #rgn-rows, #cat-list, #cat-mgr-list, #catalog-bulk-list, .catalog-list) {
   flex: 1 1 auto;
   min-height: 4rem;
   max-height: none;
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
-/* A full-screen dialog has a set height, so Browse's list fills it and the
-   actions under the list sit at the bottom rather than partway down. */
-.ui-dialog-fullscreen :is(.ui-dialog-body, #add-body, #browse-body, #browse-body > div):has(#browse-list) {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-.ui-dialog-fullscreen #browse-list { flex: 1 1 auto; min-height: 4rem; max-height: none; }
-#catalog-bulk-list { margin-top: var(--ui-space-2); }
-.catalog-bulk-place { margin-bottom: var(--ui-space-4); }
-.catalog-bulk-place:last-child { margin-bottom: 0; }
 .ui-dialog [data-panel]:not([hidden]) { animation: tab-fade-in var(--ui-duration-base) ease-out; }
 @keyframes tab-fade-in {
   from { opacity: 0; transform: translateY(2px); }
@@ -1807,7 +1793,8 @@ body.force-show-map-filter .map-panel {
   color: var(--text);
   margin-bottom: var(--ui-space-4);
 }
-.ui-dialog .ui-tabs { margin-bottom: var(--ui-space-4); }
+/* On the block below, because ui.css sets the tab row's own margin and wins. */
+:is(.ui-dialog-body, .signin-card) > .ui-tabs + * { padding-top: var(--ui-space-4); }
 .ui-dialog .dialog-desc { font-size: var(--ui-text-sm); color: var(--text); margin-top: var(--ui-space-2); }
 .ui-dialog .confirm-row { display: flex; flex-direction: column; gap: var(--ui-space-4); margin-top: var(--ui-space-3); }
 .ui-dialog .confirm-row .dialog-desc { margin-top: 0; overflow-wrap: anywhere; }

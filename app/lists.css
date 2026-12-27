@@ -335,4 +335,7 @@
 .filter-dropdown .filter-btn.catalog-update-chip { border-color: var(--accent); color: var(--accent); }
 /* Desktop-only chip; on phones the action moves into the Menu instead. */
 @media (max-width: 600px) { .catalog-update-chip-wrap { display: none; } }
+#catalog-bulk-list { margin-top: var(--ui-space-2); }
+.catalog-bulk-place { margin-bottom: var(--ui-space-4); }
+.catalog-bulk-place:last-child { margin-bottom: 0; }
 } /* @layer app */

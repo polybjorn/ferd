@@ -28,11 +28,13 @@ test('imports a catalog route through the server', async ({ page, baseURL }, inf
   await signUp(page, info);
 
   await page.locator('#map-add-btn:visible, #bar-add:visible').click();
-  await page.locator('#add-tabs [data-tab="routes"]').click();
+  await page.locator('#add-tabs [data-tab="route"]').click();
+  await page.locator('[data-view="catalog"]:visible').click();
   const row = page.locator(`#browse-routes-list [data-relation="${WHW}"]`);
   await expect(row).toContainText('West Highland Way');
-  await row.locator('.browse-route-import').click();
-  await expect(page.locator('#add-tabs')).toBeHidden();
+  await row.getByRole('checkbox').check();
+  await page.locator('#browse-route-add').click();
+  await expect(page.locator('.ui-dialog[open]')).toHaveCount(0);
   expect(asked).toEqual([{ relation: WHW }]);
 
   if (isPhone(info)) {
@@ -44,11 +46,12 @@ test('imports a catalog route through the server', async ({ page, baseURL }, inf
   await page.locator('#search-input').fill('West Highland Way');
   await expect(page.locator('.route-card').filter({ hasText: 'West Highland Way' })).toHaveCount(1);
 
-  // Opened again from the Routes list, the entry says it is already there.
+  // Opened again from the Routes list, where the dialog adds routes only, the
+  // entry says it is already there.
   await page.locator('#add-route-btn:visible, #bar-add:visible').click();
-  await page.locator('#add-tabs [data-tab="routes"]').click();
-  await expect(row.locator('.browse-route-import')).toBeDisabled();
-  await expect(row.locator('.browse-route-import')).toHaveText('Imported');
+  await page.locator('[data-view="catalog"]:visible').click();
+  await expect(row.getByRole('checkbox')).toBeDisabled();
+  await expect(row).toContainText('Imported');
 
   expect(fenced.external).toEqual([]);
 });

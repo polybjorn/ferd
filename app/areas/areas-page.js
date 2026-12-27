@@ -7,7 +7,8 @@ import { routesEnabled, setPref } from '../prefs.js';
 import { groupAndSort } from '../places-list.js';
 import { attachContextMenu } from '../context-menu.js';
 import { openEditAreaModal } from './edit-area.js';
-import { CategoryDot, FilterSelect, IndexControls, ListTabs, useFilters, withCurrent } from '../list-controls.js';
+import { openAddModal } from '../lazy-open.js';
+import { CategoryDot, FilterSelect, IndexControls, ListTabs, useFilters, useNavAdd, withCurrent } from '../list-controls.js';
 import { Fragment, html, mountPage, useEffect, useRef, useState } from '../view.js';
 import { t } from '../i18n.js';
 
@@ -56,6 +57,7 @@ function AreasPage() {
   areas.value; places.value; routes.value; labels.value;
   const [f, patch] = useFilters(state.areaFilters);
   const withRoutes = routesEnabled();
+  useNavAdd('add-area-btn', t('add.titleArea'), () => openAddModal(null, 'area'));
   // Only a route's track can tell whether it crosses an area, and tracks load
   // one by one, so route counts fill in after the list has drawn.
   const [routeCounts, setRouteCounts] = useState(/** @type {Map<string, RouteCount | null>} */ (new Map()));

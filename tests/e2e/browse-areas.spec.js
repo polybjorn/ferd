@@ -24,11 +24,13 @@ test('imports a catalog area through the server', async ({ page, baseURL }, info
   await signUp(page, info);
 
   await page.locator('#map-add-btn:visible, #bar-add:visible').click();
-  await page.locator('#add-tabs [data-tab="areas"]').click();
+  await page.locator('#add-tabs [data-tab="area"]').click();
+  await page.locator('[data-view="catalog"]:visible').click();
   const row = page.locator(`#browse-areas-list [data-relation="${JOTUNHEIMEN}"]`);
   await expect(row).toContainText('Jotunheimen National Park');
-  await row.locator('.browse-area-import').click();
-  await expect(page.locator('#add-tabs')).toBeHidden();
+  await row.getByRole('checkbox').check();
+  await page.locator('#browse-area-add').click();
+  await expect(page.locator('.ui-dialog[open]')).toHaveCount(0);
   expect(asked).toEqual([{ relation: JOTUNHEIMEN }]);
 
   // The map fits the new area, and on a phone that move tucks the bar away
@@ -44,11 +46,12 @@ test('imports a catalog area through the server', async ({ page, baseURL }, info
 
   // Opened again, the entry says it is already there.
   await page.locator('#map-add-btn:visible, #bar-add:visible').click();
-  await page.locator('#add-tabs [data-tab="areas"]').click();
-  await expect(row.locator('.browse-area-import')).toBeDisabled();
-  await expect(row.locator('.browse-area-import')).toHaveText('Imported');
+  await page.locator('#add-tabs [data-tab="area"]').click();
+  await page.locator('[data-view="catalog"]:visible').click();
+  await expect(row.getByRole('checkbox')).toBeDisabled();
+  await expect(row).toContainText('Imported');
   await page.keyboard.press('Escape');
-  await expect(page.locator('#add-tabs')).toBeHidden();
+  await expect(page.locator('.ui-dialog[open]')).toHaveCount(0);
 
   await page.evaluate(() => { location.hash = '#/areas'; });
   await expect(page.locator('.area-card').filter({ hasText: 'Jotunheimen National Park' })).toHaveCount(1);

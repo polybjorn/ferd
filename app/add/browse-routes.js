@@ -28,10 +28,10 @@ import { BrowseCatalog, fetchCatalog } from './browse-catalog.js';
 /** @returns {Promise<RouteCatalog>} */
 const fetchRouteCatalog = () => fetchCatalog('catalog-routes.json', () => api('GET', '/catalog/routes'));
 
-/** @param {string} name */
-function haveRoute(name) {
+/** @param {RouteCatalogEntry} e */
+function haveRoute(e) {
   const regions = state.manifest ? state.manifest.regions : [];
-  return regions.some(r => r.routes.some(x => x.name === name));
+  return regions.some(r => r.routes.some(x => x.name === e.name));
 }
 
 /** @param {RouteCatalogEntry} e */
@@ -47,8 +47,8 @@ async function importRoute(e) {
   await dataLayer.putMetadata({ key: e.name, metadata });
 }
 
-// The Browse routes tab of the Add dialog.
-export function BrowseRoutes() {
+/** @param {{ onForm: () => void }} props */
+export function BrowseRoutes({ onForm }) {
   const strings = { empty: t('browseRoutes.empty'), hint: t('browseRoutes.hint'), noImport: t('browseRoutes.noImport') };
-  return html`<${BrowseCatalog} kind="route" strings=${strings} load=${fetchRouteCatalog} have=${haveRoute} importEntry=${importRoute} />`;
+  return html`<${BrowseCatalog} kind="route" strings=${strings} load=${fetchRouteCatalog} have=${haveRoute} importEntry=${importRoute} onForm=${onForm} />`;
 }
