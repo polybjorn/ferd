@@ -1,1 +1,0 @@
-On an on-device map, importing a zip with no Ferd data, or a damaged one, is refused. With "Replace all" it used to delete the map, and a merge could leave out part of a damaged zip without saying so.

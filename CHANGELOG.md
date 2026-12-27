@@ -4,6 +4,18 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-27
+
+### Fixed
+- In the Android app, exporting an on-device map opens the save dialog. The Export button used to save nothing.
+- On a phone, the bottom bar shows when the map opens on a large area or a long route. It used to start hidden until the map was tapped.
+- The place and area forms stop a new category at 64 characters and a note at 2,000, and the place form a name at 200, the most the server takes. A longer one used to look saved, and then the whole place or area was refused and disappeared from the app.
+- On an on-device map, importing a zip with no Ferd data, or a damaged one, is refused. With "Replace all" it used to delete the map, and a merge could leave out part of a damaged zip without saying so.
+- In Manage categories, emptying a name falls back to the slug's own name and keeps the colour and order. It used to drop both, and removed the category if nothing used it.
+- Manage categories counts areas as well as places, so a category only areas use is no longer tagged "unused", and removing one shows the warning.
+- A new category's slug spells accented letters plainly, so "Fjøs" becomes `fjos` instead of `fj-s`, and "Å" is accepted. Existing slugs do not change.
+- A category name stops at 80 characters, the most the server takes. A longer one used to look saved and then revert.
+
 ## [2.2.0] - 2026-12-26
 
 ### Changed

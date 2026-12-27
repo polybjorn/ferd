@@ -1,1 +1,0 @@
-The place and area forms stop a new category at 64 characters and a note at 2,000, and the place form a name at 200, the most the server takes. A longer one used to look saved, and then the whole place or area was refused and disappeared from the app.

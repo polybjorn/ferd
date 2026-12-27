@@ -1,4 +1,0 @@
-- In Manage categories, emptying a name falls back to the slug's own name and keeps the colour and order. It used to drop both, and removed the category if nothing used it.
-- Manage categories counts areas as well as places, so a category only areas use is no longer tagged "unused", and removing one shows the warning.
-- A new category's slug spells accented letters plainly, so "Fjøs" becomes `fjos` instead of `fj-s`, and "Å" is accepted. Existing slugs do not change.
-- A category name stops at 80 characters, the most the server takes. A longer one used to look saved and then revert.
