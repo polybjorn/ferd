@@ -65,6 +65,13 @@ test('a tick box hides its feature or field at once and after a reload', async (
   await expect(fields.getByRole('checkbox', { name: 'Rating' })).not.toBeChecked();
   await expect(fields.getByRole('checkbox', { name: 'Tags' })).toBeChecked();
 
+  if (isPhone(info)) await page.locator('.settings-back').click();
+  await page.locator('#settings-nav [data-page="map"]').click();
+  const zoom = page.getByRole('group', { name: 'Buttons on the map' }).getByRole('checkbox', { name: 'Zoom' });
+  const before = await zoom.isChecked();
+  await zoom.click();
+  await expect(zoom).toBeChecked({ checked: !before });
+
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
 });

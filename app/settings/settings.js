@@ -398,9 +398,10 @@ const DEFAULT_SHOW = [
   ['s-def-planned', 'planned', 'showPlanned', 'settings.appearance.planned'],
 ];
 
-/** @type {(id: string, key: string, label: string, initial: boolean) => any} */
-const prefToggle = (id, key, label, initial) =>
-  html`<${Toggle} id=${id} label=${label} initial=${initial} onToggle=${(/** @type {boolean} */ on) => setSwitchPref(key, on)} />`;
+/** @type {(id: string, key: string, label: string, initial: boolean, check?: boolean) => any} */
+const prefToggle = (id, key, label, initial, check = false) =>
+  html`<${Toggle} check=${check} id=${id} label=${label} initial=${initial} onToggle=${(/** @type {boolean} */ on) => setSwitchPref(key, on)} />`;
+const prefCheck = (/** @type {string} */ id, /** @type {string} */ key, /** @type {string} */ label, /** @type {boolean} */ initial) => prefToggle(id, key, label, initial, true);
 
 /** @param {{ env: SettingsEnv }} props */
 function AppearancePanel({ env }) {
@@ -424,8 +425,8 @@ function AppearancePanel({ env }) {
 
 function MapPanel() {
   return html`
-    <${Section} title=${t('settings.appearance.defaultVisibility')}>
-      ${DEFAULT_SHOW.map(([id, status, stateKey, label]) => html`<${Toggle} key=${id} id=${id} label=${t(label)} initial=${getDefaultShow(status)}
+    <${CheckSection} title=${t('settings.appearance.defaultVisibility')}>
+      ${DEFAULT_SHOW.map(([id, status, stateKey, label]) => html`<${Toggle} check key=${id} id=${id} label=${t(label)} initial=${getDefaultShow(status)}
         onToggle=${(/** @type {boolean} */ on) => { setPref('default-show-' + status, on ? 'true' : 'false'); /** @type {any} */ (state)[stateKey] = on; }} />`)}
     <//>
     <${Section} title=${t('settings.appearance.map')}>
@@ -435,11 +436,11 @@ function MapPanel() {
           onPick=${(/** @type {string} */ v) => { setPref('tile-filter', v); applyTileFilter(v); }} />
       ${prefToggle('s-remember-view', 'remember-view', t('settings.appearance.rememberView'), getRememberView())}
     <//>
-    <${Section} title=${t('settings.appearance.controls')}>
-      ${prefToggle('s-tile-picker', 'tile-picker', t('settings.appearance.tilePicker'), getShowTilePicker())}
-      ${prefToggle('s-map-filter', 'map-filter', t('settings.appearance.filterPanel'), getShowFilterPanel())}
-      ${prefToggle('s-map-zoom', zoomControlsKey(), t('settings.appearance.zoomButtons'), getShowZoomControls())}
-      ${prefToggle('s-map-expand', 'map-expand', t('settings.appearance.expandButton'), getShowExpandButton())}
+    <${CheckSection} title=${t('settings.appearance.controls')}>
+      ${prefCheck('s-tile-picker', 'tile-picker', t('settings.appearance.tilePicker'), getShowTilePicker())}
+      ${prefCheck('s-map-filter', 'map-filter', t('settings.appearance.filterPanel'), getShowFilterPanel())}
+      ${prefCheck('s-map-zoom', zoomControlsKey(), t('settings.appearance.zoomButtons'), getShowZoomControls())}
+      ${prefCheck('s-map-expand', 'map-expand', t('settings.appearance.expandButton'), getShowExpandButton())}
     <//>`;
 }
 
