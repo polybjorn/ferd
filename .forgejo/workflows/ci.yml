@@ -226,6 +226,10 @@ jobs:
       - name: Playwright release against the image's browsers
         if: steps.scope.outputs.run == 'true'
         run: node scripts/check-playwright-image.js
+      # layout.spec.js runs its layout rules on the app's own screens.
+      - name: Fetch site-audit
+        if: steps.scope.outputs.run == 'true'
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/site-audit/fetch.sh"
       - name: Browser tests
         if: steps.scope.outputs.run == 'true'
         env:
