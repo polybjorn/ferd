@@ -1,7 +1,6 @@
 import { state } from '../core.js';
 import { api } from '../auth.js';
 import { t } from '../i18n.js';
-import { openContextMenu } from '../context-menu.js';
 import { Row, Section, deviceLabel, shortDate, timeAgo } from './settings.js';
 import { openCatalogManager, openCatalogPicker } from './catalog.js';
 import { openConfirmModal } from '../select.js';
@@ -264,18 +263,15 @@ function UserRow({ u, isSelf, onChanged }) {
       run().then(onChanged).catch(err => { setBusy(false); failAlert(err); });
     });
   };
-  /** @type {import('../context-menu.js').ContextMenuItem[]} */
+  /** @type {{ label: string, onClick: () => void, danger?: boolean }[]} */
   const items = [];
+  const menuId = 'user-menu-' + u.id;
   if (u.published) items.push({ label: t('admin.unpublish'), onClick: () => act('unpublish') });
   if (u.sessions) items.push({ label: t('admin.revoke'), onClick: () => act('revoke') });
   if (!isSelf) {
     items.push({ label: t(u.is_admin ? 'admin.demote' : 'admin.promote'), onClick: () => act('role') });
     items.push({ label: t('admin.delete'), danger: true, onClick: () => act('delete') });
   }
-  const openMenu = (/** @type {any} */ e) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    openContextMenu({ x: box.right, y: box.bottom, items, alignEnd: true });
-  };
   const summary = [
     u.is_admin && t('admin.roleAdmin'),
     u.published && t('admin.publicMap'),
@@ -285,7 +281,12 @@ function UserRow({ u, isSelf, onChanged }) {
   ].filter(Boolean).join(', ');
   return html`<li class=${'account-row' + (isSelf ? ' self' : '')} data-uid=${u.id} data-uname=${u.username}>
     <${Row} label=${u.username} hint=${summary}>
-      ${items.length > 0 && html`<button type="button" class="ui-button ui-button-quiet settings-dots" aria-haspopup="menu" aria-label=${t('admin.actions', { name: u.username })} disabled=${busy} onClick=${openMenu}>${DOTS}</button>`}
+      ${items.length > 0 && html`<div class="ui-menu-anchor">
+        <button type="button" class="ui-button ui-button-quiet settings-dots" aria-haspopup="menu" aria-expanded="false" aria-controls=${menuId} aria-label=${t('admin.actions', { name: u.username })} disabled=${busy}>${DOTS}</button>
+        <div class="ui-menu ui-menu-end" id=${menuId} role="menu" aria-label=${t('admin.actions', { name: u.username })} hidden>
+          ${items.map(item => html`<button type="button" key=${item.label} role="menuitem" class=${'ui-menu-item' + (item.danger ? ' ui-menu-item-danger' : '')} onClick=${item.onClick}>${item.label}</button>`)}
+        </div>
+      </div>`}
     <//>
   </li>`;
 }

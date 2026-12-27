@@ -45,7 +45,7 @@ async function openMenu(/** @type {Page} */ page, /** @type {import('@playwright
   await row.scrollIntoViewIfNeeded();
   await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
   await row.locator('.settings-dots').click();
-  const items = page.locator('.context-menu').getByRole('menuitem');
+  const items = row.getByRole('menuitem');
   await expect(items.first()).toBeVisible();
   return items;
 }
@@ -53,7 +53,7 @@ async function openMenu(/** @type {Page} */ page, /** @type {import('@playwright
 /** Close the row menu and leave Settings open. */
 async function closeMenu(/** @type {Page} */ page) {
   await page.keyboard.press('Escape');
-  await expect(page.locator('.context-menu')).toHaveCount(0);
+  await expect(page.locator('#s-admin-users').getByRole('menu')).toHaveCount(0);
   await expect(page.locator('#s-admin-users')).toBeVisible();
 }
 
