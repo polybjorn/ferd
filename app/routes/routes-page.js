@@ -6,7 +6,7 @@ import { deleteRouteItem, fetchGpxText, routeAllowed } from '../map/index.js';
 import { setPref } from '../prefs.js';
 import { openEditTrailMetadataModal } from './route-meta.js';
 import { groupAndSort, letterBucket } from '../places-list.js';
-import { drawRouteSilhouette, listView, trackLength } from '../history.js';
+import { RouteThumb, listView, trackLength } from '../history.js';
 import { enterList, listColumnOpen, openEntry } from '../list-column.js';
 import { attachContextMenu } from '../context-menu.js';
 import { openAddModal } from '../lazy-open.js';
@@ -64,23 +64,16 @@ function menuItems(route, regionName) {
 /** @param {{ route: any, region: string, view: string }} props */
 function RouteCard({ route, region, view }) {
   const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const canvas = useRef(/** @type {HTMLCanvasElement | null} */ (null));
   const cur = useRef({ route, region });
   cur.current = { route, region };
   useEffect(() => { if (ref.current) attachContextMenu(ref.current, () => menuItems(cur.current.route, cur.current.region)); }, []);
-  // The silhouette comes from the GPX, so it is redrawn only when the card
-  // shows another file (or the view brings the canvas back), not on every
-  // metadata change.
-  useEffect(() => {
-    if (view !== 'grid' && canvas.current) drawRouteSilhouette(canvas.current, route);
-  }, [view, route.file, route.key]);
   const metres = lengths.get(route.file);
   const row = html`<span class="name">${route.name}</span>
     ${metres ? html`<span class="route-length">${formatDistance(metres)}</span>` : null}
     <${Tick} on=${!!route.completed} label=${t('routes.completed')} />`;
   return html`<div class="route-card" ref=${ref} data-route-key=${route.key}
     onClick=${() => { location.hash = '#/routes/route/' + encodeURIComponent(route.key); }}>
-    ${view === 'grid' ? row : html`<canvas class="card-media route-thumb" ref=${canvas} data-route-key=${route.key}></canvas>
+    ${view === 'grid' ? row : html`<${RouteThumb} className="card-media" file=${route.file} />
       <div class="card-body">${row}</div>`}
   </div>`;
 }

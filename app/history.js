@@ -11,7 +11,7 @@ import { enterList, openEntry } from './list-column.js';
 import { attachContextMenu } from './context-menu.js';
 import { openAddModal } from './lazy-open.js';
 import { EmptyList, FilterSelect, GroupHeading, IndexControls, useFilters, useNavAdd, withCurrent } from './list-controls.js';
-import { Fragment, Stars, html, mountPage, useEffect, useRef } from './view.js';
+import { Fragment, Stars, html, mountPage, useEffect, useRef, useState } from './view.js';
 import { language, t } from './i18n.js';
 import { parseXml } from './trusted-types.js';
 
@@ -137,16 +137,10 @@ function dayInYear(date) {
 /** @param {{ e: any, view: string, show: Record<string, boolean> }} props */
 function HistoryCard({ e, view, show }) {
   const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const canvas = useRef(/** @type {HTMLCanvasElement | null} */ (null));
   const cur = useRef(e);
   cur.current = e;
   useEffect(() => { if (ref.current) attachContextMenu(ref.current, () => menuItems(cur.current)); }, []);
   const route = e.route;
-  // The silhouette comes from the GPX and is sized to the canvas, so it is
-  // redrawn for another file or another view, not on every metadata change.
-  useEffect(() => {
-    if (route && canvas.current) drawRouteSilhouette(canvas.current, route);
-  }, [view, route && route.file, route && route.key]);
   const date = !!e.date && show.date;
   const stars = !!e.rating && show.rating;
   if (view === 'grid') {
@@ -165,7 +159,7 @@ function HistoryCard({ e, view, show }) {
       onError=${(/** @type {Event} */ ev) => { /** @type {HTMLElement} */ (ev.currentTarget).style.display = 'none'; }} />`;
   } else if (route) {
     // Routes have no photo; draw the GPX track silhouette, like the Routes list.
-    media = html`<canvas class="history-image route-thumb" ref=${canvas} data-route-key=${route.key}></canvas>`;
+    media = html`<${RouteThumb} className="history-image" file=${route.file} />`;
   } else {
     // Reserves the thumbnail's width (compact only) so the text lines up
     // with entries that have one.
@@ -325,50 +319,58 @@ export function trackLength(text) {
   return sum;
 }
 
-// Shared silhouette renderer: draw a route's GPX track shape onto a canvas,
-// normalized to fill the box with padding. Each segment is its own subpath.
-/** @param {HTMLCanvasElement} canvas @param {import('./core.js').ManifestRoute} route */
-export function drawRouteSilhouette(canvas, route) {
-  if (!canvas || !route || !route.file) return;
-  fetchGpxText(gpxUrlFor(route.file)).then(function(text) {
-    const segments = gpxSegments(text);
-    const allPts = segments.flat();
-    if (allPts.length < 2) return;
-    const cs = getComputedStyle(document.documentElement);
-    const accent = cs.getPropertyValue('--accent').trim() || '#88c0d0';
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth || 240, h = canvas.clientHeight || 135;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.scale(dpr, dpr);
-    let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
-    for (const p of allPts) {
-      if (p.lat < minLat) minLat = p.lat;
-      if (p.lat > maxLat) maxLat = p.lat;
-      if (p.lon < minLon) minLon = p.lon;
-      if (p.lon > maxLon) maxLon = p.lon;
-    }
-    const lonScale = Math.cos((minLat + maxLat) / 2 * Math.PI / 180);
-    // Correct for longitude convergence so the shape isn't stretched E-W.
-    const latSpan = Math.max(maxLat - minLat, 1e-6);
-    const lonSpan = Math.max((maxLon - minLon) * lonScale, 1e-6);
-    const pad = 10;
-    const scale = Math.min((w - 2 * pad) / lonSpan, (h - 2 * pad) / latSpan);
-    const offX = (w - lonSpan * scale) / 2, offY = (h - latSpan * scale) / 2;
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (const seg of segments) {
-      seg.forEach(function(p, i) {
-        const x = offX + (p.lon - minLon) * lonScale * scale;
-        const y = offY + (maxLat - p.lat) * scale;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-    }
-    ctx.stroke();
-  }).catch(function() { /* leave the empty box */ });
+/**
+ * A track's outline as an SVG path, its longer side 1000 units, or null for a
+ * track with nothing to draw. Each segment is its own subpath.
+ * @param {string} text
+ */
+function trackOutline(text) {
+  const segments = gpxSegments(text);
+  const all = segments.flat();
+  if (all.length < 2) return null;
+  let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+  for (const p of all) {
+    if (p.lat < minLat) minLat = p.lat;
+    if (p.lat > maxLat) maxLat = p.lat;
+    if (p.lon < minLon) minLon = p.lon;
+    if (p.lon > maxLon) maxLon = p.lon;
+  }
+  // Correct for longitude convergence so the shape isn't stretched E-W.
+  const lonScale = Math.cos((minLat + maxLat) / 2 * Math.PI / 180);
+  const scale = 1000 / Math.max(maxLat - minLat, (maxLon - minLon) * lonScale, 1e-6);
+  let d = '';
+  for (const seg of segments) {
+    let lastX = NaN, lastY = NaN;
+    seg.forEach((p, i) => {
+      const x = (p.lon - minLon) * lonScale * scale, y = (maxLat - p.lat) * scale;
+      // Points under a unit apart are finer than a card can show, and a
+      // recorded track has thousands of them.
+      if (i > 0 && i < seg.length - 1 && Math.hypot(x - lastX, y - lastY) < 1) return;
+      d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+      lastX = x; lastY = y;
+    });
+  }
+  const width = Math.max((maxLon - minLon) * lonScale * scale, 1);
+  const height = Math.max((maxLat - minLat) * scale, 1);
+  return { d, viewBox: `0 0 ${width.toFixed(1)} ${height.toFixed(1)}` };
+}
+
+/**
+ * A route's track shape, in place of a photo. An SVG, so the line keeps its
+ * width whatever size the view gives the picture.
+ * @param {{ file: string, className: string }} props
+ */
+export function RouteThumb({ file, className }) {
+  const [outline, setOutline] = useState(/** @type {ReturnType<typeof trackOutline>} */ (null));
+  useEffect(() => {
+    if (!file) return undefined;
+    let live = true;
+    fetchGpxText(gpxUrlFor(file)).then((/** @type {string} */ text) => {
+      if (live) setOutline(trackOutline(text));
+    }).catch(() => { /* leave the empty box */ });
+    return () => { live = false; };
+  }, [file]);
+  return html`<svg class=${className + ' route-thumb'} viewBox=${outline ? outline.viewBox : undefined} aria-hidden="true">
+    ${outline && html`<path d=${outline.d} />`}
+  </svg>`;
 }

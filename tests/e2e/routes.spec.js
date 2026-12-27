@@ -101,6 +101,35 @@ test('imports a GPX route and draws its elevation graph', async ({ page, baseURL
   expect(fenced.errors).toEqual([]);
 });
 
+// The picture used to be a bitmap, stretched to the new size, line and all,
+// until the file had been read again.
+test('a route picture keeps its line width when the view changes', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  const name = 'E2E line width';
+  await signUp(page, info);
+  await importAndOpen(page, info, name, gpx([name]));
+  await page.goBack();
+  const thumb = page.locator('.route-card').filter({ hasText: name }).locator('.route-thumb');
+  const pick = async (/** @type {string} */ view) => {
+    await page.locator('#view-btn').click();
+    await page.locator(`#view-popover [data-view="${view}"]`).click();
+  };
+  await pick('compact');
+  await expect(thumb.locator('path')).toHaveAttribute('d', /^M[\d.]+ [\d.]+L/);
+  const small = await thumb.boundingBox();
+
+  // With the file out of reach, nothing can be redrawn after the switch.
+  await page.route('**/gpx/**', r => r.abort());
+  await pick('gallery');
+  await expect.poll(async () => (await thumb.boundingBox())?.width).toBeGreaterThan((small?.width || 0) * 2);
+  await expect(thumb.locator('path')).toHaveAttribute('d', /^M[\d.]+ [\d.]+L/);
+  await expect(thumb.locator('path')).toHaveCSS('vector-effect', 'non-scaling-stroke');
+  await expect(thumb.locator('path')).toHaveCSS('stroke-width', '2px');
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors.filter(e => !/gpx|Failed to load|ERR_FAILED/i.test(e))).toEqual([]);
+});
+
 test('a route without elevation data shows its length and no graph', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   const name = 'E2E flat route';

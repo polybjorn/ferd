@@ -266,6 +266,12 @@
   .history-image, .history-image-spacer { width: 88px; }
 }
 .route-card { align-items: center; }
+/* Visible, so the line's round ends reach into the padding. */
+.route-thumb { padding: var(--ui-space-2); overflow: visible; }
+.route-thumb path {
+  fill: none; stroke: var(--accent); stroke-width: 2px;
+  stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke;
+}
 .route-card .name { flex: 1; min-width: 0; font-size: var(--ui-text-sm); }
 /* The photo views: one column of cards, opted into per list via a class on
    the container. */

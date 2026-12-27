@@ -27,6 +27,7 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 - The rating stars in the place and route forms work from the keyboard, and are large enough to tap on a phone. A tapped star no longer stays highlighted after the rating is cleared.
 - A rating is read out by a screen reader as a number of stars.
 - Going back to the map right after opening a list could leave the list's Add button on the map in place of the map's own.
+- A route's picture keeps its line thickness when the view changes between Compact and Gallery. It used to be too thick or too thin for a moment.
 
 ## [2.2.1] - 2026-12-27
 
