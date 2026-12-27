@@ -4,7 +4,7 @@
 // instance-wide switches (registration, publishing) stay untouched: other
 // tests are signing up while this one runs.
 const { test, expect } = require('@playwright/test');
-const { USER, PASSWORD, FIRST_LOAD_MS, fence, isPhone, signUp, dialog } = require('./helpers');
+const { USER, PASSWORD, FIRST_LOAD_MS, fence, signUp, dialog, openSettings } = require('./helpers');
 
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('@playwright/test').APIRequestContext} Api */
@@ -33,16 +33,33 @@ async function newMember(/** @type {any} */ playwright, /** @type {Page} */ page
   return /** @type {Api} */ (ctx);
 }
 
-async function openAdmin(/** @type {Page} */ page, /** @type {boolean} */ phone) {
-  await page.locator(phone ? '#bar-you' : '#auth-menu-btn').click();
-  if (phone) await page.locator('#you-gear').click();
-  await page.locator(phone ? '.account-sheet [data-action=admin]' : '#auth-menu [data-action=admin]').click();
-  await expect(page.locator('#s-admin-users .user-row').first()).toBeVisible();
+async function openUsers(/** @type {Page} */ page) {
+  await openSettings(page, 'users');
+  await expect(page.locator('#s-admin-users .account-row').first()).toBeVisible();
 }
 
-/** Press a row's action and confirm it in the dialog named `title`. */
+/** Open a row's menu and return its items. */
+async function openMenu(/** @type {Page} */ page, /** @type {import('@playwright/test').Locator} */ row) {
+  // A scroll closes an open menu, and the event for one the click itself
+  // caused can arrive after the menu opened.
+  await row.scrollIntoViewIfNeeded();
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await row.locator('.settings-dots').click();
+  const items = page.locator('.context-menu').getByRole('menuitem');
+  await expect(items.first()).toBeVisible();
+  return items;
+}
+
+/** Close the row menu and leave Settings open. */
+async function closeMenu(/** @type {Page} */ page) {
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.context-menu')).toHaveCount(0);
+  await expect(page.locator('#s-admin-users')).toBeVisible();
+}
+
+/** Pick an action from a row's menu and confirm it in the dialog named `title`. */
 async function act(/** @type {Page} */ page, /** @type {import('@playwright/test').Locator} */ row, /** @type {string} */ name, /** @type {string} */ title, /** @type {string} */ confirm) {
-  await row.locator(`[data-act=${name}]`).click();
+  await (await openMenu(page, row)).filter({ hasText: name }).click();
   await expect(dialog(page).locator('h2')).toHaveText(title);
   await dialog(page).getByRole('button', { name: confirm, exact: true }).click();
 }
@@ -56,45 +73,47 @@ test('an admin changes a role, unpublishes a map and signs a member out', async 
   const member = await newMember(playwright, page, name);
   expect((await member.get('/api/admin/users')).status(), 'a member is refused the user list').toBe(403);
 
-  await openAdmin(page, isPhone(info));
+  await openUsers(page);
   // An admin cannot demote or delete themselves from the list.
-  const self = page.locator(`.user-row[data-uname="${admin}"]`);
+  const self = page.locator(`.account-row[data-uname="${admin}"]`);
   await expect(self).toBeVisible();
-  await expect(self.locator('[data-act=role], [data-act=delete]')).toHaveCount(0);
-  await expect(page.locator('#s-admin-stats .stat-card')).toHaveCount(6);
+  await expect(self).toContainText('Admin');
+  await expect(await openMenu(page, self)).toHaveText(['Sign out everywhere']);
+  await closeMenu(page);
 
-  const row = page.locator(`.user-row[data-uname="${name}"]`);
-  const group = (/** @type {string} */ title) => page.locator('.user-group').filter({ has: page.locator('.user-group-h', { hasText: title }) });
-  await expect(group('Members').locator(row)).toBeVisible();
+  const row = page.locator(`.account-row[data-uname="${name}"]`);
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText('Admin');
 
   // Backing out of the confirm changes nothing.
-  await row.locator('[data-act=role]').click();
+  await (await openMenu(page, row)).filter({ hasText: 'Promote' }).click();
   await dialog(page).getByRole('button', { name: 'Close' }).click();
   await expect(dialog(page).locator('h2')).not.toHaveText(`Promote ${name}`);
   expect((await member.get('/api/admin/users')).status()).toBe(403);
 
-  await act(page, row, 'role', `Promote ${name}`, 'Promote');
-  await expect(group('Admins').locator(row)).toBeVisible();
+  await act(page, row, 'Promote', `Promote ${name}`, 'Promote');
+  await expect(row).toContainText('Admin');
   expect((await member.get('/api/admin/users')).status(), 'the promoted member reads the list').toBe(200);
 
   // Publishing is closed to members by default, so the map goes public while
   // its owner is an admin.
   expect((await member.post('/api/me/publish', { data: { published: true } })).ok()).toBe(true);
-  await act(page, row, 'role', `Demote ${name}`, 'Demote');
-  await expect(group('Members').locator(row)).toBeVisible();
+  await act(page, row, 'Demote', `Demote ${name}`, 'Demote');
+  await expect(row).not.toContainText('Admin');
   expect((await member.get('/api/admin/users')).status(), 'demoting takes it away again').toBe(403);
 
-  await expect(row).toContainText('Public');
+  await expect(row).toContainText('Public map');
   const publicPlaces = `/api/u/${name}/places`;
   expect((await page.request.get(publicPlaces)).status()).toBe(200);
-  await act(page, row, 'unpublish', `Force unpublish ${name}`, 'Unpublish');
-  await expect(row.locator('[data-act=unpublish]')).toHaveCount(0);
-  await expect(row).not.toContainText('Public');
+  await act(page, row, 'Unpublish', `Force unpublish ${name}`, 'Unpublish');
+  await expect(row).not.toContainText('Public map');
   expect((await page.request.get(publicPlaces)).status(), 'the public map is gone').toBe(404);
 
   expect((await authState(member)).authenticated).toBe(true);
-  await act(page, row, 'revoke', `Revoke sessions for ${name}`, 'Revoke');
-  await expect(row.locator('[data-act=revoke]')).toHaveCount(0);
+  await act(page, row, 'Sign out everywhere', `Sign out ${name} everywhere`, 'Sign out everywhere');
+  await expect(row).not.toContainText('session');
+  await expect(await openMenu(page, row)).toHaveText(['Promote', 'Delete']);
+  await closeMenu(page);
   expect((await authState(member)).authenticated, 'the member is signed out').toBe(false);
   expect((await authState(page.request)).authenticated, 'the admin is not').toBe(true);
 
@@ -109,11 +128,11 @@ test('deleting a member removes that account and no other', async ({ page, baseU
   const doomed = await newMember(playwright, page, `${admin}-d`);
   const kept = await newMember(playwright, page, `${admin}-k`);
 
-  await openAdmin(page, isPhone(info));
-  const row = page.locator(`.user-row[data-uname="${admin}-d"]`);
-  await act(page, row, 'delete', `Delete user ${admin}-d`, 'Delete user');
+  await openUsers(page);
+  const row = page.locator(`.account-row[data-uname="${admin}-d"]`);
+  await act(page, row, 'Delete', `Delete user ${admin}-d`, 'Delete user');
   await expect(row).toHaveCount(0);
-  await expect(page.locator(`.user-row[data-uname="${admin}-k"]`)).toBeVisible();
+  await expect(page.locator(`.account-row[data-uname="${admin}-k"]`)).toBeVisible();
 
   expect((await authState(doomed)).authenticated, 'its session is gone').toBe(false);
   const login = await doomed.post('/api/login', { data: { username: `${admin}-d`, password: PASSWORD } });

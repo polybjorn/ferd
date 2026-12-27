@@ -42,7 +42,7 @@ async function reload(/** @type {Page} */ page) {
 }
 
 async function openCategories(/** @type {Page} */ page) {
-  await openSettings(page);
+  await openSettings(page, 'lists');
   await page.locator('#s-manage-cats').click();
   await expect(dialog(page).locator('h2')).toHaveText('Manage categories');
 }

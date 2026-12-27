@@ -111,7 +111,7 @@ The Waymarked Trails and OpenSeaMap credits leave out OpenStreetMap because ever
 | `format`, `styles`, `version`, `transparent` | `"image/png"`, `""`, `"1.1.1"`, `true` | `wms` only: passed through to the WMS request. |
 | `offline` | `false` | `true` keeps this host's tiles in the service worker's tile cache for offline use. Set it only when the provider's terms allow keeping tiles. Caching is per host, so one entry with `offline: true` covers every overlay on that host. |
 
-An entry with no name, a repeated name, a non-http URL, an unknown type, or a WMS entry without `layers` is skipped. The picker shows only when "Tile picker" is on in Settings.
+An entry with no name, a repeated name, a non-http URL, an unknown type, or a WMS entry without `layers` is skipped. The picker shows only when "Tile layer picker" is on in Settings.
 
 The service worker reads the same list and keeps tiles offline only from hosts of entries with `offline: true`. Tiles from the others go through the browser's normal HTTP cache, which follows the host's cache headers, and do not show offline. The app's own [Content-Security-Policy](#content-security-policy) already allows images from any `https:` host, so overlays need no change there. A stricter policy set with `FERD_CSP` has to list each overlay host in `img-src`.
 
@@ -174,7 +174,7 @@ These are not config but the API and frontend assume they exist at these paths. 
 | `users/<u>/routes.json` | Written by `gpx-manifest.sh`, read back by the API | Generated after each GPX upload/delete and copied into `app.db`. Never edit by hand. |
 | Route metadata (`/api/metadata`, in `app.db`) | API read; written through `/api/sync/batch` | Per-route overrides keyed by `Region/Route name` (or just `Route name` for no-region routes). Each entry may include `source` (URL), `date_completed` (YYYY-MM-DD), `rating` (1-5), `notes`, `tags` (array), `difficulty` (easy / moderate / hard / expert), `local_name` (native form of the route name). Edited from the route Edit modal in the UI. |
 | Preferences (`/api/me/prefs`, in `app.db`) | API | Per-user UI preferences that should follow the account across browsers. |
-| Category labels (`/api/me/category-labels`, `/api/u/<u>/category-labels`, in `app.db`) | API | Per-user category map, `{slug: {label, color?, order?}}`: display label, palette index, and position in Manage categories. Edited from Settings -> General -> Categories. |
+| Category labels (`/api/me/category-labels`, `/api/u/<u>/category-labels`, in `app.db`) | API | Per-user category map, `{slug: {label, color?, order?}}`: display label, palette index, and position in Manage categories. Edited from Settings -> Lists -> Categories. |
 | `catalog.local.json` | API (`/api/catalog`, `/api/admin/catalog/*`) | This instance's own catalog additions, merged with the shipped `catalog.json` at read time. Admin-managed from Manage catalog; see [catalog.md](catalog.md). |
 | `site-config.json` | Browser (fetched at boot) | Site-wide config: brand, feature flags, default view. |
 
@@ -182,4 +182,4 @@ For the place object and route metadata schemas (what fields are valid in a plac
 
 ## Per-user publish
 
-Each user has a `published` flag (default off) stored in SQLite. With it on, anyone can read that user's map at `/u/<username>/` without signing in; the server returns 404 for unpublished users. The flag is exposed through `POST /api/me/publish`; the toggle lives in the in-browser Settings dialog.
+Each user has a `published` flag (default off) stored in SQLite. With it on, anyone can read that user's map at `/u/<username>/` without signing in; the server returns 404 for unpublished users. The flag is exposed through `POST /api/me/publish`; the toggle is in Settings -> Account.

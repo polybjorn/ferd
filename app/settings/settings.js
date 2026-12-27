@@ -29,7 +29,7 @@ import {
 import { enhanceSelectsIn, openConfirmModal } from '../select.js';
 import { sync } from '../store.js';
 import {
-  CopyButton, DialogHead, ErrorBox, Field, RadioPills, Toggle, html, openViewModal, useEffect, useRef, useState,
+  CopyButton, DialogHead, ErrorBox, Field, RadioPills, Toggle, html, openViewModal, useEffect, useRef, usePhone, useState,
 } from '../view.js';
 import { wrappedRouter } from '../router.js';
 
@@ -53,39 +53,45 @@ export function timeAgo(unixSec) {
   if (d < 3600) return t('time.minutes', { n: Math.floor(d / 60) });
   if (d < 86400) return t('time.hours', { n: Math.floor(d / 3600) });
   if (d < 86400 * 30) return t('time.days', { n: Math.floor(d / 86400) });
-  const dt = new Date(unixSec * 1000);
-  return dt.toISOString().slice(0, 10);
+  return shortDate(unixSec);
+}
+// "1 Mar 2027". English takes the British order, since the day-first form is
+// the one Norwegian uses too.
+/** @param {number} unixSec */
+export function shortDate(unixSec) {
+  const lang = getLanguage();
+  return new Date(unixSec * 1000).toLocaleDateString(lang === 'en' ? 'en-GB' : lang, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-/** @type {Record<string, { path: string, fallbackName: string, mimeType: string, desc: string }>} */
+/** @type {Record<string, { path: string, fallbackName: string, mimeType: string }>} */
 const EXPORT_FORMATS = {
   zip: {
     path: '/me/export',
     fallbackName: 'ferd-export.zip',
     mimeType: 'application/zip',
-    desc: 'account.zipDesc',
   },
   geojson: {
     path: '/me/export.geojson',
     fallbackName: 'ferd.geojson',
     mimeType: 'application/geo+json',
-    desc: 'account.geojsonDesc',
   },
 };
 
-// Settings, Account and Admin are separate menu items, each showing only its
-// own tabs.
-/** @type {Record<string, string[]>} */
-const SETTINGS_GROUPS = {
-  settings: ['general', 'appearance', 'backup'],
-  account: ['account', 'security'],
-  admin: ['admin'],
-};
-/** @type {Record<string, string>} */
-const SETTINGS_TAB_LABELS = {
-  general: 'settings.tab.general', appearance: 'settings.tab.appearance', backup: 'settings.tab.backup',
-  account: 'settings.tab.account', security: 'settings.tab.security', admin: 'settings.tab.admin',
-};
+// Every page in list order. `about` is its line in the phone's list, and a
+// divider goes where the group changes.
+/** @typedef {{ name: string, group: string, label: string, about: string }} SettingsPage */
+/** @type {SettingsPage[]} */
+const PAGES = [
+  { name: 'general', group: 'app', label: 'settings.tab.general', about: 'settings.about.general' },
+  { name: 'appearance', group: 'app', label: 'settings.tab.appearance', about: 'settings.about.appearance' },
+  { name: 'map', group: 'app', label: 'settings.tab.map', about: 'settings.about.map' },
+  { name: 'lists', group: 'app', label: 'settings.tab.lists', about: 'settings.about.lists' },
+  { name: 'account', group: 'account', label: 'settings.tab.account', about: 'settings.about.account' },
+  { name: 'security', group: 'account', label: 'settings.tab.security', about: 'settings.about.security' },
+  { name: 'backup', group: 'account', label: 'settings.tab.backup', about: 'settings.about.backup' },
+  { name: 'server', group: 'server', label: 'settings.tab.server', about: 'settings.about.server' },
+  { name: 'users', group: 'server', label: 'settings.tab.users', about: 'settings.about.users' },
+];
 /** @type {Record<string, string>} */
 const MODE_LABELS = {
   dark: 'settings.appearance.modeDark', light: 'settings.appearance.modeLight', system: 'settings.appearance.modeSystem',
@@ -101,18 +107,13 @@ const THEME_LABELS = {
   dracula: 'Dracula',
 };
 
-/** @param {string} [group] */
-export function openSettingsModal(group) {
+export function openSettingsModal() {
   const isAdmin = !!state.auth.is_admin;
   const local = !hasServer();
-  // Backup is the only durable copy without a server; Account and Security
-  // need a server account.
-  /** @type {Record<string, boolean>} */
-  const offered = { backup: local, account: !local, security: !local, admin: isAdmin };
-  const tabs = SETTINGS_GROUPS[group || 'settings'].filter(name => offered[name] !== false);
   // Read once, as the dialog opens: a toggle inside it changes some of these,
   // and the rows they decide stay put until it is opened again.
   const env = {
+    local,
     readOnly: isReadOnly(),
     placesAvailable: placesAvailable(),
     routesAvailable: routesAvailable(),
@@ -121,11 +122,21 @@ export function openSettingsModal(group) {
     logsAvailable: logsAvailable(),
     sharing: !!(state.auth.publishing_open || isAdmin),
   };
-  openViewModal(html`<${SettingsView} tabs=${tabs} env=${env} />`, { phone: 'fullscreen' });
+  /** @type {Record<string, boolean>} */
+  const offered = {
+    lists: !env.readOnly && (env.placesAvailable || env.routesAvailable),
+    account: !local,
+    security: !local,
+    server: isAdmin,
+    users: isAdmin,
+  };
+  const pages = PAGES.filter(p => offered[p.name] !== false);
+  openViewModal(html`<${SettingsView} pages=${pages} env=${env} />`, { phone: 'fullscreen' });
 }
 
 /**
  * @typedef {object} SettingsEnv
+ * @property {boolean} local
  * @property {boolean} readOnly
  * @property {boolean} placesAvailable
  * @property {boolean} routesAvailable
@@ -135,47 +146,100 @@ export function openSettingsModal(group) {
  * @property {boolean} sharing
  */
 
-/** @param {{ tabs: string[], env: SettingsEnv }} props */
-function SettingsView({ tabs, env }) {
-  const [tab, setTab] = useState(tabs[0]);
+const CHEVRON_LEFT = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
+const CHEVRON_RIGHT = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
+
+/** @param {{ pages: SettingsPage[], env: SettingsEnv }} props */
+function SettingsView({ pages, env }) {
+  const phone = usePhone();
+  // Empty shows the phone's list of pages. A computer has the list beside the
+  // page, so it always shows one.
+  const [page, setPage] = useState('');
+  const tab = page || (phone ? '' : pages[0].name);
+  // A page mounts on its first visit and then stays, so the admin pages fetch
+  // nothing until opened and a half-filled form survives a look elsewhere.
+  const seen = useRef(/** @type {Set<string>} */ (new Set()));
+  if (tab) seen.current.add(tab);
   // The password form is on Account and the session list on Security.
   const [sessionsVersion, setSessionsVersion] = useState(0);
+  // Bumped after a change that the user list and the stats both count.
+  const [adminVersion, setAdminVersion] = useState(0);
+  const adminChanged = () => setAdminVersion((/** @type {number} */ n) => n + 1);
   // Picking a language re-renders the dialog, whose text all comes from t().
   const [, setLanguageShown] = useState(getLanguage());
   /** @param {string} code */
   const pickLanguage = code => { switchLanguage(code).then(() => setLanguageShown(code)); };
+  const nav = useRef(/** @type {HTMLElement | null} */ (null));
   const body = useRef(/** @type {HTMLDivElement | null} */ (null));
-  // A select a tab renders after the dialog opened would keep the system
-  // picker, so each tab switch themes the panels again, as the Add dialog does.
-  useEffect(() => { enhanceSelectsIn(body.current); }, [tab]);
-  // The menu item already named the dialog, so tabs take the title's place.
-  const lead = tabs.length > 1 && html`<div class="ui-tabs" id="settings-tabs">
-    ${tabs.map(name => html`<button type="button" key=${name} data-tab=${name} class="ui-tab" aria-pressed=${String(name === tab)} onClick=${() => setTab(name)}>${t(SETTINGS_TAB_LABELS[name])}</button>`)}
+  const back = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const left = useRef('');
+  useEffect(() => {
+    // A select a page renders after the dialog opened would keep the system
+    // picker, so each page themes its own.
+    enhanceSelectsIn(body.current);
+    if (body.current) body.current.scrollTop = 0;
+    // On a phone the button that was pressed is gone, and focus with it.
+    if (phone && tab) back.current?.focus();
+    else if (phone && left.current) /** @type {HTMLElement | null} */ (nav.current?.querySelector(`[data-page="${left.current}"]`))?.focus();
+    left.current = tab;
+  }, [tab]);
+  const current = pages.find(p => p.name === tab);
+  const lead = html`<div class="settings-lead">
+    ${phone && current && html`<button type="button" class="ui-button ui-button-quiet settings-back" ref=${back} aria-label=${t('nav.back')} onClick=${() => setPage('')}>${CHEVRON_LEFT}</button>`}
+    <h2 class="ui-dialog-title">${phone && current ? t(current.label) : t('auth.settings')}</h2>
   </div>`;
-  /** @type {(name: string, body: any) => any} */
-  const panel = (name, body) => tabs.includes(name) &&
-    html`<div data-panel=${name} hidden=${name !== tab}>${body}</div>`;
+  /** @type {(name: string, body: () => any) => any} */
+  const panel = (name, body) => seen.current.has(name) &&
+    html`<div key=${name} data-panel=${name} hidden=${name !== tab}>${body()}</div>`;
   return html`
-    <${DialogHead} title=${t(SETTINGS_TAB_LABELS[tabs[0]])} lead=${lead} />
-    <div class="ui-dialog-body" ref=${body}>
-      ${panel('general', html`<${GeneralPanel} env=${env} onLanguage=${pickLanguage} />`)}
-      ${panel('backup', html`<${BackupPanel} />`)}
-      ${panel('appearance', html`<${AppearancePanel} env=${env} />`)}
-      ${panel('account', html`<${AccountPanel} env=${env} onPasswordChanged=${() => setSessionsVersion((/** @type {number} */ n) => n + 1)} />`)}
-      ${panel('security', html`<${SecurityPanel} sessionsVersion=${sessionsVersion} />`)}
-      ${panel('admin', html`<${AdminPanel} />`)}
+    <${DialogHead} lead=${lead} />
+    <div class="settings-cols" id="settings-body">
+      <nav class="settings-nav" id="settings-nav" ref=${nav} aria-label=${t('auth.settings')} hidden=${phone && !!tab}>
+        ${pages.map((p, i) => html`
+          ${i > 0 && pages[i - 1].group !== p.group && html`<hr key=${p.group} />`}
+          <button type="button" key=${p.name} data-page=${p.name} aria-current=${p.name === tab ? 'page' : undefined} onClick=${() => setPage(p.name)}>
+            ${phone
+              ? html`<span class="settings-row-text"><span>${t(p.label)}</span><small>${t(p.about)}</small></span>${CHEVRON_RIGHT}`
+              : t(p.label)}
+          </button>`)}
+      </nav>
+      <div class="ui-dialog-body" ref=${body} hidden=${!tab}>
+        ${panel('general', () => html`<${GeneralPanel} env=${env} onLanguage=${pickLanguage} />`)}
+        ${panel('appearance', () => html`<${AppearancePanel} env=${env} />`)}
+        ${panel('map', () => html`<${MapPanel} />`)}
+        ${panel('lists', () => html`<${ListsPanel} env=${env} />`)}
+        ${panel('account', () => html`<${AccountPanel} env=${env} onPasswordChanged=${() => setSessionsVersion((/** @type {number} */ n) => n + 1)} />`)}
+        ${panel('security', () => html`<${SecurityPanel} sessionsVersion=${sessionsVersion} />`)}
+        ${panel('backup', () => (env.local ? html`<${LocalBackup} />` : html`<${ServerBackup} />`))}
+        ${panel('server', () => html`<${ServerPanel} version=${adminVersion} onChanged=${adminChanged} />`)}
+        ${panel('users', () => html`<${Section} title=${t('admin.users')}><${AdminUsers} version=${adminVersion} onChanged=${adminChanged} /><//>`)}
+      </div>
     </div>`;
 }
 
-/** @param {{ id?: string, field?: string, label: string, initial: boolean, onToggle: (on: boolean) => void }} props */
-function FeaturePill({ id, field, label, initial, onToggle }) {
-  const [on, setOn] = useState(!!initial);
-  /** @param {any} e */
-  const change = e => {
-    setOn(e.currentTarget.checked);
-    onToggle(e.currentTarget.checked);
-  };
-  return html`<label class=${'feature-pill' + (on ? ' active' : '')}><input type="checkbox" id=${id} data-field=${field} checked=${on} onChange=${change} />${label}</label>`;
+// A titled group of rows. `action` sits at the end of its heading.
+/** @param {{ title: string, action?: any, children?: any }} props */
+export function Section({ title, action, children }) {
+  return html`<section class="settings-sec">
+    <div class="settings-sec-head"><h3>${title}</h3>${action}</div>
+    ${children}
+  </section>`;
+}
+
+// A section of tick boxes, two to a row.
+/** @param {{ title: string, children?: any }} props */
+function CheckSection({ title, children }) {
+  return html`<${Section} title=${title}><div class="settings-checks" role="group" aria-label=${title}>${children}</div><//>`;
+}
+
+// A name at the start of the row and its control at the end. The name is no
+// <label>: a control here takes its own aria-label.
+/** @param {{ label: any, hint?: any, children?: any }} props */
+export function Row({ label, hint, children }) {
+  return html`<div class="settings-row">
+    <div class="settings-row-text"><span>${label}</span>${hint && html`<small>${hint}</small>`}</div>
+    ${children}
+  </div>`;
 }
 
 /** @param {{ id: string, label?: string, options: string[][], initial: string, onPick: (v: string) => void }} props */
@@ -183,6 +247,15 @@ function Select({ id, label, options, initial, onPick }) {
   return html`<select id=${id} aria-label=${label} onChange=${(/** @type {any} */ e) => onPick(e.currentTarget.value)}>
     ${options.map(([v, l]) => html`<option key=${v} value=${v} selected=${v === initial}>${l}</option>`)}
   </select>`;
+}
+
+/** @param {{ id: string, label: string, options: string[][], initial: string, onPick: (v: string) => void }} props */
+function SelectRow(props) {
+  return html`<${Row} label=${props.label}><div class="ui-field"><${Select} ...${props} /></div><//>`;
+}
+/** @param {{ name: string, label: string, options: string[][], initial: string, onPick: (v: string) => void }} props */
+function ChoiceRow(props) {
+  return html`<${Row} label=${props.label}><${RadioPills} variant="radio-segmented" ...${props} /><//>`;
 }
 
 // A new language applies at once: the chrome and the page behind the dialog
@@ -199,12 +272,11 @@ async function switchLanguage(code) {
   else wrappedRouter();
 }
 
-/** @param {{ id: string, hint: string, onOpen: () => void }} props */
-function ManageRow({ id, hint, onOpen }) {
-  return html`<div class="ui-control-row">
-    <p class="ui-hint">${hint}</p>
-    <button type="button" class="ui-button ui-button-primary" id=${id} onClick=${onOpen}>${t('common.manage')}</button>
-  </div>`;
+/** @param {{ id: string, label: string, hint: string, onOpen: () => void }} props */
+function ManageRow({ id, label, hint, onOpen }) {
+  return html`<${Row} label=${label} hint=${hint}>
+    <button type="button" class="ui-button" id=${id} aria-label=${t('common.manage') + ' ' + label} onClick=${onOpen}>${t('common.manage')}</button>
+  <//>`;
 }
 
 // Places and Routes. Layer groups are pre-built, so visibility applies in
@@ -261,44 +333,36 @@ const OPTIONAL_FIELDS = [
 /** @param {{ env: SettingsEnv, onLanguage: (code: string) => void }} props */
 function GeneralPanel({ env, onLanguage }) {
   /** @type {(feat: string, label: string, set: (feat: string, on: boolean) => void, isOn: boolean) => any} */
-  const pill = (feat, label, set, isOn) => html`<${FeaturePill} id=${'s-feat-' + feat} label=${label} initial=${isOn} onToggle=${(/** @type {boolean} */ on) => set(feat, on)} />`;
+  const feature = (feat, label, set, isOn) => html`<${Toggle} check id=${'s-feat-' + feat} label=${label} initial=${isOn} onToggle=${(/** @type {boolean} */ on) => set(feat, on)} />`;
   const pe = env.placesEnabled, re = env.routesEnabled;
   return html`
-    ${(env.placesAvailable || env.routesAvailable) && html`
-      <h3 class="settings-h">${t('settings.general.visibleFeatures')}</h3>
-      <div class="feature-pills">
-        ${env.placesAvailable && pill('places', t('settings.general.places'), setMainFeature, pe)}
-        ${env.routesAvailable && pill('routes', t('settings.general.routes'), setMainFeature, re)}
-      </div>
-      ${(pe || re || env.logsAvailable) && html`
-        <div class="feature-pills">
-          ${(pe || re) && pill('history', t('settings.general.history'), setSecondaryFeature, featureVisible('history'))}
-          ${pe && pill('catalog', t('settings.general.catalog'), setSecondaryFeature, featureVisible('catalog'))}
-          ${env.logsAvailable && pill('logs', t('settings.general.logs'), setSecondaryFeature, featureVisible('logs'))}
-          ${pe && pill('countries', t('settings.general.countries'), setSecondaryFeature, featureVisible('countries'))}
-        </div>
-        ${pe && html`<div class="hint">${t('settings.general.countriesHint')}</div>`}`}`}
-    ${!env.readOnly && html`
-      <h3 class="settings-h">${t('settings.general.optionalFields')}</h3>
-      <div class="feature-pills optional-fields">
-        ${OPTIONAL_FIELDS.map(([key, label]) => html`<${FeaturePill} key=${key} field=${key} label=${t(label)} initial=${getShowField(key)} onToggle=${(/** @type {boolean} */ on) => setOptionalField(key, on)} />`)}
-      </div>`}
-    <h3 class="settings-h">${t('settings.general.units')}</h3>
-    <${RadioPills} name="units" options=${[['imperial', t('settings.general.imperial')], ['metric', t('settings.general.metric')]]} initial=${getUnits()} variant="radio-segmented" onPick=${(/** @type {string} */ v) => setPref('units', v)} />
-    <h3 class="settings-h">${t('settings.general.language')}</h3>
-    <div class="ui-field"><${Select} id="s-language" label=${t('settings.general.language')} options=${LANGUAGES} initial=${getLanguage()} onPick=${onLanguage} /></div>
-    ${env.placesAvailable && !env.readOnly && html`
-      <h3 class="settings-h">${t('settings.general.categories')}</h3>
-      <${ManageRow} id="s-manage-cats" hint=${t('settings.general.categoriesHint')} onOpen=${openManageCategoriesModal} />`}
-    ${env.routesAvailable && !env.readOnly && html`
-      <h3 class="settings-h">${t('settings.general.regions')}</h3>
-      <${ManageRow} id="s-manage-regions" hint=${t('settings.general.regionsHint')} onOpen=${openManageRegionsModal} />`}
-    ${pe && !env.readOnly && html`
-      <h3 class="settings-h">${t('settings.general.markedCountries')}</h3>
-      <${ManageRow} id="s-manage-countries" hint=${t('settings.general.markedCountriesHint')} onOpen=${openMarkedCountriesModal} />`}`;
+    ${(env.placesAvailable || env.routesAvailable) && html`<${CheckSection} title=${t('settings.general.visibleFeatures')}>
+      ${env.placesAvailable && feature('places', t('settings.general.places'), setMainFeature, pe)}
+      ${env.routesAvailable && feature('routes', t('settings.general.routes'), setMainFeature, re)}
+      ${(pe || re) && feature('history', t('settings.general.history'), setSecondaryFeature, featureVisible('history'))}
+      ${pe && feature('catalog', t('settings.general.catalog'), setSecondaryFeature, featureVisible('catalog'))}
+      ${env.logsAvailable && feature('logs', t('settings.general.logs'), setSecondaryFeature, featureVisible('logs'))}
+      ${pe && feature('countries', t('settings.general.countries'), setSecondaryFeature, featureVisible('countries'))}
+    <//>`}
+    ${!env.readOnly && html`<${CheckSection} title=${t('settings.general.optionalFields')}>
+      ${OPTIONAL_FIELDS.map(([key, label]) => html`<${Toggle} check key=${key} field=${key} label=${t(label)} initial=${getShowField(key)} onToggle=${(/** @type {boolean} */ on) => setOptionalField(key, on)} />`)}
+    <//>`}
+    <${Section} title=${t('settings.general.languageUnits')}>
+      <${SelectRow} id="s-language" label=${t('settings.general.language')} options=${LANGUAGES} initial=${getLanguage()} onPick=${onLanguage} />
+      <${ChoiceRow} name="units" label=${t('settings.general.units')} options=${[['imperial', t('settings.general.imperial')], ['metric', t('settings.general.metric')]]} initial=${getUnits()} onPick=${(/** @type {string} */ v) => setPref('units', v)} />
+    <//>`;
 }
 
-// The on/off preferences on Appearance, and what each changes right away.
+/** @param {{ env: SettingsEnv }} props */
+function ListsPanel({ env }) {
+  return html`<${Section} title=${t('settings.general.yourLists')}>
+    ${env.placesAvailable && html`<${ManageRow} id="s-manage-cats" label=${t('settings.general.categories')} hint=${t('settings.general.categoriesHint')} onOpen=${openManageCategoriesModal} />`}
+    ${env.routesAvailable && html`<${ManageRow} id="s-manage-regions" label=${t('settings.general.regions')} hint=${t('settings.general.regionsHint')} onOpen=${openManageRegionsModal} />`}
+    ${env.placesEnabled && html`<${ManageRow} id="s-manage-countries" label=${t('settings.general.markedCountries')} hint=${t('settings.general.markedCountriesHint')} onOpen=${openMarkedCountriesModal} />`}
+  <//>`;
+}
+
+// The on/off preferences on Appearance and Map, and what each changes right away.
 // Only the default tile layer needs the map rebuilt, which blinks it.
 /**
  * @param {string} key
@@ -334,66 +398,49 @@ const DEFAULT_SHOW = [
   ['s-def-planned', 'planned', 'showPlanned', 'settings.appearance.planned'],
 ];
 
+/** @type {(id: string, key: string, label: string, initial: boolean) => any} */
+const prefToggle = (id, key, label, initial) =>
+  html`<${Toggle} id=${id} label=${label} initial=${initial} onToggle=${(/** @type {boolean} */ on) => setSwitchPref(key, on)} />`;
+
 /** @param {{ env: SettingsEnv }} props */
 function AppearancePanel({ env }) {
-  const theme = getStoredTheme();
-  const mode = getStoredMode();
-  /** @type {(id: string, key: string, label: string, initial: boolean) => any} */
-  const switchToggle = (id, key, label, initial) =>
-    html`<${Toggle} id=${id} label=${label} initial=${initial} onToggle=${(/** @type {boolean} */ on) => setSwitchPref(key, on)} />`;
   return html`
-    <div class="ui-field-row">
-      <${Field} id="s-theme" label=${t('settings.appearance.theme')}>
-        <${Select} id="s-theme" options=${THEMES.map(v => [v, THEME_LABELS[v] || v])} initial=${theme}
+    <${Section} title=${t('settings.appearance.theme')}>
+      <${SelectRow} id="s-theme" label=${t('settings.appearance.theme')} options=${THEMES.map(v => [v, THEME_LABELS[v] || v])} initial=${getStoredTheme()}
           onPick=${(/** @type {string} */ v) => { setPref('theme', v); applyTheme(v, getStoredMode()); }} />
-      <//>
-      <${Field} id="s-mode" label=${t('settings.appearance.mode')}>
-        <${Select} id="s-mode" options=${MODES.map(v => [v, t(MODE_LABELS[v])])} initial=${mode}
+      <${SelectRow} id="s-mode" label=${t('settings.appearance.mode')} options=${MODES.map(v => [v, t(MODE_LABELS[v])])} initial=${getStoredMode()}
           onPick=${(/** @type {string} */ v) => { setPref('mode', v); applyTheme(getStoredTheme(), v); }} />
-      <//>
-    </div>
-    <h3 class="settings-h">${t('settings.appearance.markers')}</h3>
-    <div class="ui-section">
-      <${Field} id="s-pin-style" label=${t('settings.appearance.pinStyle')}>
-        <${Select} id="s-pin-style" options=${[['dot', t('settings.appearance.pinDot')], ['tag', t('settings.appearance.pinFlag')], ['pin', t('settings.appearance.pinPin')], ['ring', t('settings.appearance.pinRing')]]} initial=${getPinStyle()}
+    <//>
+    <${Section} title=${t('settings.appearance.markers')}>
+      <${SelectRow} id="s-pin-style" label=${t('settings.appearance.pinStyle')} options=${[['dot', t('settings.appearance.pinDot')], ['tag', t('settings.appearance.pinFlag')], ['pin', t('settings.appearance.pinPin')], ['ring', t('settings.appearance.pinRing')]]} initial=${getPinStyle()}
           onPick=${(/** @type {string} */ v) => { setPref('pin-style', v); refreshPlaceMarkerIcons(); }} />
-      <//>
-      <${Field} label=${t('settings.appearance.markerSize')}>
-        <${RadioPills} name="marker-size" options=${[['small', t('settings.appearance.small')], ['default', t('settings.appearance.default')], ['large', t('settings.appearance.large')]]} initial=${getMarkerSizeKey()} variant="radio-segmented"
+      ${env.placesAvailable && prefToggle('s-cluster', 'cluster-places', t('settings.appearance.cluster'), getClusterPlaces())}
+      <${ChoiceRow} name="marker-size" label=${t('settings.appearance.markerSize')} options=${[['small', t('settings.appearance.small')], ['default', t('settings.appearance.default')], ['large', t('settings.appearance.large')]]} initial=${getMarkerSizeKey()}
           onPick=${(/** @type {string} */ v) => { setPref('marker-size', v); refreshPlaceMarkerIcons(); }} />
-      <//>
-      <${Field} label=${t('settings.appearance.routeWeight')}>
-        <${RadioPills} name="route-weight" options=${[['thin', t('settings.appearance.thin')], ['default', t('settings.appearance.default')], ['thick', t('settings.appearance.thick')]]} initial=${getTrailWeightKey()} variant="radio-segmented"
+      <${ChoiceRow} name="route-weight" label=${t('settings.appearance.routeWeight')} options=${[['thin', t('settings.appearance.thin')], ['default', t('settings.appearance.default')], ['thick', t('settings.appearance.thick')]]} initial=${getTrailWeightKey()}
           onPick=${(/** @type {string} */ v) => { setPref('route-weight', v); refreshTrailWeights(); }} />
-      <//>
-      ${env.placesAvailable && switchToggle('s-cluster', 'cluster-places', t('settings.appearance.cluster'), getClusterPlaces())}
-    </div>
-    <h3 class="settings-h">${t('settings.appearance.defaultVisibility')}</h3>
-    <div class="toggle-grid">
+    <//>`;
+}
+
+function MapPanel() {
+  return html`
+    <${Section} title=${t('settings.appearance.defaultVisibility')}>
       ${DEFAULT_SHOW.map(([id, status, stateKey, label]) => html`<${Toggle} key=${id} id=${id} label=${t(label)} initial=${getDefaultShow(status)}
         onToggle=${(/** @type {boolean} */ on) => { setPref('default-show-' + status, on ? 'true' : 'false'); /** @type {any} */ (state)[stateKey] = on; }} />`)}
-    </div>
-    <h3 class="settings-h">${t('settings.appearance.map')}</h3>
-    <div class="ui-section">
-      <div class="ui-field-row">
-        <${Field} id="s-tile" label=${t('settings.appearance.tileLayer')}>
-          <${Select} id="s-tile" options=${BASE_LAYER_NAMES.map(n => [n, n])} initial=${getDefaultTileLayer()}
-            onPick=${(/** @type {string} */ v) => { setPref('tile-layer', v); wrappedRouter(); }} />
-        <//>
-        <${Field} id="s-tile-filter" label=${t('settings.appearance.tileStyle')}>
-          <${Select} id="s-tile-filter" options=${[['none', t('settings.appearance.tileNone')], ['contrast', t('settings.appearance.tileContrast')], ['grayscale', t('settings.appearance.tileGrayscale')], ['muted', t('settings.appearance.tileMuted')], ['sepia', t('settings.appearance.tileSepia')]]} initial=${getTileFilter()}
-            onPick=${(/** @type {string} */ v) => { setPref('tile-filter', v); applyTileFilter(v); }} />
-        <//>
-      </div>
-      ${switchToggle('s-remember-view', 'remember-view', t('settings.appearance.rememberView'), getRememberView())}
-    </div>
-    <h3 class="settings-h">${t('settings.appearance.controls')}</h3>
-    <div class="toggle-grid">
-      ${switchToggle('s-tile-picker', 'tile-picker', t('settings.appearance.tilePicker'), getShowTilePicker())}
-      ${switchToggle('s-map-filter', 'map-filter', t('settings.appearance.filterPanel'), getShowFilterPanel())}
-      ${switchToggle('s-map-zoom', zoomControlsKey(), t('settings.appearance.zoomButtons'), getShowZoomControls())}
-      ${switchToggle('s-map-expand', 'map-expand', t('settings.appearance.expandButton'), getShowExpandButton())}
-    </div>`;
+    <//>
+    <${Section} title=${t('settings.appearance.map')}>
+      <${SelectRow} id="s-tile" label=${t('settings.appearance.tileLayer')} options=${BASE_LAYER_NAMES.map(n => [n, n])} initial=${getDefaultTileLayer()}
+          onPick=${(/** @type {string} */ v) => { setPref('tile-layer', v); wrappedRouter(); }} />
+      <${SelectRow} id="s-tile-filter" label=${t('settings.appearance.tileStyle')} options=${[['none', t('settings.appearance.tileNone')], ['contrast', t('settings.appearance.tileContrast')], ['grayscale', t('settings.appearance.tileGrayscale')], ['muted', t('settings.appearance.tileMuted')], ['sepia', t('settings.appearance.tileSepia')]]} initial=${getTileFilter()}
+          onPick=${(/** @type {string} */ v) => { setPref('tile-filter', v); applyTileFilter(v); }} />
+      ${prefToggle('s-remember-view', 'remember-view', t('settings.appearance.rememberView'), getRememberView())}
+    <//>
+    <${Section} title=${t('settings.appearance.controls')}>
+      ${prefToggle('s-tile-picker', 'tile-picker', t('settings.appearance.tilePicker'), getShowTilePicker())}
+      ${prefToggle('s-map-filter', 'map-filter', t('settings.appearance.filterPanel'), getShowFilterPanel())}
+      ${prefToggle('s-map-zoom', zoomControlsKey(), t('settings.appearance.zoomButtons'), getShowZoomControls())}
+      ${prefToggle('s-map-expand', 'map-expand', t('settings.appearance.expandButton'), getShowExpandButton())}
+    <//>`;
 }
 
 // A zip import. `run` resolves to the message to show and whether the page is
@@ -446,7 +493,7 @@ function ImportSection({ ids, modeName, modes, replaceBody, run }) {
   const start = () => {
     const file = fileRef.current.files && fileRef.current.files[0];
     setError('');
-    if (!file) { setError(t('transfer.chooseFirst')); return; }
+    if (!file) return;
     const go = () => {
       setBusy(true);
       run(file, mode).then(res => {
@@ -464,24 +511,22 @@ function ImportSection({ ids, modeName, modes, replaceBody, run }) {
     openConfirmModal({ title: t('transfer.replaceTitle'), body: replaceBody, confirmLabel: t('transfer.replace'), danger: true })
       .then(ok => { if (ok) go(); });
   };
-  return html`<div class="ui-section">
-    <p class="ui-hint">${t('transfer.restore')}</p>
-    <${RadioPills} name=${modeName} options=${modes} initial="merge" variant="radio-segmented" onPick=${setMode} />
-    <div class="ui-control-row settings-file-row">
-      <div class="file-picker">
-        <input type="file" id=${ids.file} tabindex="-1" accept=".zip,application/zip" class="file-input-hidden" ref=${fileRef} onChange=${picked} />
-        <button type="button" class="ui-button ui-button-primary" id=${ids.pick} onClick=${() => fileRef.current.click()}>${t('transfer.chooseFile')}</button>
-        <span class=${'file-name' + (fileName ? ' has-file' : '')} id=${ids.name}>${fileName || t('transfer.noFile')}</span>
-      </div>
-      <button type="button" class="ui-button ui-button-primary" id=${ids.start} disabled=${busy} onClick=${start}>${busy ? t('transfer.importing') : t('transfer.import')}</button>
+  return html`
+    <div class="settings-row">
+      <div class="settings-row-text"><span>${t('transfer.fromExport')}</span><small id=${ids.name}>${fileName || t('transfer.noFile')}</small></div>
+      <input type="file" id=${ids.file} tabindex="-1" aria-label=${t('transfer.chooseFile')} accept=".zip,application/zip" class="file-input-hidden" ref=${fileRef} onChange=${picked} />
+      <button type="button" class="ui-button" id=${ids.pick} onClick=${() => fileRef.current.click()}>${t('transfer.chooseFile')}</button>
+    </div>
+    <div class="settings-row settings-row-wrap">
+      <${RadioPills} name=${modeName} label=${t('transfer.import')} options=${modes} initial="merge" variant="radio-segmented" onPick=${setMode} />
+      <div class="settings-form-end"><button type="button" class="ui-button ui-button-primary" id=${ids.start} disabled=${busy || !fileName} onClick=${start}>${busy ? t('transfer.importing') : t('transfer.import')}</button></div>
     </div>
     <${ErrorBox} id=${ids.error} msg=${error} />
-    <div class="success-box" id=${ids.success} hidden=${!done}>${done}</div>
-  </div>`;
+    <div class="success-box" id=${ids.success} hidden=${!done}>${done}</div>`;
 }
 
 // Without a server, the export is the only durable copy.
-function BackupPanel() {
+function LocalBackup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const exportZip = () => {
@@ -506,18 +551,19 @@ function BackupPanel() {
     };
   }, e => { throw new Error(t('backup.importFailed', { message: t(e.message) })); });
   return html`
-    <h3 class="settings-h">${t('backup.export')}</h3>
-    <div class="ui-control-row">
-      <p class="ui-hint">${t('backup.exportHint')}</p>
-      <button type="button" class="ui-button ui-button-primary" id="s-local-export" disabled=${busy} onClick=${exportZip}>${busy ? t('backup.exporting') : t('transfer.export')}</button>
-    </div>
-    <${ErrorBox} id="s-local-export-error" msg=${error} />
-    <h3 class="settings-h">${t('backup.import')}</h3>
-    <${ImportSection}
-      ids=${{ file: 's-local-import-file', pick: 's-local-import-pick', name: 's-local-import-name', start: 's-local-import-btn', error: 's-local-import-error', success: 's-local-import-success' }}
-      modeName="local-import-mode" modes=${[['merge', t('transfer.merge')], ['replace', t('transfer.replaceAll')]]}
-      replaceBody=${t('backup.replaceBody')}
-      run=${runImport} />`;
+    <${Section} title=${t('backup.export')}>
+      <${Row} label=${t('transfer.everything')} hint=${t('transfer.everythingHint')}>
+        <button type="button" class="ui-button" id="s-local-export" disabled=${busy} onClick=${exportZip}>${busy ? t('backup.exporting') : t('transfer.downloadZip')}</button>
+      <//>
+      <${ErrorBox} id="s-local-export-error" msg=${error} />
+    <//>
+    <${Section} title=${t('backup.import')}>
+      <${ImportSection}
+        ids=${{ file: 's-local-import-file', pick: 's-local-import-pick', name: 's-local-import-name', start: 's-local-import-btn', error: 's-local-import-error', success: 's-local-import-success' }}
+        modeName="local-import-mode" modes=${[['merge', t('transfer.merge')], ['replace', t('transfer.replaceAll')]]}
+        replaceBody=${t('backup.replaceBody')}
+        run=${runImport} />
+    <//>`;
 }
 
 function PublicSharing() {
@@ -533,28 +579,29 @@ function PublicSharing() {
       .catch(err => { alert(t('common.failed', { message: err.message })); set(!wanted); });
   };
   return html`
-    <h3 class="settings-h">${t('account.publicSharing')}</h3>
-    <div>
+    <${Section} title=${t('account.publicSharing')}>
       <${Toggle} id="s-publish" label=${t('account.makePublic')} initial=${state.auth.published} onToggle=${toggle} />
       <div id="s-publish-link" class=${'ui-collapse' + (linkOpen ? ' open' : '')}>
-        <div class="ui-collapse-body"><div class="collapse-inner">
-          <${Field} id="s-publish-url" label=${t('account.publicLink')}>
-            <div class="ui-control-row">
-              <input type="text" id="s-publish-url" readonly value=${location.origin + '/u/' + (state.auth.username || '') + '/'} ref=${urlRef} />
-              <${CopyButton} id="s-publish-copy" target=${urlRef} />
-            </div>
-            <p class="ui-hint">${t('account.publicLinkHint')}</p>
-          <//>
-        </div></div>
+        <div class="ui-collapse-body">
+          <div class="settings-fields">
+            <${Field} id="s-publish-url" label=${t('account.publicLink')}>
+              <div class="ui-control-row">
+                <input type="text" id="s-publish-url" readonly value=${location.origin + '/u/' + (state.auth.username || '') + '/'} ref=${urlRef} />
+                <${CopyButton} id="s-publish-copy" class="ui-button" target=${urlRef} />
+              </div>
+              <p class="ui-hint">${t('account.publicLinkHint')}</p>
+            <//>
+          </div>
+        </div>
       </div>
-    </div>`;
+    <//>`;
 }
 
-function ExportSection() {
-  const [format, setFormat] = useState('zip');
+function ServerBackup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const start = () => {
+  /** @param {string} format */
+  const start = format => {
     const f = EXPORT_FORMATS[format];
     setError('');
     setBusy(true);
@@ -570,15 +617,22 @@ function ExportSection() {
       .finally(() => setBusy(false));
   };
   return html`
-    <h3 class="settings-h">${t('account.export')}</h3>
-    <div class="ui-section">
-      <${RadioPills} name="export-format" options=${[['zip', t('account.formatZip')], ['geojson', t('account.formatGeojson')]]} initial="zip" variant="radio-segmented" onPick=${setFormat} />
-      <div class="ui-control-row">
-        <p class="ui-hint" id="s-export-desc">${t(EXPORT_FORMATS[format].desc)}</p>
-        <button type="button" class="ui-button ui-button-primary" id="s-export" disabled=${busy} onClick=${start}>${t('transfer.export')}</button>
-      </div>
+    <${Section} title=${t('account.export')}>
+      <${Row} label=${t('transfer.everything')} hint=${t('transfer.everythingHint')}>
+        <button type="button" class="ui-button" id="s-export" disabled=${busy} onClick=${() => start('zip')}>${t('transfer.downloadZip')}</button>
+      <//>
+      <${Row} label=${t('transfer.mapData')} hint=${t('transfer.mapDataHint')}>
+        <button type="button" class="ui-button" id="s-export-geojson" disabled=${busy} onClick=${() => start('geojson')}>${t('transfer.downloadGeojson')}</button>
+      <//>
       <${ErrorBox} id="s-export-error" msg=${error} />
-    </div>`;
+    <//>
+    <${Section} title=${t('account.import')}>
+      <${ImportSection}
+        ids=${{ file: 's-import-file', pick: 's-import-pick', name: 's-import-name', start: 's-import', error: 's-import-error', success: 's-import-success' }}
+        modeName="import-mode" modes=${[['merge', t('transfer.merge')], ['replace', t('transfer.replaceAll')], ['prefs', t('transfer.prefsOnly')]]}
+        replaceBody=${t('account.replaceBody')}
+        run=${runServerImport} />
+    <//>`;
 }
 
 /**
@@ -637,15 +691,14 @@ function PasswordForm({ onChanged }) {
         setDone('');
       });
   };
-  return html`<form id="settings-pw-form" class="ui-section" onSubmit=${submit}>
+  return html`<form id="settings-pw-form" class="settings-fields" onSubmit=${submit}>
     <${Field} id="s-current" label=${t('account.currentPassword')}>
       <input type="password" id="s-current" autocomplete="current-password" required ref=${current} />
     <//>
     <${Field} id="s-new" label=${t('account.newPassword')}>
       <input type="password" id="s-new" autocomplete="new-password" required ref=${next} />
-      <p class="ui-hint">${t('account.passwordHint')}</p>
     <//>
-    <div class="ui-control-row">
+    <div class="settings-form-end">
       <button type="submit" class="ui-button ui-button-primary" id="s-submit" disabled=${busy}>${t('account.changePassword')}</button>
     </div>
     <${ErrorBox} id="s-error" msg=${error} />
@@ -657,26 +710,21 @@ function PasswordForm({ onChanged }) {
 function AccountPanel({ env, onPasswordChanged }) {
   return html`
     ${env.sharing && html`<${PublicSharing} />`}
-    <${ExportSection} />
-    <h3 class="settings-h">${t('account.import')}</h3>
-    <${ImportSection}
-      ids=${{ file: 's-import-file', pick: 's-import-pick', name: 's-import-name', start: 's-import', error: 's-import-error', success: 's-import-success' }}
-      modeName="import-mode" modes=${[['merge', t('transfer.merge')], ['replace', t('transfer.replaceAll')], ['prefs', t('transfer.prefsOnly')]]}
-      replaceBody=${t('account.replaceBody')}
-      run=${runServerImport} />
-    <h3 class="settings-h">${t('account.password')}</h3>
-    <${PasswordForm} onChanged=${onPasswordChanged} />`;
+    <${Section} title=${t('account.password')}><${PasswordForm} onChanged=${onPasswordChanged} /><//>`;
 }
 
-/** @param {{ onCreated: () => void }} props */
+/** @param {{ onCreated: (token: string) => void }} props */
 function TokenForm({ onCreated }) {
+  const form = useRef(null);
   const nameRef = useRef(null);
-  const valueRef = useRef(null);
   const [scope, setScope] = useState('full');
   const [expiry, setExpiry] = useState('365');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [token, setToken] = useState('');
+  useEffect(() => {
+    enhanceSelectsIn(form.current);
+    nameRef.current.focus();
+  }, []);
   const submit = (/** @type {any} */ e) => {
     e.preventDefault();
     /** @type {{ name: string, scope: string, expires_in_days?: number }} */
@@ -684,38 +732,26 @@ function TokenForm({ onCreated }) {
     if (expiry) body.expires_in_days = parseInt(expiry, 10);
     setBusy(true);
     setError('');
-    api('POST', '/me/tokens', body).then((/** @type {NewToken} */ res) => {
-      setBusy(false);
-      nameRef.current.value = '';
-      setToken(res.token);
-      onCreated();
-    }).catch(err => {
+    api('POST', '/me/tokens', body).then((/** @type {NewToken} */ res) => onCreated(res.token)).catch(err => {
       setBusy(false);
       setError(err.message);
     });
   };
-  return html`<form id="s-token-form" class="ui-section" onSubmit=${submit}>
-    <p class="ui-hint">${t('security.tokenHint')}</p>
-    <${Field} id="s-token-name" label=${t('security.tokenName')}>
-      <input type="text" id="s-token-name" maxlength="100" placeholder=${t('security.tokenNamePlaceholder')} required ref=${nameRef} />
-    <//>
-    <${Field} label=${t('security.scope')}>
-      <${RadioPills} name="s-token-scope" options=${[['full', t('security.scopeFull')], ['readonly', t('security.scopeReadonly')]]} initial="full" variant="radio-segmented" onPick=${setScope} />
-    <//>
-    <${Field} label=${t('security.expires')}>
-      <${RadioPills} name="s-token-expiry" options=${[['30', t('security.days30')], ['90', t('security.days90')], ['365', t('security.year1')], ['', t('security.never')]]} initial="365" variant="radio-segmented" onPick=${setExpiry} />
-    <//>
-    <div class="ui-control-row">
-      <button type="submit" class="ui-button ui-button-primary" id="s-token-create" disabled=${busy}>${t('security.createToken')}</button>
+  return html`<form id="s-token-form" class="settings-fields" ref=${form} onSubmit=${submit}>
+    <div class="ui-field-row">
+      <${Field} id="s-token-name" label=${t('security.tokenName')}>
+        <input type="text" id="s-token-name" maxlength="100" placeholder=${t('security.tokenNamePlaceholder')} required ref=${nameRef} />
+      <//>
+      <${Field} id="s-token-expiry" label=${t('security.expires')}>
+        <${Select} id="s-token-expiry" options=${[['30', t('security.days30')], ['90', t('security.days90')], ['365', t('security.year1')], ['', t('security.never')]]} initial="365" onPick=${setExpiry} />
+      <//>
     </div>
+    <${Field} label=${t('security.scope')}>
+      <${RadioPills} name="s-token-scope" label=${t('security.scope')} options=${[['full', t('security.scopeFull')], ['readonly', t('security.scopeReadonly')]]} initial="full" variant="radio-segmented" onPick=${setScope} />
+    <//>
     <${ErrorBox} id="s-token-error" msg=${error} />
-    <div id="s-token-new" class="success-box" hidden=${!token}>
-      ${token && html`
-        <div style="margin-bottom:var(--ui-space-2)">${t('security.tokenCreated')}</div>
-        <div class="ui-field"><div class="ui-control-row">
-          <input type="text" id="s-token-value" readonly value=${token} ref=${valueRef} style="font-size:var(--ui-text-xs)" />
-          <${CopyButton} id="s-token-copy" target=${valueRef} />
-        </div></div>`}
+    <div class="settings-form-end">
+      <button type="submit" class="ui-button ui-button-primary" id="s-token-create" disabled=${busy}>${t('security.createToken')}</button>
     </div>
   </form>`;
 }
@@ -723,18 +759,37 @@ function TokenForm({ onCreated }) {
 /** @param {{ sessionsVersion: number }} props */
 function SecurityPanel({ sessionsVersion }) {
   const [tokensVersion, setTokensVersion] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const [token, setToken] = useState('');
+  const valueRef = useRef(null);
+  const opener = useRef(null);
+  const open = () => { setToken(''); setAdding(true); };
+  // The form had focus and goes away with it.
+  const close = () => { setAdding(false); opener.current.focus(); };
+  const created = (/** @type {string} */ secret) => {
+    setToken(secret);
+    setTokensVersion((/** @type {number} */ n) => n + 1);
+    close();
+  };
   return html`
     <${Sessions} version=${sessionsVersion} />
-    <h3 class="settings-h">${t('security.apiTokens')}</h3>
-    <${TokenForm} onCreated=${() => setTokensVersion(/** @type {number} */ (/** @type {number} */ n) => n + 1)} />
-    <h3 class="settings-h">${t('security.yourTokens')}</h3>
-    <${Tokens} version=${tokensVersion} />`;
+    <${Section} title=${t('security.apiTokens')}
+      action=${html`<button type="button" class="ui-button" id="s-token-open" ref=${opener} aria-expanded=${String(adding)} onClick=${adding ? close : open}>${adding ? t('common.close') : t('security.newToken')}</button>`}>
+      ${adding && html`<${TokenForm} onCreated=${created} />`}
+      ${token && html`<div id="s-token-new" class="success-box settings-fields">
+        <${Field} id="s-token-value" label=${t('security.tokenCreated')}>
+          <div class="ui-control-row">
+            <input type="text" id="s-token-value" readonly value=${token} ref=${valueRef} />
+            <${CopyButton} id="s-token-copy" target=${valueRef} />
+          </div>
+        <//>
+      </div>`}
+      <${Tokens} version=${tokensVersion} />
+    <//>`;
 }
 
-function AdminPanel() {
-  // Bumped after a change that the user list and the stats both count.
-  const [version, setVersion] = useState(0);
-  const changed = () => setVersion(/** @type {number} */ (/** @type {number} */ n) => n + 1);
+/** @param {{ version: number, onChanged: () => void }} props */
+function ServerPanel({ version, onChanged }) {
   /**
    * @param {boolean} wanted
    * @param {(on: boolean) => void} set
@@ -751,7 +806,7 @@ function AdminPanel() {
   const setPublishing = (wanted, set) => {
     const apply = () => api('POST', '/admin/settings/publishing', { mode: wanted ? 'open' : 'closed' })
       .then(() => refreshAuthState())
-      .then(changed)
+      .then(onChanged)
       .catch(err => { alert(t('common.failed', { message: err.message })); set(!wanted); });
     if (wanted) { apply(); return; }
     // Closing the gate also force-unpublishes anyone currently public.
@@ -778,14 +833,13 @@ function AdminPanel() {
       .catch(err => { alert(t('common.failed', { message: err.message })); set(!wanted); });
   };
   return html`
-    <h3 class="settings-h">${t('admin.instance')}</h3>
-    <${AdminStats} version=${version} />
-    <h3 class="settings-h">${t('admin.access')}</h3>
-    <${Toggle} id="s-reg" label=${t('admin.allowRegistration')} initial=${state.auth.registration_open} onToggle=${setRegistration} />
-    <${Toggle} id="s-publishing" label=${t('admin.allowPublishing')} initial=${state.auth.publishing_open} onToggle=${setPublishing} />
-    <h3 class="settings-h">${t('admin.catalog')}</h3>
-    <${Toggle} id="s-catalog-baseline" label=${t('admin.includeShipped')} initial=${state.auth.catalog_baseline_open} onToggle=${setBaseline} />
-    <${AdminCatalog} />
-    <h3 class="settings-h">${t('admin.users')}</h3>
-    <${AdminUsers} version=${version} onChanged=${changed} />`;
+    <${Section} title=${t('admin.instance')}><${AdminStats} version=${version} /><//>
+    <${Section} title=${t('admin.access')}>
+      <${Toggle} id="s-reg" label=${t('admin.allowRegistration')} initial=${state.auth.registration_open} onToggle=${setRegistration} />
+      <${Toggle} id="s-publishing" label=${t('admin.allowPublishing')} initial=${state.auth.publishing_open} onToggle=${setPublishing} />
+    <//>
+    <${Section} title=${t('admin.catalog')}>
+      <${Toggle} id="s-catalog-baseline" label=${t('admin.includeShipped')} initial=${state.auth.catalog_baseline_open} onToggle=${setBaseline} />
+      <${AdminCatalog} />
+    <//>`;
 }

@@ -2,7 +2,7 @@
 // picked in Appearance applies to the page at once and after a reload.
 // Both preferences sync to the account, so each test signs up its own.
 const { test, expect } = require('@playwright/test');
-const { fence, openSettings, signUp } = require('./helpers');
+const { fence, isPhone, openSettings, signUp } = require('./helpers');
 
 /** The sync state the store keeps on the device, after writing `next` over it when given. */
 function savedSync(/** @type {import('@playwright/test').Page} */ page, /** @type {any} */ next = null) {
@@ -45,15 +45,37 @@ test('a radio preference survives a reload', async ({ page, baseURL }, info) => 
   expect(fenced.errors).toEqual([]);
 });
 
+test('a tick box hides its feature or field at once and after a reload', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+
+  await openSettings(page);
+  const shown = page.getByRole('group', { name: 'Show in Ferd' });
+  const fields = page.getByRole('group', { name: 'Optional fields' });
+  await shown.getByText('Routes', { exact: true }).click();
+  await fields.getByText('Rating', { exact: true }).click();
+  await expect(shown.getByRole('checkbox', { name: 'Routes' })).not.toBeChecked();
+  if (!isPhone(info)) await expect(page.locator('#tab-routes')).toBeHidden();
+
+  await page.reload();
+  await expect(page.locator('#auth-menu-btn:visible, #bar-add:visible')).toBeVisible();
+  await openSettings(page);
+  await expect(shown.getByRole('checkbox', { name: 'Routes' })).not.toBeChecked();
+  await expect(shown.getByRole('checkbox', { name: 'Places' })).toBeChecked();
+  await expect(fields.getByRole('checkbox', { name: 'Rating' })).not.toBeChecked();
+  await expect(fields.getByRole('checkbox', { name: 'Tags' })).toBeChecked();
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
 test('a theme switch applies at once and after a reload', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   await signUp(page, info);
   const root = page.locator('html');
   const theme = 'dracula';
 
-  await openSettings(page);
-  await page.locator('#settings-tabs [data-tab="appearance"]').click();
-  await expect(page.locator('#settings-tabs [data-tab="appearance"]')).toHaveAttribute('aria-pressed', 'true');
+  await openSettings(page, 'appearance');
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const before = await background();
   await expect(root).not.toHaveAttribute('data-theme', theme);
@@ -78,10 +100,10 @@ test('a language switch redraws open views at once and survives a reload', async
   await openSettings(page);
   await page.locator('#s-language').selectOption('nb', { force: true });
   await expect(root).toHaveAttribute('lang', 'nb');
-  await expect(page.locator('#settings-tabs [data-tab="general"]')).toHaveText('Generelt');
-  await expect(page.getByRole('heading', { name: 'Språk' })).toBeVisible();
+  await expect(page.locator('#settings-nav [data-page="general"]')).toHaveText(/^\s*Generelt/);
+  await expect(page.getByRole('heading', { name: 'Språk og enheter' })).toBeVisible();
   // The English heading is gone, and no key shows in place of its text.
-  await expect(page.getByRole('heading', { name: 'Language' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Language and units' })).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText('settings.general.');
 
   await page.reload();
@@ -96,7 +118,7 @@ test('a hand-marked country is added, listed and removed in Settings', async ({ 
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   await signUp(page, info);
 
-  await openSettings(page);
+  await openSettings(page, 'lists');
   await page.locator('#s-manage-countries').click();
   const add = page.locator('#s-country-add-btn');
   await expect(add).toBeDisabled();
@@ -111,7 +133,7 @@ test('a hand-marked country is added, listed and removed in Settings', async ({ 
   await expect(page.locator('#s-country-add')).toHaveValue('');
 
   await page.reload();
-  await openSettings(page);
+  await openSettings(page, 'lists');
   await page.locator('#s-manage-countries').click();
   await expect(row).toBeVisible();
   await row.locator('.country-remove').click();
@@ -136,9 +158,29 @@ test('a country marked elsewhere while this device ran 2.0 arrives after the upd
   await savedSync(page, { rev: head.rev, epoch: head.epoch });
 
   await page.goto('/');
-  await openSettings(page);
+  await openSettings(page, 'lists');
   await page.locator('#s-manage-countries').click();
   await expect(page.locator('#s-country-list .ui-list-item', { hasText: 'Italy' })).toBeVisible();
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('a phone goes from the list of pages to a page and back', async ({ page, baseURL }, info) => {
+  test.skip(!isPhone(info), 'a computer shows the list beside the page');
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+
+  await openSettings(page, '');
+  await expect(page.locator('#settings-body [data-panel]')).toHaveCount(0);
+  await page.locator('#settings-nav [data-page="map"]').click();
+  await expect(page.locator('#settings-body [data-panel="map"]')).toBeVisible();
+  const back = page.locator('.settings-back');
+  await expect(back).toBeFocused();
+  await expect(page.locator('#settings-nav')).toBeHidden();
+  await back.click();
+  await expect(page.locator('#settings-nav [data-page="map"]')).toBeFocused();
+  await expect(page.locator('#settings-body [data-panel="map"]')).toBeHidden();
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);

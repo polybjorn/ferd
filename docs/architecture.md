@@ -128,7 +128,7 @@ If you're proposing a change that breaks one of these, lead the PR with the why.
 
 ## Views
 
-Settings, Account, Admin and the dialogs Settings opens (catalog, categories, regions, logs), the place, area and route edit forms and the Add dialog run on Preact components written as htm tagged templates, which the browser loads as plain ES modules. The pilot weighed this against Vite with TypeScript and Svelte or Preact; the no-build option covered everything these screens needed, so the toolchain stays out.
+Settings and the dialogs it opens (catalog, categories, regions, logs), the place, area and route edit forms and the Add dialog run on Preact components written as htm tagged templates, which the browser loads as plain ES modules. The pilot weighed this against Vite with TypeScript and Svelte or Preact; the no-build option covered everything these screens needed, so the toolchain stays out.
 
 - Text is escaped by default, so a component has no `escapeHtml` and no `innerHTML`.
 - Each checkbox, radio and text field keeps its own state, because Preact compares `checked` and `value` with the live element on every render. A save that fails puts the control back through that state.

@@ -1,7 +1,8 @@
 import { state } from '../core.js';
 import { api } from '../auth.js';
 import { t } from '../i18n.js';
-import { deviceLabel, timeAgo } from './settings.js';
+import { openContextMenu } from '../context-menu.js';
+import { Row, Section, deviceLabel, shortDate, timeAgo } from './settings.js';
 import { openCatalogManager, openCatalogPicker } from './catalog.js';
 import { openConfirmModal } from '../select.js';
 import { html, useEffect, useFetch, useState } from '../view.js';
@@ -91,13 +92,14 @@ export function Sessions({ version }) {
         .finally(() => setRevoking(false));
     });
   };
-  let body = t('common.loading');
-  if (res.status === 'error') body = html`<div class="hint">${t('security.couldNotLoadSessions')}</div>`;
-  else if (res.status === 'ok' && !sessions.length) body = html`<div class="hint">${t('security.noSessions')}</div>`;
-  else if (res.status === 'ok') body = html`<ul class="session-list">${sessions.map((/** @type {SessionData} */ s) => html`<${SessionRow} key=${s.id} s=${s} onRevoked=${reload} />`)}</ul>`;
-  return html`
-    <h3 class="settings-h sessions-h">${t('security.sessions')}<button type="button" class="sessions-revoke-others" id="s-revoke-others" hidden=${!others.length} disabled=${revoking} onClick=${revokeOthers}>${t('security.signOutOthers')}</button></h3>
-    <div id="s-sessions">${body}</div>`;
+  let body = html`<p class="ui-hint">${t('common.loading')}</p>`;
+  if (res.status === 'error') body = html`<p class="ui-hint">${t('security.couldNotLoadSessions')}</p>`;
+  else if (res.status === 'ok' && !sessions.length) body = html`<p class="ui-hint">${t('security.noSessions')}</p>`;
+  else if (res.status === 'ok') body = sessions.map((/** @type {SessionData} */ s) => html`<${SessionRow} key=${s.id} s=${s} onRevoked=${reload} />`);
+  return html`<${Section} title=${t('security.sessions')}
+    action=${html`<button type="button" class="ui-button" id="s-revoke-others" hidden=${!others.length} disabled=${revoking} onClick=${revokeOthers}>${t('security.signOutOthers')}</button>`}>
+    <div id="s-sessions" role="list">${body}</div>
+  <//>`;
 }
 
 /** @param {{ s: SessionData, onRevoked: () => void }} props */
@@ -110,13 +112,14 @@ function SessionRow({ s, onRevoked }) {
       .then(onRevoked)
       .catch(err => { setBusy(false); failAlert(err); });
   };
-  return html`<li class="ui-list-item session-row">
-    <div class="ui-list-item-main session-meta">
-      <div class="session-device">${deviceLabel(s.user_agent)} ${s.current ? html`<span class="ui-badge ui-badge-pill ui-badge-success session-current">${t('security.thisDevice')}</span>` : ''}</div>
-      <div class="session-sub">${s.current ? ip : ip + ' · ' + timeAgo(s.last_seen_at || s.created_at)}</div>
-    </div>
-    ${s.current ? '' : html`<button class="ui-button ui-button-danger ui-list-item-end session-revoke" data-id=${s.id} disabled=${busy} onClick=${revoke}>${t('security.revoke')}</button>`}
-  </li>`;
+  const device = deviceLabel(s.user_agent);
+  return html`<div role="listitem" class="session-row">
+    <${Row} label=${device} hint=${s.current ? ip : ip + ', ' + t('security.active', { ago: timeAgo(s.last_seen_at || s.created_at) })}>
+      ${s.current
+        ? html`<span class="settings-note">${t('security.thisDevice')}</span>`
+        : html`<button type="button" class="ui-button session-revoke" data-id=${s.id} aria-label=${t('auth.signOut') + ', ' + device} disabled=${busy} onClick=${revoke}>${t('auth.signOut')}</button>`}
+    <//>
+  </div>`;
 }
 
 // `version` comes from the create form, which bumps it for each new token.
@@ -126,11 +129,12 @@ export function Tokens({ version }) {
   const [own, setOwn] = useState(0);
   const reload = () => setOwn(n => n + 1);
   const res = useFetch(() => api('GET', '/me/tokens'), [version, own]);
-  if (res.status === 'loading') return html`<div id="s-tokens">${t('common.loading')}</div>`;
-  if (res.status === 'error') return html`<div id="s-tokens"><div class="hint">${t('security.couldNotLoadTokens')}</div></div>`;
-  const tokens = res.data.tokens || [];
-  if (!tokens.length) return html`<div id="s-tokens"><div class="hint">${t('security.noTokens')}</div></div>`;
-  return html`<div id="s-tokens"><ul class="session-list">${tokens.map((/** @type {TokenData} */ tok) => html`<${TokenRow} key=${tok.id} tok=${tok} onRevoked=${reload} />`)}</ul></div>`;
+  const tokens = res.status === 'ok' ? res.data.tokens || [] : [];
+  let body = html`<p class="ui-hint">${t('common.loading')}</p>`;
+  if (res.status === 'error') body = html`<p class="ui-hint">${t('security.couldNotLoadTokens')}</p>`;
+  else if (res.status === 'ok' && !tokens.length) body = html`<p class="ui-hint">${t('security.noTokens')}</p>`;
+  else if (res.status === 'ok') body = tokens.map((/** @type {TokenData} */ tok) => html`<${TokenRow} key=${tok.id} tok=${tok} onRevoked=${reload} />`);
+  return html`<div id="s-tokens" role="list">${body}</div>`;
 }
 
 /** @param {{ tok: TokenData, onRevoked: () => void }} props */
@@ -138,7 +142,7 @@ function TokenRow({ tok, onRevoked }) {
   const [busy, setBusy] = useState(false);
   const used = tok.last_used_at ? t('security.used', { ago: timeAgo(tok.last_used_at) }) : t('security.neverUsed');
   const exp = tok.expires_at
-    ? t('security.expiresOn', { date: new Date(tok.expires_at * 1000).toISOString().slice(0, 10) })
+    ? t('security.expiresOn', { date: shortDate(tok.expires_at) })
     : t('security.noExpiry');
   const revoke = () => {
     openConfirmModal({
@@ -154,13 +158,11 @@ function TokenRow({ tok, onRevoked }) {
         .catch(err => { setBusy(false); failAlert(err); });
     });
   };
-  return html`<li class="ui-list-item session-row">
-    <div class="ui-list-item-main session-meta">
-      <div class="session-device">${tok.name}</div>
-      <div class="session-sub">${[t(tok.scope === 'readonly' ? 'security.scopeReadonly' : 'security.scopeFull'), used, exp].join(' · ')}</div>
-    </div>
-    <button class="ui-button ui-button-danger ui-list-item-end session-revoke" data-id=${tok.id} disabled=${busy} onClick=${revoke}>${t('security.revoke')}</button>
-  </li>`;
+  return html`<div role="listitem" class="session-row">
+    <${Row} label=${tok.name} hint=${[t(tok.scope === 'readonly' ? 'security.scopeReadonly' : 'security.scopeFull'), used, exp].join(', ')}>
+      <button type="button" class="ui-button session-revoke" data-id=${tok.id} aria-label=${t('security.revoke') + ', ' + tok.name} disabled=${busy} onClick=${revoke}>${t('security.revoke')}</button>
+    <//>
+  </div>`;
 }
 
 /** @param {number | null | undefined} n */
@@ -176,54 +178,37 @@ function formatBytes(n) {
 /** @param {{ version: number }} props */
 export function AdminStats({ version }) {
   const res = useFetch(() => api('GET', '/admin/stats'), [version]);
-  let body;
-  // Keyed apart from the cards, so the first card is not built from this
-  // placeholder and left with its style.
-  if (res.status === 'loading') body = html`<div key="hint" class="hint" style="grid-column:1/-1">${t('common.loading')}</div>`;
-  else if (res.status === 'error') body = html`<div key="hint" class="hint" style="grid-column:1/-1">${t('admin.couldNotLoadStats')}</div>`;
-  else {
-    const s = /** @type {AdminStats} */ (res.data);
-    body = [
-      [t('admin.statUsers'), s.users],
-      [t('admin.statPublished'), s.published_users],
-      [t('admin.statPlaces'), s.places],
-      [t('admin.statRoutes'), s.routes],
-      [t('admin.statFiles'), formatBytes(s.data_bytes)],
-      [t('admin.statDatabase'), formatBytes(s.db_bytes)],
-    ].map(([lbl, v]) => html`<div key=${lbl} class="stat-card"><div class="stat-val">${String(v)}</div><div class="ui-list-head stat-lbl">${lbl}</div></div>`);
-  }
-  return html`<div class="stats-grid" id="s-admin-stats">${body}</div>`;
+  if (res.status !== 'ok') return html`<div id="s-admin-stats"><p class="ui-hint">${t(res.status === 'loading' ? 'common.loading' : 'admin.couldNotLoadStats')}</p></div>`;
+  const s = /** @type {AdminStats} */ (res.data);
+  /** @type {[string, string | number][]} */
+  const stats = [
+    [t('admin.statUsers'), s.users],
+    [t('admin.statPlaces'), s.places],
+    [t('admin.statFiles'), formatBytes(s.data_bytes)],
+    [t('admin.statPublished'), s.published_users],
+    [t('admin.statRoutes'), s.routes],
+    [t('admin.statDatabase'), formatBytes(s.db_bytes)],
+  ];
+  return html`<dl class="settings-stats" id="s-admin-stats">${stats.map(([label, value]) => html`<div key=${label}><dt>${label}</dt><dd>${value}</dd></div>`)}</dl>`;
 }
 
 // `onChanged` reloads the users and the stats, which count them.
 /** @param {{ version: number, onChanged: () => void }} props */
 export function AdminUsers({ version, onChanged }) {
   const res = useFetch(() => api('GET', '/admin/users'), [version]);
-  let body;
-  if (res.status === 'loading') body = html`<div class="hint">${t('common.loading')}</div>`;
-  else if (res.status === 'error') body = html`<div class="hint">${t('admin.couldNotLoadUsers')}</div>`;
-  else if (!(res.data.users || []).length) body = html`<div class="hint">${t('admin.noUsers')}</div>`;
-  else {
-    const meName = state.auth.username;
-    // Current user first, then other admins, then everyone else by id.
-    /** @type {AdminUserData[]} */
-    const users = [...res.data.users].sort((a, b) => {
-      if (a.username === meName) return -1;
-      if (b.username === meName) return 1;
-      if (a.is_admin !== b.is_admin) return a.is_admin ? -1 : 1;
-      return a.id - b.id;
-    });
-    /**
-     * @param {string} title
-     * @param {AdminUserData[]} list
-     */
-    const group = (title, list) => list.length ? html`<div class="user-group">
-      <div class="ui-list-head user-group-h">${title}</div>
-      <ul class="user-list">${list.map(u => html`<${UserRow} key=${u.id} u=${u} isSelf=${u.username === meName} onChanged=${onChanged} />`)}</ul>
-    </div>` : null;
-    body = [group(t('admin.admins'), users.filter(u => u.is_admin)), group(t('admin.members'), users.filter(u => !u.is_admin))];
-  }
-  return html`<div id="s-admin-users">${body}</div>`;
+  if (res.status !== 'ok') return html`<p class="ui-hint" id="s-admin-users">${t(res.status === 'loading' ? 'common.loading' : 'admin.couldNotLoadUsers')}</p>`;
+  const meName = state.auth.username;
+  // Current user first, then other admins, then everyone else by id.
+  /** @type {AdminUserData[]} */
+  const users = [...res.data.users || []].sort((a, b) => {
+    if (a.username === meName) return -1;
+    if (b.username === meName) return 1;
+    if (a.is_admin !== b.is_admin) return a.is_admin ? -1 : 1;
+    return a.id - b.id;
+  });
+  return html`<ul class="settings-list" id="s-admin-users">
+    ${users.map(u => html`<${UserRow} key=${u.id} u=${u} isSelf=${u.username === meName} onChanged=${onChanged} />`)}
+  </ul>`;
 }
 
 // The confirm for each row action, and the call it makes.
@@ -263,41 +248,45 @@ const USER_ACTIONS = {
   }),
 };
 
+const DOTS = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>`;
+
 /** @param {{ u: AdminUserData, isSelf: boolean, onChanged: () => void }} props */
 function UserRow({ u, isSelf, onChanged }) {
-  // A failed action leaves its button disabled until the list reloads.
-  /** @type {[string | null, (next: string | null) => void]} */
-  const [busy, setBusy] = useState(null);
-  useEffect(() => setBusy(null), [u]);
+  // Stays busy after a change until the reloaded list brings a new `u`.
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setBusy(false), [u]);
   /** @param {string} name */
   const act = name => {
     const { run, ...confirm } = USER_ACTIONS[name](u);
     openConfirmModal(confirm).then(ok => {
       if (!ok) return;
-      setBusy(name);
-      run().then(onChanged).catch(failAlert);
+      setBusy(true);
+      run().then(onChanged).catch(err => { setBusy(false); failAlert(err); });
     });
   };
-  /**
-   * @param {string} name
-   * @param {string} label
-   * @param {Record<string, string>} [extra]
-   */
-  const button = (name, label, extra) =>
-    html`<button class="ui-button" data-act=${name} disabled=${busy === name} onClick=${() => act(name)} ...${extra}>${label}</button>`;
-  return html`<li class=${'user-row' + (isSelf ? ' self' : '')} data-uid=${u.id} data-uname=${u.username}>
-    <span class="user-name user-name-flags"><span class="user-name-text">${u.username}</span>${u.published ? html`<span class="ui-badge ui-badge-pill user-flag on">${t('admin.public')}</span>` : ''}</span>
-    <div class="user-actions">
-      ${u.published ? button('unpublish', t('admin.unpublish')) : ''}
-      ${u.sessions ? button('revoke', t('admin.revoke')) : ''}
-      ${isSelf ? '' : button('role', t(u.is_admin ? 'admin.demote' : 'admin.promote'), { 'data-promote': u.is_admin ? '0' : '1' })}
-      ${isSelf ? '' : button('delete', t('admin.delete'), { class: 'ui-button ui-button-danger' })}
-    </div>
-    <div class="user-counts">
-      <span><b>${u.sessions}</b>${t('admin.sessions')}</span>
-      <span><b>${u.places}</b>${t('admin.places')}</span>
-      <span><b>${u.routes}</b>${t('admin.routes')}</span>
-    </div>
+  /** @type {import('../context-menu.js').ContextMenuItem[]} */
+  const items = [];
+  if (u.published) items.push({ label: t('admin.unpublish'), onClick: () => act('unpublish') });
+  if (u.sessions) items.push({ label: t('admin.revoke'), onClick: () => act('revoke') });
+  if (!isSelf) {
+    items.push({ label: t(u.is_admin ? 'admin.demote' : 'admin.promote'), onClick: () => act('role') });
+    items.push({ label: t('admin.delete'), danger: true, onClick: () => act('delete') });
+  }
+  const openMenu = (/** @type {any} */ e) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    openContextMenu({ x: box.right, y: box.bottom, items, alignEnd: true });
+  };
+  const summary = [
+    u.is_admin && t('admin.roleAdmin'),
+    u.published && t('admin.publicMap'),
+    u.sessions > 0 && t('admin.sessions', { count: u.sessions }),
+    t('admin.places', { count: u.places }),
+    t('admin.routes', { count: u.routes }),
+  ].filter(Boolean).join(', ');
+  return html`<li class=${'account-row' + (isSelf ? ' self' : '')} data-uid=${u.id} data-uname=${u.username}>
+    <${Row} label=${u.username} hint=${summary}>
+      ${items.length > 0 && html`<button type="button" class="ui-button ui-button-quiet settings-dots" aria-haspopup="menu" aria-label=${t('admin.actions', { name: u.username })} disabled=${busy} onClick=${openMenu}>${DOTS}</button>`}
+    <//>
   </li>`;
 }
 
@@ -318,16 +307,12 @@ export function AdminCatalog() {
     return () => { if (reloadAdminCatalog === reload) reloadAdminCatalog = null; };
   }, []);
   const res = useFetch(() => api('GET', '/catalog'), [version]);
-  let body;
-  if (res.status === 'loading') body = html`<div class="hint">${t('common.loading')}</div>`;
-  else if (res.status === 'error') body = html`<div class="hint">${t('admin.couldNotLoadCatalog')}</div>`;
-  else {
-    const n = Array.isArray(res.data) ? res.data.length : 0;
-    body = html`<div style="display:flex;align-items:center;gap:var(--ui-space-2)">
-      <span class="dialog-desc" style="margin:0;flex:1">${t('admin.catalogHint')}</span>
-      ${n ? html`<button type="button" class="ui-button ui-button-primary" id="s-catalog-manage" onClick=${openCatalogManager}>${t('common.manage')}</button>` : ''}
-      <button type="button" class="ui-button ui-button-primary" id="s-catalog-add" onClick=${openCatalogPicker}>${t('common.add')}</button>
-    </div>`;
-  }
-  return html`<div id="s-admin-catalog">${body}</div>`;
+  if (res.status !== 'ok') return html`<p class="ui-hint" id="s-admin-catalog">${t(res.status === 'loading' ? 'common.loading' : 'admin.couldNotLoadCatalog')}</p>`;
+  const own = Array.isArray(res.data) && res.data.length > 0;
+  return html`<div id="s-admin-catalog">
+    <${Row} label=${t('admin.ownEntries')} hint=${t('admin.catalogHint')}>
+      ${own && html`<button type="button" class="ui-button" id="s-catalog-manage" onClick=${openCatalogManager}>${t('common.manage')}</button>`}
+      <button type="button" class="ui-button" id="s-catalog-add" onClick=${openCatalogPicker}>${t('common.add')}</button>
+    <//>
+  </div>`;
 }

@@ -1669,21 +1669,6 @@ body.force-show-map-filter .map-panel {
   pointer-events: auto !important;
 }
 
-/* Settings modal sub-sections */
-.ui-dialog h3.settings-h {
-  font-size: var(--ui-text-md);
-  font-weight: 600;
-  color: var(--text);
-  margin-top: var(--ui-space-5);
-  margin-bottom: var(--ui-space-2);
-  padding-top: var(--ui-space-4);
-  border-top: 1px solid var(--border-hover, var(--border));
-}
-.ui-dialog :is([data-panel], .ui-dialog-body) > h3.settings-h:first-child {
-  border-top: none;
-  padding-top: 0;
-  margin-top: 0;
-}
 /* .btn-x and .catalog-eye-btn sit on ui-button ui-button-icon, which draws
    the square and outranks this layer, so their colours are set through its
    tokens. The hover colour says what the button does. */
@@ -1804,8 +1789,6 @@ body.force-show-map-filter .map-panel {
 .ui-dialog button.area-search-info:hover:not(:disabled),
 .ui-dialog button.area-search-info[aria-expanded="true"] { color: var(--accent); }
 .ui-dialog button.area-results-more:hover:not(:disabled) { color: var(--text); text-decoration: underline; }
-.ui-dialog button.sessions-revoke-others { margin-left: auto; font-family: inherit; font-size: var(--ui-text-xs); font-weight: 400; background: transparent; border: none; color: var(--muted); cursor: pointer; padding: 0; letter-spacing: 0; }
-.ui-dialog button.sessions-revoke-others:hover:not(:disabled) { color: var(--text); text-decoration: underline; }
 /* Suppress the browser-native spinner on number inputs (Lat/Long) — the
    up/down arrows aren't theme-aware and look out of place. */
 .ui-dialog input[type="number"] { appearance: textfield; -moz-appearance: textfield; }

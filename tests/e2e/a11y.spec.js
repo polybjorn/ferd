@@ -7,7 +7,7 @@
 // otherwise replace one set before load.
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
-const { fence, isPhone, signIn, dialog } = require('./helpers');
+const { fence, isPhone, signIn, dialog, openSettings } = require('./helpers');
 
 // Thirty independent read-only scans: run serially, this file alone set the
 // browser tests' wall-clock in every project.
@@ -92,10 +92,7 @@ for (const theme of THEMES) {
       await check('routes');
 
       // Settings.
-      await page.locator('#auth-menu-btn:visible, #bar-you:visible').click();
-      await page.locator('#auth-menu [data-action=settings]:visible, #you-gear:visible').click();
-      await page.locator('.account-sheet [data-action=settings]:visible, #settings-tabs [aria-pressed="true"]').first().click();
-      await expect(page.locator('#settings-tabs [data-tab="general"]')).toHaveAttribute('aria-pressed', 'true');
+      await openSettings(page);
       await check('settings');
 
       expect(fenced.external).toEqual([]);

@@ -102,8 +102,6 @@ function MenuEntries({ local, menu, onPick }) {
     ? entry('connect', t('auth.connect'), menu ? '' : 'auth-menu-foot')
     : entry('signout', t('auth.signOut'), menu ? 'ui-menu-item-danger' : 'auth-menu-foot');
   return html`${entry('settings', t('auth.settings'))}
-    ${!local && entry('account', t('auth.account'))}
-    ${state.auth.is_admin && entry('admin', t('auth.admin'))}
     ${logsEnabled() && entry('logs', t('auth.logs'))}
     ${entry('about', t('auth.about'))}
     ${menu && html`<hr class="ui-menu-sep" />`}
@@ -114,9 +112,7 @@ function MenuEntries({ local, menu, onPick }) {
 function runMenuAction(action) {
   switch (action) {
     case 'catalog-updates': openCatalogBulkUpdateModal(); break;
-    case 'settings': openSettingsModal('settings'); break;
-    case 'account':  openSettingsModal('account'); break;
-    case 'admin':    openSettingsModal('admin'); break;
+    case 'settings': openSettingsModal(); break;
     case 'logs':     openLogsModal(); break;
     case 'about':    openAboutModal(); break;
     case 'signout':  confirmSignOut(); break;

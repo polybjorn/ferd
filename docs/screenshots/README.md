@@ -42,7 +42,7 @@ The demo user stays local and unpublished. When done, stop the server and `rm -r
 
 ## Light/dark composite
 
-Take the same view twice, once with Settings > Mode on Light and once on Dark, without moving the map in between. Save them as `light.png` and `dark.png`, both 1600x1080. Then, with ImageMagick 7:
+Take the same view twice, once with Settings > Appearance > Mode on Light and once on Dark, without moving the map in between. Save them as `light.png` and `dark.png`, both 1600x1080. Then, with ImageMagick 7:
 
 ```sh
 magick -size 1600x1080 xc:black -fill white -draw "polygon 1600,0 1600,1080 0,1080" mask.png

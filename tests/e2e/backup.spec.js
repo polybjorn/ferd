@@ -4,7 +4,7 @@
 // Python's zipfile reads the export, so a zip only Ferd can open fails here.
 const { execFileSync } = require('node:child_process');
 const { test, expect } = require('@playwright/test');
-const { PASSWORD, FIRST_LOAD_MS, fence, isPhone, dialog } = require('./helpers');
+const { PASSWORD, FIRST_LOAD_MS, fence, isPhone, dialog, openSettings } = require('./helpers');
 
 const UNZIP = `
 import io, json, sys, zipfile
@@ -74,14 +74,11 @@ async function addPlace(/** @type {import('@playwright/test').Page} */ page, /**
 }
 
 async function openBackup(/** @type {import('@playwright/test').Page} */ page) {
-  await page.locator('#auth-menu-btn:visible, #bar-you:visible').click();
-  await page.locator('#auth-menu [data-action=settings]:visible, #you-gear:visible').click();
-  await page.locator('.account-sheet [data-action=settings]:visible, #settings-tabs [aria-pressed="true"]').first().click();
-  await page.locator('#settings-tabs [data-tab="backup"]').click();
+  await openSettings(page, 'backup');
   await expect(page.locator('#s-local-export')).toBeVisible();
 }
 
-/** Click Export with the Backup tab open and return the zip it downloads. */
+/** Click Export with the Backup page open and return the zip it downloads. */
 async function exportZip(/** @type {import('@playwright/test').Page} */ page) {
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#s-local-export').click()]);
   expect(download.suggestedFilename()).toBe('ferd-local-export.zip');
@@ -245,8 +242,7 @@ test('a file that is not a zip is refused and the map is left alone', async ({ p
   await addPlace(page, 'Safe place');
   await openBackup(page);
 
-  await page.locator('#s-local-import-btn').click();
-  await expect(page.locator('#s-local-import-error')).toHaveText('Choose a zip file first.');
+  await expect(page.locator('#s-local-import-btn')).toBeDisabled();
 
   await startImport(page, Buffer.from('This is a text file, long enough to hold an end record.'), 'replace');
   await dialog(page).getByRole('button', { name: 'Replace', exact: true }).click();

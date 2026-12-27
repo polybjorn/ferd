@@ -83,14 +83,20 @@ export function openMapRouteContextMenu(route, regionName, oe) {
 // { label, onClick, danger? } objects, or `null` to insert a divider. ui.js
 // places it at the point and closes it on a click outside, Escape, scroll,
 // resize or a choice, so nothing here listens for any of those.
-/** @param {{ x: number, y: number, items: ContextMenuItem[] }} opts */
-function openContextMenu({ x, y, items }) {
+/** `alignEnd` puts the menu's right edge at x, for a button at the end of a row.
+    @param {{ x: number, y: number, items: ContextMenuItem[], alignEnd?: boolean }} opts */
+export function openContextMenu({ x, y, items, alignEnd = false }) {
   const menu = document.createElement('div');
   menu.className = 'ui-menu context-menu';
   menu.setAttribute('role', 'menu');
   menu.hidden = true;
   popoverHost().appendChild(menu);
   render(html`<${ContextMenu} items=${items} />`, menu);
+  if (alignEnd) {
+    menu.hidden = false;
+    x -= menu.offsetWidth;
+    menu.hidden = true;
+  }
   // ui.js hides the menu on every way out and never removes it. The removal
   // waits a task so a choice's own click handler still reaches its item.
   const closed = new MutationObserver(() => {

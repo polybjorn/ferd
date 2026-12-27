@@ -158,28 +158,35 @@ export function ErrorBox({ id, msg }) {
 // control whose state lived only in the DOM would snap back whenever a parent
 // re-renders. Each control keeps its own state for that reason. onToggle gets
 // the setter, so a failed save can put the switch back.
-/** @param {{id: string, label: any, initial?: boolean, title?: string, onToggle?: Function}} props */
-export function Toggle({ id, label, initial, title, onToggle }) {
+// `check` draws a tick box before the label, for a list of what to include.
+/** @param {{id?: string, field?: string, label: any, initial?: boolean, title?: string, check?: boolean, onToggle?: Function}} props */
+export function Toggle({ id, field, label, initial, title, check, onToggle }) {
   const [on, setOn] = useState(!!initial);
   const change = (/** @type {Event & {currentTarget: HTMLInputElement}} */ e) => {
     const v = e.currentTarget.checked;
     setOn(v);
     if (onToggle) onToggle(v, setOn);
   };
+  if (check) {
+    return html`<label class="check-row" title=${title}>
+      <input type="checkbox" class="ui-check" id=${id} data-field=${field} checked=${on} onChange=${change} />
+      <span>${label}</span>
+    </label>`;
+  }
   return html`<label class="ui-toggle-row" title=${title}>
     <span class="ui-toggle-text">${label}</span>
-    <input type="checkbox" id=${id} checked=${on} onChange=${change} />
+    <input type="checkbox" id=${id} data-field=${field} checked=${on} onChange=${change} />
   </label>`;
 }
 
-/** @param {{name: string, options: [string, any][], initial?: string, variant?: string, onPick?: (value: string) => void}} props */
-export function RadioPills({ name, options, initial, variant, onPick }) {
+/** @param {{name: string, options: [string, any][], initial?: string, variant?: string, label?: string, onPick?: (value: string) => void}} props */
+export function RadioPills({ name, options, initial, variant, label, onPick }) {
   const [value, setValue] = useState(initial);
   const pick = (/** @type {Event & {currentTarget: HTMLInputElement}} */ e) => {
     setValue(e.currentTarget.value);
     if (onPick) onPick(e.currentTarget.value);
   };
-  return html`<div class=${'ui-choice-list ' + (variant === 'radio-segmented' ? 'ui-choice-segmented' : 'ui-choice-pills')} role="radiogroup">
+  return html`<div class=${'ui-choice-list ' + (variant === 'radio-segmented' ? 'ui-choice-segmented' : 'ui-choice-pills')} role="radiogroup" aria-label=${label}>
     ${options.map((/** @type {[string, any]} */ [v, l]) => html`<label class="ui-choice" key=${v}><input type="radio" name=${name} value=${v} checked=${value === v} onChange=${pick} />${l}</label>`)}
   </div>`;
 }

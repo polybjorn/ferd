@@ -32,7 +32,7 @@ export function setFeatureHidden(name, hidden) {
 export function placesEnabled() { return placesAvailable() && !getHiddenFeatures().has('places'); }
 export function routesEnabled() { return routesAvailable() && !getHiddenFeatures().has('routes'); }
 
-// Secondary surfaces toggled under Settings > Visible features. They reuse
+// Secondary surfaces toggled under Settings > General. They reuse
 // the same `hidden-features` set, but Logs defaults to hidden where the
 // others default to shown. To express both with one set, a key listed in
 // FEATURE_DEFAULT_HIDDEN reads inverted: present-in-set means SHOWN.

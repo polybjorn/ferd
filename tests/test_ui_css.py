@@ -214,13 +214,11 @@ class ThemeContrast(unittest.TestCase):
 
   def test_a_tint_of_a_colour_carries_body_text(self):
     # The colour measured on a surface falls short on a tint of itself.
-    for rule in (r"\.ui-dialog \.success-box \{", r"\.ui-dialog \.user-flag\.on \{"):
-      # A badge takes its text colour from --ui-muted, so the tint sets that.
-      self.assertRegex(FRONTEND, rule + r"[^}]*\n\s*(?:color|--ui-muted): var\(--text\);")
+    self.assertRegex(FRONTEND, r"\.ui-dialog \.success-box \{[^}]*\n\s*color: var\(--text\);")
 
   def test_settings_hints_use_the_measured_colour(self):
     self.assertRegex(FRONTEND, r"\.ui-dialog \.hint \{[^}]*color: var\(--muted\);")
-    self.assertIn('<div class="hint">${t(\'settings.general.countriesHint\')}</div>', FRONTEND)
+    self.assertRegex(FRONTEND, r"\.settings-row-text > small,\s*\.settings-note \{[^}]*color: var\(--muted\)")
 
   def test_placeholders_use_the_measured_colour(self):
     self.assertRegex(FRONTEND, r"\n\s*::placeholder \{ color: var\(--muted\); opacity: 1; \}")
@@ -230,7 +228,7 @@ class ThemeContrast(unittest.TestCase):
 class ControlEdges(unittest.TestCase):
   """--border is for panels and dividers: under 3:1, it cannot mark out a control."""
 
-  CONTROLS = (".filter-ms-btn", ".select-option-multi::before", ".feature-pill",
+  CONTROLS = (".filter-ms-btn", ".select-option-multi::before",
               ".public-maps-item", ".row-src", ".cat-color-dot")
 
   def rules(self):
@@ -473,6 +471,7 @@ class EditForms(unittest.TestCase):
     view = (ROOT / "app" / "view.js").read_text(encoding="utf-8")
     self.assertIn('class="ui-field"', view)
     self.assertIn('class="ui-toggle-row"', view)
+    self.assertIn('class="ui-check"', view)
     for name in ("settings.js", "account.js"):
       settings = (ROOT / "app" / "settings" / name).read_text(encoding="utf-8")
       self.assertNotRegex(settings, r"settings-toggle|settings-inline-row|settings-grid-2|<label for=", name)

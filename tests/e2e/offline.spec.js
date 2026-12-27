@@ -6,7 +6,7 @@
 // the shell offline. The page.route fence cannot see requests the worker
 // answers, so the test records what leaves the page itself instead.
 const { test, expect } = require('@playwright/test');
-const { signUp, isPhone, FIRST_LOAD_MS } = require('./helpers');
+const { signUp, isPhone, openSettings, FIRST_LOAD_MS } = require('./helpers');
 
 test.use({ serviceWorkers: 'allow' });
 
@@ -73,10 +73,7 @@ test('the shell loads offline and an offline edit syncs on reconnect', async ({ 
   await expect(page.locator('#pwa-offline-text')).toContainText('1');
 
   // The settings group is a lazy import; the worker has to hold it too.
-  await page.locator('#auth-menu-btn:visible, #bar-you:visible').click();
-  await page.locator('#auth-menu [data-action=settings]:visible, #you-gear:visible').click();
-  await page.locator('.account-sheet [data-action=settings]:visible, #settings-tabs [aria-pressed="true"]').first().click();
-  await expect(page.locator('#settings-tabs [data-tab="general"]')).toHaveAttribute('aria-pressed', 'true');
+  await openSettings(page);
   await page.keyboard.press('Escape');
   await expect(page.locator('.ui-dialog[open]')).toHaveCount(0);
 

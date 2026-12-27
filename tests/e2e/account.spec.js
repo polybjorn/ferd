@@ -5,22 +5,9 @@
 // other session is what the assertions read. Each test signs up its own
 // account, since a password change and a revoke act on every session of it.
 const { test, expect } = require('@playwright/test');
-const { PASSWORD, fence, isPhone, signUp, dialog } = require('./helpers');
+const { PASSWORD, fence, signUp, dialog, openSettings } = require('./helpers');
 
 const NEW_PASSWORD = 'a-different-password-2';
-
-/** Open Settings on its Account group, from the menu or the You page's sheet. */
-async function openAccount(/** @type {import('@playwright/test').Page} */ page, /** @type {boolean} */ phone) {
-  if (phone) {
-    await page.locator('#bar-you').click();
-    await page.locator('#you-gear').click();
-    await page.getByRole('button', { name: 'Account', exact: true }).click();
-  } else {
-    await page.locator('#auth-menu-btn').click();
-    await page.getByRole('menuitem', { name: 'Account' }).click();
-  }
-  await expect(page.getByRole('heading', { name: 'Password' })).toBeVisible();
-}
 
 /** Sign in as the account in a request context of its own, as another device. */
 async function otherSession(
@@ -42,12 +29,11 @@ async function authenticated(/** @type {import('@playwright/test').APIRequestCon
 
 test('changing the password signs out other sessions and keeps this one', async ({ page, baseURL, playwright }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
-  const phone = isPhone(info);
   const username = await signUp(page, info);
   const other = await otherSession(playwright, /** @type {string} */ (baseURL), username, PASSWORD, 'E2E-other-device');
   expect(await authenticated(other)).toBe(true);
 
-  await openAccount(page, phone);
+  await openSettings(page, 'account');
   const current = page.getByLabel('Current password');
   const next = page.getByLabel('New password');
   const submit = page.getByRole('button', { name: 'Change password' });
@@ -86,18 +72,16 @@ test('changing the password signs out other sessions and keeps this one', async 
 
 test('revoking one session signs that device out and drops its row', async ({ page, baseURL, playwright }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
-  const phone = isPhone(info);
   const username = await signUp(page, info);
   const other = await otherSession(playwright, /** @type {string} */ (baseURL), username, PASSWORD, 'E2E-other-device');
 
-  await openAccount(page, phone);
-  await page.getByRole('button', { name: 'Security' }).click();
+  await openSettings(page, 'security');
   await expect(page.getByRole('heading', { name: 'Active sessions' })).toBeVisible();
   const rows = page.locator('.session-row');
   await expect(rows).toHaveCount(2);
   await expect(rows.filter({ hasText: 'This device' })).toHaveCount(1);
-  // The current session offers no Revoke button, so one button is the other device's.
-  const revoke = page.getByRole('button', { name: 'Revoke', exact: true });
+  // The current session has no button, so the one there is the other device's.
+  const revoke = page.locator('#s-sessions .session-revoke');
   await expect(revoke).toHaveCount(1);
 
   await revoke.click();
@@ -113,13 +97,11 @@ test('revoking one session signs that device out and drops its row', async ({ pa
 
 test('signing out others keeps this session after a confirmation', async ({ page, baseURL, playwright }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
-  const phone = isPhone(info);
   const username = await signUp(page, info);
   const first = await otherSession(playwright, /** @type {string} */ (baseURL), username, PASSWORD, 'E2E-first-device');
   const second = await otherSession(playwright, /** @type {string} */ (baseURL), username, PASSWORD, 'E2E-second-device');
 
-  await openAccount(page, phone);
-  await page.getByRole('button', { name: 'Security' }).click();
+  await openSettings(page, 'security');
   await expect(page.locator('.session-row')).toHaveCount(3);
 
   await page.getByRole('button', { name: 'Sign out others' }).click();
@@ -145,19 +127,18 @@ test('signing out others keeps this session after a confirmation', async ({ page
 
 test('a read-only token reads, a full one writes, and a revoked one does neither', async ({ page, baseURL, playwright }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
-  const phone = isPhone(info);
   await signUp(page, info);
-  await openAccount(page, phone);
-  await page.getByRole('button', { name: 'Security' }).click();
+  await openSettings(page, 'security');
   await expect(page.locator('#s-tokens')).toHaveText('No tokens.');
 
   /** Create a token through the form and return a client that uses only it. */
   const create = async (/** @type {string} */ name, /** @type {string} */ scope, /** @type {string} */ expiry) => {
     const value = page.locator('#s-token-value');
     const before = await value.count() ? await value.inputValue() : '';
+    await page.locator('#s-token-open').click();
     await page.locator('#s-token-name').fill(name);
     await page.locator('#s-token-form').getByText(scope, { exact: true }).click();
-    await page.locator('#s-token-form').getByText(expiry, { exact: true }).click();
+    await page.locator('#s-token-expiry').selectOption({ label: expiry }, { force: true });
     await page.locator('#s-token-create').click();
     await expect(value).not.toHaveValue(before);
     return playwright.request.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${await value.inputValue()}` } });
@@ -171,9 +152,10 @@ test('a read-only token reads, a full one writes, and a revoked one does neither
   const row = (/** @type {string} */ name) => page.locator('#s-tokens .session-row').filter({ hasText: name });
   await expect(row('E2E reader')).toContainText('Read-only');
   await expect(row('E2E reader')).toContainText('no expiry');
-  const writer = await create('E2E writer', 'Full access', '30 days');
+  const expires = await page.evaluate(() => new Date(Date.now() + 30 * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
+  const writer = await create('E2E writer', 'Full access', 'In 30 days');
   await expect(row('E2E writer')).toContainText('Full access');
-  await expect(row('E2E writer')).toContainText(new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10));
+  await expect(row('E2E writer')).toContainText(expires);
 
   expect((await reader.get('/api/places')).status()).toBe(200);
   expect((await write(reader, 'a0000001')).status(), 'a read-only token cannot write').toBe(403);

@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { test, expect } = require('@playwright/test');
-const { FIRST_LOAD_MS, fence, isPhone, signIn } = require('./helpers');
+const { FIRST_LOAD_MS, fence, isPhone, openSettings, signIn } = require('./helpers');
 
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {(page: Page, phone: boolean) => Promise<void>} Scene */
@@ -46,9 +46,8 @@ const account = (/** @type {string} */ action = '') => async (page, phone) => {
 };
 
 /** @returns {Scene} */
-const tab = (/** @type {string} */ action, /** @type {string} */ name, /** @type {string} */ button = '') => async (page, phone) => {
-  await account(action)(page, phone);
-  await tap(page, `#settings-tabs [data-tab="${name}"]`);
+const settings = (/** @type {string} */ name, /** @type {string} */ button = '') => async page => {
+  await openSettings(page, name);
   if (button) await tap(page, button);
 };
 
@@ -99,13 +98,19 @@ const SCENES = {
   'list filters': card('places', '#filter-btn', '#filter-btn'),
   'list view': card('places', '#view-btn', '#view-btn'),
   'account menu': account(),
-  'settings, general': tab('settings', 'general'),
-  'settings, appearance': tab('settings', 'appearance'),
-  'account': tab('account', 'account'),
-  'account, security': tab('account', 'security'),
-  'categories': tab('settings', 'general', '#s-manage-cats'),
-  'regions': tab('settings', 'general', '#s-manage-regions'),
-  'admin': account('admin'),
+  'settings': settings(''),
+  'settings, general': settings('general'),
+  'settings, appearance': settings('appearance'),
+  'settings, map': settings('map'),
+  'settings, lists': settings('lists'),
+  'settings, account': settings('account'),
+  'settings, security': settings('security'),
+  'settings, backup': settings('backup'),
+  'settings, server': settings('server'),
+  'settings, users': settings('users'),
+  'settings, new token': settings('security', '#s-token-open'),
+  'categories': settings('lists', '#s-manage-cats'),
+  'regions': settings('lists', '#s-manage-regions'),
   'about': account('about'),
   'sign out': account('signout'),
   'add place': add('place'),

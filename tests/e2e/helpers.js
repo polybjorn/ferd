@@ -106,12 +106,22 @@ function dialog(/** @type {import('@playwright/test').Page} */ page) {
   return page.locator('.ui-dialog').last();
 }
 
-/** Open Settings on its General tab, from the menu or the You page's sheet. */
-async function openSettings(/** @type {import('@playwright/test').Page} */ page) {
+/**
+ * Open Settings from the menu or the You page's sheet, on the named page. An
+ * empty name leaves it as it opens, which on a phone is the list of pages.
+ */
+async function openSettings(/** @type {import('@playwright/test').Page} */ page, name = 'general') {
   await page.locator('#auth-menu-btn:visible, #bar-you:visible').click();
   await page.locator('#auth-menu [data-action=settings]:visible, #you-gear:visible').click();
-  await page.locator('.account-sheet [data-action=settings]:visible, #settings-tabs [aria-pressed="true"]').first().click();
-  await expect(page.locator('#settings-tabs [data-tab="general"]')).toHaveAttribute('aria-pressed', 'true');
+  // The gear opens Settings itself when nobody is signed in.
+  const item = page.locator('.account-sheet [data-action=settings]:visible');
+  const nav = page.locator('#settings-nav:visible');
+  await expect(item.or(nav).first()).toBeVisible();
+  if (await item.count()) await item.click();
+  await expect(nav).toBeVisible();
+  if (!name) return;
+  await nav.locator(`[data-page="${name}"]`).click();
+  await expect(page.locator(`#settings-body [data-panel="${name}"]`)).toBeVisible();
 }
 
 /**
