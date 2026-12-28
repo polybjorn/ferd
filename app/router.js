@@ -91,7 +91,9 @@ export function router() {
     prepareListColumn('areas', t('lists.areas'));
     return mountLazy(() => withStyles(import('./areas/areas-page.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderAreasIndex());
   }
-  if (base === '#/you') return mountLazy(() => withStyles(import('./you.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderYouPage());
+  if (base === '#/settings') return mountLazy(() => withStyles(import('./settings/settings-page.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderSettingsPage());
+  // An address from before Settings had its own page.
+  if (base === '#/you') { location.replace('#/settings'); return; }
   if (base === '#/history') {
     if (!historyEnabled()) { location.hash = '#/'; return; }
     prepareListColumn('history', t('history.title'));

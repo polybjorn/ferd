@@ -107,15 +107,13 @@ function dialog(/** @type {import('@playwright/test').Page} */ page) {
 }
 
 /**
- * Open Settings from the menu or the You page's sheet, on the named page. An
- * empty name leaves it as it opens, which on a phone is the list of pages.
+ * Open Settings from the menu or the phone's bar, on the named page. An empty
+ * name leaves it as it opens, which on a phone is the list of pages.
  */
 async function openSettings(/** @type {import('@playwright/test').Page} */ page, name = 'general') {
-  await page.locator('#auth-menu-btn:visible, #bar-you:visible').click();
-  await page.locator('#auth-menu [data-action=settings]:visible, #you-gear:visible').click();
-  // The gear opens Settings itself when nobody is signed in.
-  const item = page.locator('.account-sheet [data-action=settings]:visible');
-  const nav = page.locator('#settings-nav:visible');
+  await page.locator('#auth-menu-btn:visible, #bar-settings:visible').click();
+  const nav = page.locator('.settings-nav:visible');
+  const item = page.locator('#auth-menu [data-action=settings]:visible');
   await expect(item.or(nav).first()).toBeVisible();
   if (await item.count()) await item.click();
   await expect(nav).toBeVisible();

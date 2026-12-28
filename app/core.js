@@ -437,17 +437,17 @@ export function setActiveTab(view, screen) {
     if (v === view) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
   });
   const item = BAR_ITEM[view];
-  ['map', 'lists', 'you'].forEach(v => {
+  ['map', 'lists', 'settings', 'signin'].forEach(v => {
     const el = document.getElementById('bar-' + v);
     if (!el) return;
-    if (v === item) el.setAttribute('aria-current', 'page');
+    if (v === item || (v === 'signin' && item === 'settings')) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
   });
 }
-// The phone bar has one Lists item for the three lists, and History is the
-// You page's content.
+// The phone bar has one Lists item for all the lists. Settings and Sign in
+// open the same page, and only one of them shows.
 const BAR_ITEM = /** @type {Record<string, string>} */ ({
-  map: 'map', places: 'lists', routes: 'lists', areas: 'lists', history: 'you', you: 'you',
+  map: 'map', places: 'lists', routes: 'lists', areas: 'lists', history: 'lists', settings: 'settings',
 });
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

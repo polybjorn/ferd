@@ -29,7 +29,7 @@ test('the bottom bar navigates between views', async ({ page, baseURL }, info) =
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   await signIn(page);
 
-  const current = page.locator('#bottom-bar [aria-current="page"]');
+  const current = page.locator('#bottom-bar [aria-current="page"]:visible');
   await expect(current).toHaveId('bar-map');
   // The bar replaces the header tabs, and ui.css's tab display outranks a
   // plain display: none from the app layer.
@@ -40,10 +40,10 @@ test('the bottom bar navigates between views', async ({ page, baseURL }, info) =
   await expect(page.locator('.list-tabs')).toBeVisible();
   await expect(page.locator('.leaflet-container')).toHaveCount(0);
 
-  await page.locator('#bar-you').click();
-  await expect(current).toHaveId('bar-you');
-  await expect(page).toHaveURL(/#\/you$/);
-  await expect(page.locator('#you-gear')).toBeVisible();
+  await page.locator('#bar-settings').click();
+  await expect(current).toHaveId('bar-settings');
+  await expect(page).toHaveURL(/#\/settings$/);
+  await expect(page.locator('.settings-nav [data-page=general]')).toBeVisible();
 
   await page.locator('#bar-map').click();
   await expect(current).toHaveId('bar-map');

@@ -42,14 +42,14 @@ const tap = (/** @type {Page} */ page, /** @type {string} */ selector) => page.l
 /** @returns {Scene} */
 const view = (/** @type {string} */ name) => async page => {
   await page.evaluate(hash => { location.hash = hash; }, '#/' + name);
-  await expect(page.locator({ you: '#you-gear', history: '.history-card' }[name] ?? '.list-tab:visible, .ui-tab[aria-current]:visible').first()).toBeVisible();
+  await expect(page.locator({ settings: '.settings-index', history: '.history-card' }[name] ?? '.list-tab:visible, .ui-tab[aria-current]:visible').first()).toBeVisible();
 };
 
 /** @returns {Scene} */
 const account = (/** @type {string} */ action = '') => async (page, phone) => {
-  await view(phone ? 'you' : 'places')(page, phone);
-  await tap(page, phone ? '#you-gear' : '#auth-menu-btn');
-  if (action) await tap(page, `${phone ? '.account-sheet' : '#auth-menu'} [data-action=${action}]`);
+  await view(phone ? 'settings' : 'places')(page, phone);
+  if (!phone) await tap(page, '#auth-menu-btn');
+  if (action) await tap(page, `${phone ? '.settings-nav' : '#auth-menu'} [data-action=${action}]`);
 };
 
 /** @param {string} name @param {...string} buttons pressed in turn @returns {Scene} */
@@ -101,7 +101,7 @@ const SCENES = {
   'areas': view('areas'),
   'routes': view('routes'),
   'history': view('history'),
-  'you': view('you'),
+  'settings page': view('settings'),
   'list filters': card('places', '#filter-btn', '#filter-btn'),
   'list view': card('places', '#view-btn', '#view-btn'),
   'account menu': account(),

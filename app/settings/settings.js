@@ -19,9 +19,11 @@ import {
 import { api, apiUrl, refreshAuthState, renderAuthWidget } from '../auth.js';
 import { LANGUAGES, apiError, t } from '../i18n.js';
 import { localBackup } from '../backup.js';
+import { closeModal } from '../modal.js';
 import { warn } from '../notice.js';
 import { saveDownload } from '../download.js';
 import { openManageCategoriesModal } from './categories.js';
+import { settingsPages } from './pages.js';
 import { openManageRegionsModal } from './regions.js';
 import { openMarkedCountriesModal } from './countries.js';
 import {
@@ -79,21 +81,6 @@ const EXPORT_FORMATS = {
   },
 };
 
-// Every page in list order. `about` is its line in the phone's list, and a
-// divider goes where the group changes.
-/** @typedef {{ name: string, group: string, label: string, about: string }} SettingsPage */
-/** @type {SettingsPage[]} */
-const PAGES = [
-  { name: 'general', group: 'app', label: 'settings.tab.general', about: 'settings.about.general' },
-  { name: 'appearance', group: 'app', label: 'settings.tab.appearance', about: 'settings.about.appearance' },
-  { name: 'map', group: 'app', label: 'settings.tab.map', about: 'settings.about.map' },
-  { name: 'lists', group: 'app', label: 'settings.tab.lists', about: 'settings.about.lists' },
-  { name: 'account', group: 'account', label: 'settings.tab.account', about: 'settings.about.account' },
-  { name: 'security', group: 'account', label: 'settings.tab.security', about: 'settings.about.security' },
-  { name: 'backup', group: 'account', label: 'settings.tab.backup', about: 'settings.about.backup' },
-  { name: 'server', group: 'server', label: 'settings.tab.server', about: 'settings.about.server' },
-  { name: 'users', group: 'server', label: 'settings.tab.users', about: 'settings.about.users' },
-];
 /** @type {Record<string, string>} */
 const MODE_LABELS = {
   dark: 'settings.appearance.modeDark', light: 'settings.appearance.modeLight', system: 'settings.appearance.modeSystem',
@@ -109,31 +96,26 @@ const THEME_LABELS = {
   dracula: 'Dracula',
 };
 
-export function openSettingsModal() {
-  const isAdmin = !!state.auth.is_admin;
-  const local = !hasServer();
+/**
+ * A computer has the list of pages beside the page. A phone has it as a page
+ * of its own (settings-page.js), and opens the dialog on the one pressed.
+ * @param {string} [page]
+ */
+export function openSettingsModal(page) {
   // Read once, as the dialog opens: a toggle inside it changes some of these,
   // and the rows they decide stay put until it is opened again.
   const env = {
-    local,
+    local: !hasServer(),
     readOnly: isReadOnly(),
     placesAvailable: placesAvailable(),
     routesAvailable: routesAvailable(),
     placesEnabled: placesEnabled(),
     routesEnabled: routesEnabled(),
     logsAvailable: logsAvailable(),
-    sharing: !!(state.auth.publishing_open || isAdmin),
+    sharing: !!(state.auth.publishing_open || state.auth.is_admin),
   };
-  /** @type {Record<string, boolean>} */
-  const offered = {
-    lists: !env.readOnly && (env.placesAvailable || env.routesAvailable),
-    account: !local,
-    security: !local,
-    server: isAdmin,
-    users: isAdmin,
-  };
-  const pages = PAGES.filter(p => offered[p.name] !== false);
-  openViewModal(html`<${SettingsView} pages=${pages} env=${env} />`, { phone: 'fullscreen' });
+  const pages = settingsPages();
+  openViewModal(html`<${SettingsView} pages=${pages} env=${env} first=${page || pages[0].name} />`, { phone: 'fullscreen' });
 }
 
 /**
@@ -149,19 +131,15 @@ export function openSettingsModal() {
  */
 
 const CHEVRON_LEFT = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
-const CHEVRON_RIGHT = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
 
-/** @param {{ pages: SettingsPage[], env: SettingsEnv }} props */
-function SettingsView({ pages, env }) {
+/** @param {{ pages: import('./pages.js').SettingsPage[], env: SettingsEnv, first: string }} props */
+function SettingsView({ pages, env, first }) {
   const phone = usePhone();
-  // Empty shows the phone's list of pages. A computer has the list beside the
-  // page, so it always shows one.
-  const [page, setPage] = useState('');
-  const tab = page || (phone ? '' : pages[0].name);
+  const [tab, setTab] = useState(first);
   // A page mounts on its first visit and then stays, so the admin pages fetch
   // nothing until opened and a half-filled form survives a look elsewhere.
   const seen = useRef(/** @type {Set<string>} */ (new Set()));
-  if (tab) seen.current.add(tab);
+  seen.current.add(tab);
   // The password form is on Account and the session list on Security.
   const [sessionsVersion, setSessionsVersion] = useState(0);
   // Bumped after a change that the user list and the stats both count.
@@ -171,24 +149,20 @@ function SettingsView({ pages, env }) {
   const [, setLanguageShown] = useState(getLanguage());
   /** @param {string} code */
   const pickLanguage = code => { switchLanguage(code).then(() => setLanguageShown(code)); };
-  const nav = useRef(/** @type {HTMLElement | null} */ (null));
-  const body = useRef(/** @type {HTMLDivElement | null} */ (null));
   const back = useRef(/** @type {HTMLButtonElement | null} */ (null));
-  const left = useRef('');
+  // The dialog opens empty, before there is anything in it to focus.
+  useEffect(() => { back.current?.focus(); }, []);
+  const body = useRef(/** @type {HTMLDivElement | null} */ (null));
   useEffect(() => {
     // A select a page renders after the dialog opened would keep the system
     // picker, so each page themes its own.
     enhanceSelectsIn(body.current);
     if (body.current) body.current.scrollTop = 0;
-    // On a phone the button that was pressed is gone, and focus with it.
-    if (phone && tab) back.current?.focus();
-    else if (phone && left.current) /** @type {HTMLElement | null} */ (nav.current?.querySelector(`[data-page="${left.current}"]`))?.focus();
-    left.current = tab;
   }, [tab]);
-  const current = pages.find(p => p.name === tab);
+  const current = /** @type {import('./pages.js').SettingsPage} */ (pages.find(p => p.name === tab));
   const lead = html`<div class="settings-lead">
-    ${phone && current && html`<button type="button" class="ui-button ui-button-quiet settings-back" ref=${back} aria-label=${t('nav.back')} onClick=${() => setPage('')}>${CHEVRON_LEFT}</button>`}
-    <h2 class="ui-dialog-title">${phone && current ? t(current.label) : t('auth.settings')}</h2>
+    ${phone && html`<button type="button" class="ui-button ui-button-quiet settings-back" ref=${back} aria-label=${t('nav.back')} onClick=${closeModal}>${CHEVRON_LEFT}</button>`}
+    <h2 class="ui-dialog-title">${phone ? t(current.label) : t('auth.settings')}</h2>
   </div>`;
   /** @type {(name: string, body: () => any) => any} */
   const panel = (name, body) => seen.current.has(name) &&
@@ -196,16 +170,14 @@ function SettingsView({ pages, env }) {
   return html`
     <${DialogHead} lead=${lead} />
     <div class="settings-cols" id="settings-body">
-      <nav class="settings-nav" id="settings-nav" ref=${nav} aria-label=${t('auth.settings')} hidden=${phone && !!tab}>
+      ${!phone && html`<nav class="settings-nav" id="settings-nav" aria-label=${t('auth.settings')}>
         ${pages.map((p, i) => html`
           ${i > 0 && pages[i - 1].group !== p.group && html`<hr key=${p.group} />`}
-          <button type="button" key=${p.name} data-page=${p.name} aria-current=${p.name === tab ? 'page' : undefined} onClick=${() => setPage(p.name)}>
-            ${phone
-              ? html`<span class="settings-row-text"><span>${t(p.label)}</span><small>${t(p.about)}</small></span>${CHEVRON_RIGHT}`
-              : t(p.label)}
+          <button type="button" key=${p.name} data-page=${p.name} aria-current=${p.name === tab ? 'page' : undefined} onClick=${() => setTab(p.name)}>
+            ${t(p.label)}
           </button>`)}
-      </nav>
-      <div class="ui-dialog-body" ref=${body} hidden=${!tab}>
+      </nav>`}
+      <div class="ui-dialog-body" ref=${body}>
         ${panel('general', () => html`<${GeneralPanel} env=${env} onLanguage=${pickLanguage} />`)}
         ${panel('appearance', () => html`<${AppearancePanel} env=${env} />`)}
         ${panel('map', () => html`<${MapPanel} />`)}
@@ -407,7 +379,7 @@ const prefToggle = (id, key, label, initial, check = false) =>
 const prefCheck = (/** @type {string} */ id, /** @type {string} */ key, /** @type {string} */ label, /** @type {boolean} */ initial) => prefToggle(id, key, label, initial, true);
 
 // The pages with route pictures, redrawn so a pick shows under Settings.
-const ROUTE_PICTURE_PAGES = ['#/routes', '#/history', '#/you'];
+const ROUTE_PICTURE_PAGES = ['#/routes', '#/history'];
 
 /** @param {{ env: SettingsEnv }} props */
 function AppearancePanel({ env }) {

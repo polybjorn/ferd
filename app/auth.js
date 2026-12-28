@@ -6,7 +6,6 @@ import { loadMap } from './map/load.js';
 import { openCatalogBulkUpdateModal, placesWithCatalogUpdates } from './places-list.js';
 import { openLogsModal, openSettingsModal } from './lazy-open.js';
 import { openConfirmModal } from './select.js';
-import { closeModal } from './modal.js';
 import { openSignInModal } from './sign-in.js';
 import { apiError, t, tx } from './i18n.js';
 import { DialogHead, html, openViewModal } from './view.js';
@@ -84,32 +83,26 @@ function AuthWidget() {
       <p class="ui-menu-head" id="auth-menu-head">${local
         ? t('auth.localMap')
         : tx('auth.signedInAs', { name: html`<strong>${state.auth.username}</strong>` })}</p>
-      <${MenuEntries} local=${local} menu onPick=${runMenuAction} />
+      <${MenuEntries} local=${local} />
     </div>
   </div>`;
 }
 
-// The wide screen's menu and the phone's You sheet list the same entries.
-// menu is the wide screen's menu, whose entries are menu items.
-/** @param {{ local: boolean, menu?: boolean, onPick: (action: string) => void }} props */
-function MenuEntries({ local, menu, onPick }) {
+// A phone lists the same entries on its Settings page (settings-page.js).
+/** @param {{ local: boolean }} props */
+function MenuEntries({ local }) {
   /** @param {string} action @param {string} label @param {string} [cls] */
-  const entry = (action, label, cls) => menu
-    ? html`<button type="button" class=${'ui-menu-item' + (cls ? ' ' + cls : '')} role="menuitem" data-action=${action} onClick=${() => onPick(action)}>${label}</button>`
-    : html`<button type="button" class=${cls || undefined} data-action=${action} onClick=${() => onPick(action)}>${label}</button>`;
-  // Sign out ends the session, so it sits apart from the rest.
-  const foot = local
-    ? entry('connect', t('auth.connect'), menu ? '' : 'auth-menu-foot')
-    : entry('signout', t('auth.signOut'), menu ? 'ui-menu-item-danger' : 'auth-menu-foot');
+  const entry = (action, label, cls) =>
+    html`<button type="button" class=${'ui-menu-item' + (cls ? ' ' + cls : '')} role="menuitem" data-action=${action} onClick=${() => runMenuAction(action)}>${label}</button>`;
   return html`${entry('settings', t('auth.settings'))}
     ${logsEnabled() && entry('logs', t('auth.logs'))}
     ${entry('about', t('auth.about'))}
-    ${menu && html`<hr class="ui-menu-sep" />`}
-    ${foot}`;
+    <hr class="ui-menu-sep" />
+    ${local ? entry('connect', t('auth.connect')) : entry('signout', t('auth.signOut'), 'ui-menu-item-danger')}`;
 }
 
 /** @param {string | undefined} action */
-function runMenuAction(action) {
+export function runMenuAction(action) {
   switch (action) {
     case 'catalog-updates': openCatalogBulkUpdateModal(); break;
     case 'settings': openSettingsModal(); break;
@@ -123,21 +116,6 @@ function runMenuAction(action) {
 /** Whether catalog updates wait for review by someone who can apply them. */
 export function catalogUpdatesPending() {
   return !!(state.auth && state.auth.authenticated) && !isReadOnly() && placesWithCatalogUpdates().length > 0;
-}
-
-// The You page's gear. A wide screen reviews catalog updates from the chip on
-// Places, which a phone has no room for, so the sheet lists them first.
-export function openAccountSheet() {
-  const pick = (/** @type {string} */ action) => { closeModal(); runMenuAction(action); };
-  const dialog = openViewModal(html`<div class="ui-dialog-handle" aria-hidden="true"></div>
-    <${DialogHead} title=${t('auth.sheetTitle')} />
-    <div class="ui-dialog-body">
-      <div class="account-sheet">
-        ${catalogUpdatesPending() && html`<button type="button" data-action="catalog-updates" onClick=${() => pick('catalog-updates')}>${t('auth.reviewUpdates')}</button>`}
-        <${MenuEntries} local=${!hasServer()} onPick=${pick} />
-      </div>
-    </div>`, { phone: 'sheet' });
-  dialog.classList.add('narrow-dialog');
 }
 
 function confirmSignOut() {

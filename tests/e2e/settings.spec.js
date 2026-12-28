@@ -66,7 +66,7 @@ test('a tick box hides its feature or field at once and after a reload', async (
   await expect(fields.getByRole('checkbox', { name: 'Tags' })).toBeChecked();
 
   if (isPhone(info)) await page.locator('.settings-back').click();
-  await page.locator('#settings-nav [data-page="map"]').click();
+  await page.locator('.settings-nav:visible [data-page="map"]').click();
   const zoom = page.getByRole('group', { name: 'Buttons on the map' }).getByRole('checkbox', { name: 'Zoom' });
   const before = await zoom.isChecked();
   await zoom.click();
@@ -107,7 +107,7 @@ test('a language switch redraws open views at once and survives a reload', async
   await openSettings(page);
   await page.locator('#s-language').selectOption('nb', { force: true });
   await expect(root).toHaveAttribute('lang', 'nb');
-  await expect(page.locator('#settings-nav [data-page="general"]')).toHaveText(/^\s*Generelt/);
+  await expect(page.locator('.settings-nav [data-page="general"]')).toHaveText(/^\s*Generelt/);
   await expect(page.getByRole('heading', { name: 'Språk og enheter' })).toBeVisible();
   // The English heading is gone, and no key shows in place of its text.
   await expect(page.getByRole('heading', { name: 'Language and units' })).toHaveCount(0);
@@ -180,14 +180,14 @@ test('a phone goes from the list of pages to a page and back', async ({ page, ba
 
   await openSettings(page, '');
   await expect(page.locator('#settings-body [data-panel]')).toHaveCount(0);
-  await page.locator('#settings-nav [data-page="map"]').click();
+  await page.locator('.settings-nav [data-page="map"]').click();
   await expect(page.locator('#settings-body [data-panel="map"]')).toBeVisible();
   const back = page.locator('.settings-back');
   await expect(back).toBeFocused();
-  await expect(page.locator('#settings-nav')).toBeHidden();
+  await expect(page.locator('.ui-dialog-close'), 'the arrow is the one way out').toBeHidden();
   await back.click();
-  await expect(page.locator('#settings-nav [data-page="map"]')).toBeFocused();
-  await expect(page.locator('#settings-body [data-panel="map"]')).toBeHidden();
+  await expect(page.locator('.settings-nav [data-page="map"]')).toBeFocused();
+  await expect(page.locator('#settings-body')).toHaveCount(0);
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);

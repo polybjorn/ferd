@@ -143,7 +143,7 @@ test('route pictures show a map, and Line only asks for no tiles', async ({ page
     await openSettings(page, 'appearance');
     // The app draws its own list over the select where there is a mouse.
     await page.locator('#s-route-pictures').selectOption(style, { force: true });
-    // On a phone Settings opens over the You page, not over the list.
+    // On a phone Settings opens over its own page, not over the list.
     if (!isPhone(info)) await expect(thumb).toHaveAttribute('data-pictures', style);
     await page.keyboard.press('Escape');
     await expect(page.locator('.ui-dialog[open]')).toHaveCount(0);

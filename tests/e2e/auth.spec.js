@@ -13,9 +13,8 @@ test('signs in through the form and out through the menu', async ({ page, baseUR
   await expect(page.locator('#auth-menu-btn:visible, #bar-add:visible')).toBeVisible();
   await expect(page.locator('.leaflet-container').first()).toBeVisible();
 
-  await page.locator('#auth-menu-btn:visible, #bar-you:visible').click();
-  await page.locator('#auth-menu [data-action=signout]:visible, #you-gear:visible').click();
-  await page.locator('.account-sheet [data-action=signout]:visible, .ui-dialog h2:has-text("Sign out?")').first().click();
+  await page.locator('#auth-menu-btn:visible, #bar-settings:visible').click();
+  await page.locator('#auth-menu [data-action=signout]:visible, .settings-nav [data-action=signout]:visible').click();
   const confirm = dialog(page);
   await expect(confirm.locator('h2')).toHaveText('Sign out?');
   await confirm.getByRole('button', { name: 'Sign out' }).click();
@@ -42,8 +41,8 @@ test('registers through the form and shows the new name', async ({ page, baseURL
   await expect(page.locator('#auth-menu-btn:visible, #bar-add:visible')).toBeVisible();
 
   if (isPhone(info)) {
-    await page.locator('#bar-you').click();
-    await expect(page.locator('#you-gear')).toHaveText(username);
+    await page.locator('#bar-settings').click();
+    await expect(page.locator('.settings-account')).toHaveText(username);
   } else {
     await page.locator('#auth-menu-btn').click();
     await expect(page.locator('#auth-menu-head')).toHaveText(`Signed in as ${username}`);

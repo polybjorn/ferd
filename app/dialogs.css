@@ -179,12 +179,12 @@
   text-decoration: underline;
 }
 .ui-dialog button#a-file-pick:hover { color: var(--text); }
-/* Settings (app/settings/settings.js): the list of pages beside the open page,
-   or on a phone one of them at a time. The height is fixed so the dialog keeps
-   its size from page to page. */
+/* Settings (app/settings/settings.js): the list of pages beside the open page.
+   A phone has the list as a page of its own (.settings-index) and the dialog
+   shows one page, so its arrow back is what closes it. The height is fixed so the
+   dialog keeps its size from page to page. */
 .ui-dialog:has(#settings-body) { --ui-dialog-width: 680px; }
 .settings-cols { display: flex; flex: 1; min-height: 0; }
-.ui-dialog .settings-cols > [hidden] { display: none; }
 .settings-cols > .ui-dialog-body { --ui-dialog-padding: var(--ui-space-1) var(--ui-space-4) var(--ui-space-3); flex: 1; min-width: 0; }
 .settings-lead { display: flex; align-items: center; gap: var(--ui-space-1); min-width: 0; }
 .settings-back, .settings-dots { --ui-button-padding: 0; flex: none; width: var(--ui-control-height); }
@@ -212,6 +212,10 @@
 @media (hover: hover) { .settings-nav button:hover { background: var(--surface2); } }
 .settings-nav button[aria-current] { font-weight: 500; }
 .settings-nav svg { color: var(--muted); }
+/* The rows' text lines up with the page's title, their pressed colour does not. */
+.settings-index { padding: var(--ui-space-2) 0; border-right: 0; overflow: visible; }
+.settings-index button { min-height: 60px; margin-inline: calc(-1 * var(--ui-space-3)); }
+.settings-index hr { margin-inline: 0; }
 /* A line always starts a new section, so rows inside one have none. */
 .settings-sec + .settings-sec { margin-top: var(--ui-space-4); padding-top: var(--ui-space-3); border-top: 1px solid var(--border); }
 .settings-sec-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); min-height: 36px; }
@@ -240,8 +244,7 @@
   .ui-dialog:has(#settings-body) { height: min(640px, calc(100dvh - 2rem)); }
 }
 @media (max-width: 600px) {
-  .settings-nav { flex: 1; padding: var(--ui-space-2); border-right: 0; }
-  .settings-nav button { min-height: 60px; }
+  .ui-dialog:has(#settings-body) .ui-dialog-close { --ui-button-display: none; }
   .settings-sec > .ui-toggle-row { --ui-toggle-row-size: 56px; }
   .check-row { min-height: 46px; }
   .settings-row { min-height: 56px; }

@@ -522,12 +522,14 @@ a:not([class]):hover { text-decoration: underline; }
 }
 
 /* A phone gives the map and the lists the whole screen: the bar is docked
-   over them, names the current tab and holds Add, and You stands in for the
-   menu. A route keeps the header, which is the only place its name shows.
+   over them, names the current tab and holds Add, and Settings stands in for
+   the menu. A route keeps the header, which is the only place its name shows.
    --ui-bottom-bar-space is the bar's share of the bottom edge, which the toast
    and the map's credit clear. */
 @media (max-width: 600px) {
-  .bottom-bar { --ui-bottom-bar-display: flex; }
+  .bottom-bar { --ui-bottom-bar-display: flex; --ui-bottom-bar-item-padding: 0; --ui-corner-gap: min(var(--ui-space-6), 4.5vw); }
+  /* Innstillinger is wider than a fifth of a narrow phone. */
+  :lang(nb) .bottom-bar { --ui-text-xs: min(0.75rem, 3.2vw); }
 
   body:not([data-view="route"]) .app-nav {
     position: fixed;
@@ -650,10 +652,10 @@ body.nav-float.map-chrome-hidden #map .leaflet-top { top: 0; }
   body.nav-float #nav-crumb { color: var(--text); }
 }
 
-/* The You item's dot: catalog updates wait in the gear's list. */
+/* Catalog updates wait: on the Settings item, and on their row in its page. */
 .bottom-bar .has-dot { position: relative; }
 .bottom-bar .has-dot::after,
-.you-gear.has-dot::after {
+.settings-nav .has-dot::after {
   content: '';
   position: absolute;
   width: 8px;
@@ -662,35 +664,8 @@ body.nav-float.map-chrome-hidden #map .leaflet-top { top: 0; }
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--surface);
 }
+.settings-nav .has-dot::after { display: inline-block; position: static; margin-left: var(--ui-space-2); vertical-align: middle; }
 .bottom-bar .has-dot::after { top: var(--ui-space-2); left: calc(50% + 0.6rem); }
-:is(.account-sheet, .you-rows) { display: flex; flex-direction: column; }
-.you-rows button,
-.ui-dialog .account-sheet button {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: var(--ui-touch-target);
-  padding: var(--ui-space-3) var(--ui-space-2);
-  font: inherit;
-  font-size: var(--ui-text-md);
-  color: var(--text);
-  text-align: left;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  cursor: pointer;
-}
-.you-rows button:last-child,
-.ui-dialog .account-sheet button:is(:last-child, :has(+ .auth-menu-foot)) { border-bottom: 0; }
-.you-rows button:hover,
-.ui-dialog .account-sheet button:hover { background: var(--surface2); }
-/* Sign out ends the session, so a gap keeps a tap meant for About off it. */
-.ui-dialog .account-sheet button.auth-menu-foot {
-  margin-top: var(--ui-space-4);
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-}
 body:is(.signin-only, .app-booting) .bottom-bar { --ui-bottom-bar-display: none; }
 
 /* A list beside the map on a wide window (list-column.js). */
@@ -1628,7 +1603,7 @@ body.signin-only #app {
   opacity: 1;
 }
 @media (max-width: 600px) {
-  /* The bar takes over from the tabs, and its You page from the menu. The
+  /* The bar takes over from the tabs, and its Settings page from the menu. The
      tabs are hidden through ui.css's hook because its layer outranks this
      one, so a plain display: none on them never applies. */
   .app-nav .nav-tabs { --ui-tabs-display: none; }

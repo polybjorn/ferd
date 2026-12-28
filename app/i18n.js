@@ -97,6 +97,8 @@ const STRINGS = {
   'settings.about.security': 'Sessions, API tokens',
   'settings.about.backup': 'Export and import',
   'settings.about.server': 'Access, catalog',
+  'settings.about.app': 'Version, licenses, map credits',
+  'settings.about.updates': 'The catalog has newer details',
   'settings.about.users': 'Accounts on this server',
 
   'settings.general.visibleFeatures': 'Show in Ferd',
@@ -649,12 +651,8 @@ const STRINGS = {
   'history.place': 'Place',
   'history.route': 'Route',
 
-  'you.title': 'You',
   'you.sharedMap': 'Viewing a shared map',
-  'you.signIn': 'Sign in',
-  'you.about': 'About',
   'you.noAccount': 'No account',
-  'you.settings': 'Settings and account',
 
   'signIn.signIn': 'Sign in',
   'signIn.register': 'Register',
@@ -685,7 +683,6 @@ const STRINGS = {
   'auth.about': 'About',
   'auth.connect': 'Connect to server',
   'auth.signOut': 'Sign out',
-  'auth.sheetTitle': 'Settings and account',
   'auth.reviewUpdates': 'Review updates',
   'auth.signOutTitle': 'Sign out?',
   'auth.signOutBody': 'You will need to sign in again to edit places, routes, or settings.',

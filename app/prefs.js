@@ -241,18 +241,19 @@ export function refreshTabVisibility() {
   const bar = document.getElementById('bottom-bar');
   if (bar) bar.setAttribute('aria-label', t('nav.views'));
   /** @type {Record<string, string>} */
-  const barLabels = { map: t('nav.map'), lists: t('lists.tabs'), search: t('nav.search'), add: t('common.add'), you: t('you.title') };
+  const barLabels = { map: t('nav.map'), lists: t('lists.tabs'), search: t('nav.search'), add: t('common.add'), settings: t('auth.settings'), signin: t('auth.signIn') };
   Object.keys(barLabels).forEach(v => {
     const label = document.querySelector('#bar-' + v + ' span');
     if (label) label.textContent = barLabels[v];
   });
   // Lists and Search both cover places, areas and routes, so they go with
-  // the last of them, and Add with them for someone who can edit. You holds
-  // Settings, so the bar always has it.
+  // the last of them, and Add with them for someone who can edit. The last
+  // item is Settings, or Sign in for a visitor to a public map.
   const any = placesEnabled() || routesEnabled();
-  const canAdd = any && !isReadOnly() && !!(state.auth && state.auth.authenticated);
+  const signedIn = !!(state.auth && state.auth.authenticated);
+  const canAdd = any && !isReadOnly() && signedIn;
   /** @type {Record<string, boolean>} */
-  const shown = { lists: any, search: any, add: canAdd };
+  const shown = { lists: any, search: any, add: canAdd, settings: signedIn, signin: !signedIn };
   Object.keys(shown).forEach(v => {
     const item = document.getElementById('bar-' + v);
     if (item) item.hidden = !shown[v];
@@ -262,7 +263,7 @@ export function refreshTabVisibility() {
 // The Lists page's tabs, in order. Areas are drawn and filtered with the
 // places, so they go with them.
 export function listKinds() {
-  return /** @type {string[]} */ ([placesEnabled() && 'places', routesEnabled() && 'routes', placesEnabled() && 'areas'].filter(Boolean));
+  return /** @type {string[]} */ ([placesEnabled() && 'places', routesEnabled() && 'routes', placesEnabled() && 'areas', historyEnabled() && 'history'].filter(Boolean));
 }
 // Lists opens on the tab last picked on this device.
 export function listsHash() {

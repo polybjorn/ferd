@@ -36,12 +36,11 @@ async function openPlacesList(/** @type {import('@playwright/test').Page} */ pag
   await expect(page.locator('#search-input')).toBeVisible();
 }
 
-/** Open the bulk review: the chip on Places, which a phone moves to the You page's sheet. */
+/** Open the bulk review: the chip on Places, which a phone moves to its Settings page. */
 async function openBulkReview(/** @type {import('@playwright/test').Page} */ page, /** @type {boolean} */ phone) {
   if (phone) {
-    await page.locator('#bar-you').click();
-    await page.locator('#you-gear').click();
-    await page.locator('.account-sheet [data-action=catalog-updates]').click();
+    await page.locator('#bar-settings').click();
+    await page.locator('.settings-nav [data-action=catalog-updates]').click();
   } else {
     await openPlacesList(page, phone);
     await page.locator('#catalog-update-review').click();

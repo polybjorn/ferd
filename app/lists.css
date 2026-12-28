@@ -1,9 +1,8 @@
-/* The Places, Routes, Areas, History and You pages, loaded with their module
+/* The Places, Routes, Areas, History and Settings pages, loaded with their module
    by mountLazy in router.js. */
 /* In the app layer the @layer line in app.css places, so a sheet added later
    keeps its place in the cascade. */
 @layer app {
-.you-gear.has-dot::after { top: calc(50% - 12px); right: -2px; box-shadow: 0 0 0 2px var(--bg); }
 /* The phone's Lists tabs. A wide screen has the lists in the nav, and its h1
    is the nav brand, so the phone's page titles hide there. */
 :is(.list-tabs, .phone-title) { display: none; }
@@ -34,9 +33,10 @@
     margin: 0 0 var(--ui-space-3);
     border-bottom: 1px solid var(--border);
   }
-  /* The current tab is the page's h1, drawn as the tab it holds. */
+  /* Each tab is as wide as its word plus an equal share of what is left, so
+     four words keep a gap on a narrow phone. The current tab is the page's h1, drawn as the tab it holds. */
   .list-tab-heading {
-    flex: 1;
+    flex: auto;
     display: flex;
     margin: 0;
     font: inherit;
@@ -53,7 +53,7 @@
     border-bottom: 1px solid var(--border);
   }
   .list-tab {
-    flex: 1;
+    flex: auto;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -68,44 +68,22 @@
   .list-tab:hover { color: var(--text); }
   .list-tab[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
 }
-/* You: the page's title, and the account's name with the menu's entries
-   behind it. */
-.you-head {
+/* The phone's Settings page: its title beside the account's name, then the
+   list dialogs.css styles. A visitor gets Sign in above it. */
+.settings-head, .settings-index, .signin-page { max-width: 480px; margin-inline: auto; }
+.settings-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--ui-space-5);
-  margin: 0 0 var(--ui-space-3);
+  min-height: var(--ui-touch-target);
   border-bottom: 1px solid var(--border);
 }
-.you-title { flex: none; margin: 0; font-size: var(--ui-text-md); font-weight: 500; color: var(--text); }
-.you-gear {
-  position: relative;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-2);
-  min-height: var(--ui-touch-target);
-  padding: 0;
-  color: var(--text);
-  background: none;
-  border: 0;
-  font: inherit;
-  font-size: var(--ui-text-md);
-  cursor: pointer;
-}
-.you-gear:hover { color: var(--accent); }
-.you-gear span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.you-gear svg { flex: none; width: 20px; height: 20px; }
-.you-signin {
-  max-width: 480px;
-  margin: 0 auto;
-  padding: var(--ui-space-6) var(--ui-space-3) var(--ui-space-5);
-  text-align: center;
-}
-.you-signin svg { width: 56px; height: 56px; color: var(--muted); }
-.you-shared { font: inherit; margin: var(--ui-space-2) 0 var(--ui-space-4); color: var(--muted); }
-.you-rows { max-width: 480px; margin: 0 auto; }
+.settings-title { flex: none; margin: 0; font-size: var(--ui-text-md); font-weight: 500; color: var(--text); }
+.settings-account { min-width: 0; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.signin-page { padding: var(--ui-space-6) var(--ui-space-3) var(--ui-space-5); text-align: center; }
+.signin-page svg { width: 56px; height: 56px; color: var(--muted); }
+.signin-shared { font: inherit; margin: var(--ui-space-2) 0 var(--ui-space-4); color: var(--muted); }
 /* List sections: a heading over a line in the category's colour, then the
    entries. No content-visibility: auto on a section here. WebKit leaves an
    on-screen one skipped (zero height, entries hidden) after a re-render

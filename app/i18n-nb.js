@@ -96,6 +96,8 @@ export const TABLE = {
   'settings.about.security': 'Økter, API-nøkler',
   'settings.about.backup': 'Eksport og import',
   'settings.about.server': 'Tilgang, katalog',
+  'settings.about.app': 'Versjon, lisenser, kartkilder',
+  'settings.about.updates': 'Katalogen har nyere opplysninger',
   'settings.about.users': 'Kontoer på denne serveren',
 
   'settings.general.visibleFeatures': 'Vis i Ferd',
@@ -648,12 +650,8 @@ export const TABLE = {
   'history.place': 'Sted',
   'history.route': 'Rute',
 
-  'you.title': 'Deg',
   'you.sharedMap': 'Ser på et delt kart',
-  'you.signIn': 'Logg inn',
-  'you.about': 'Om',
   'you.noAccount': 'Ingen konto',
-  'you.settings': 'Innstillinger og konto',
 
   'signIn.signIn': 'Logg inn',
   'signIn.register': 'Registrer',
@@ -684,7 +682,6 @@ export const TABLE = {
   'auth.about': 'Om',
   'auth.connect': 'Koble til server',
   'auth.signOut': 'Logg ut',
-  'auth.sheetTitle': 'Innstillinger og konto',
   'auth.reviewUpdates': 'Se gjennom oppdateringer',
   'auth.signOutTitle': 'Logge ut?',
   'auth.signOutBody': 'Du må logge inn igjen for å endre steder, ruter eller innstillinger.',

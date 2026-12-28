@@ -224,28 +224,58 @@ test("a phone list's tabs and controls leave and return with the bottom bar", as
   expect(fenced.errors).toEqual([]);
 });
 
-test('You is titled for what it holds, with the account behind its name', async ({ page, baseURL }, info) => {
-  test.skip(!isPhone(info), 'You is a phone page');
+test('History is a tab under Lists, and Settings the last item in the bar', async ({ page, baseURL }, info) => {
+  test.skip(!isPhone(info), 'a computer has both in the bar at the top');
   const fenced = await fence(page, /** @type {string} */ (baseURL));
-  await signIn(page, '#/you');
+  await signIn(page, '#/history');
 
   const title = page.locator('#app h1');
   await expect(title).toHaveText('History');
+  await expect(page.locator('#bar-lists')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#app .list-top #search-input')).toBeVisible();
-  await expect(page.locator('#you-gear')).toHaveAccessibleName('Settings and account, demo');
+  await page.locator('#bar-map').click();
+  await page.locator('#bar-lists').click();
+  await expect(title, 'Lists opens on the tab last used').toHaveText('History');
 
-  // Without History the page holds only the account.
+  // Without History its tab goes, and Lists falls back to one that is on.
   await page.evaluate(async () => {
     const { setFeatureHidden } = await import('/app/prefs.js');
     setFeatureHidden('history', true);
     location.hash = '#/places';
   });
-  await expect(page.locator('.list-tabs')).toBeVisible();
+  await expect(page.locator('.list-tab[href="#/places"]')).toBeVisible();
+  await expect(page.locator('.list-tab[href="#/history"]')).toHaveCount(0);
+  await page.locator('#bar-map').click();
+  await page.locator('#bar-lists').click();
+  await expect(title).not.toHaveText('History');
+
+  // The address from before Settings had its own page.
   await page.evaluate(() => { location.hash = '#/you'; });
-  await expect(title).toHaveText('You');
-  await expect(page.locator('#you-gear')).toHaveText('demo');
-  await expect(page.locator('#app #search-input')).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/settings$/);
+  await expect(title).toHaveText('Settings');
+  await expect(page.locator('.settings-account')).toHaveText('demo');
+  await expect(page.locator('#bar-settings')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#bar-signin')).toBeHidden();
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
+});
+
+test('every label in the bottom bar fits in both languages', async ({ page, baseURL }, info) => {
+  test.skip(!isPhone(info), 'the bottom bar is the phone layout');
+  await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page, '#/history');
+  for (const lang of ['en', 'nb']) {
+    await page.evaluate(async code => {
+      const { applyLanguage, setPref } = await import('/app/prefs.js');
+      setPref('lang', code);
+      await applyLanguage();
+    }, lang);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    for (const width of [320, 360, 390, 414]) {
+      await page.setViewportSize({ width, height: 800 });
+      const cut = await page.locator('#bottom-bar span:visible').evaluateAll(els => els.filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent));
+      expect(cut, `${lang} at ${width}px`).toEqual([]);
+    }
+  }
 });

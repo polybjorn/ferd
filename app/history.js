@@ -2,7 +2,7 @@ import { state } from './core.js';
 import { isReadOnly } from './server.js';
 import { places, routes } from './store.js';
 import { deletePlaceItem, deleteRouteItem, liftPlace } from './map/index.js';
-import { getPref, getShowField, placesEnabled, routesEnabled } from './prefs.js';
+import { getPref, getShowField, placesEnabled, routesEnabled, setPref } from './prefs.js';
 import { openEditTrailMetadataModal } from './routes/route-meta.js';
 import { RoutePictureCredit, RouteThumb } from './routes/route-picture.js';
 import { openEditPlaceModal } from './places/edit-place.js';
@@ -11,7 +11,7 @@ import { focusHash } from './router.js';
 import { enterList, openEntry } from './list-column.js';
 import { attachContextMenu } from './context-menu.js';
 import { openAddModal } from './lazy-open.js';
-import { EmptyList, FilterSelect, GroupHeading, IndexControls, ListTop, useFilters, useNavAdd, withCurrent } from './list-controls.js';
+import { EmptyList, FilterSelect, GroupHeading, IndexControls, ListTabs, ListTop, useFilters, useNavAdd, withCurrent } from './list-controls.js';
 import { Fragment, Stars, html, mountPage, useEffect, useRef } from './view.js';
 import { language, t } from './i18n.js';
 
@@ -19,16 +19,9 @@ const FOCUS_RE = /^(top|bottom|center|left|right|\d{1,3}%\s+\d{1,3}%)$/;
 const RATINGS = ['unrated', '1', '2', '3', '4', '5'];
 
 export function renderHistoryIndex() {
+  setPref('lists-tab', 'history');
   enterList('history', t('history.title'));
-  mountPage(html`<${HistoryIndex} />`, 'history');
-}
-
-// A phone hides the nav brand, the wide screen's h1, and holds History on the
-// You page, so this title only shows on a phone that opens #/history. The
-// props carry mountPage's visit count down, which makes each visit render.
-/** @param {Record<string, any>} props */
-function HistoryIndex(props) {
-  return html`<${HistoryPage} ...${props} head=${html`<h1 class="phone-title">${t('history.title')}</h1>`} />`;
+  mountPage(html`<${HistoryPage} />`, 'history');
 }
 
 /**
@@ -182,8 +175,8 @@ function HistoryCard({ e, view, show }) {
   </div>`;
 }
 
-/** @param {{ head?: any }} props what stands above the controls */
-export function HistoryPage({ head }) {
+function HistoryPage() {
+  const head = html`<${ListTabs} current="history" />`;
   // Read for the subscription; state.places and state.manifest are the
   // store's copies.
   places.value; routes.value;

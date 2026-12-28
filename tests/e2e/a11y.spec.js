@@ -172,19 +172,18 @@ test('the skip link focuses the main element, which lets go of focus after', asy
 
 // site-audit's widths, split at the 600px phone breakpoint. The audit wants
 // one visible h1 at each, and a phone hides the nav brand off the map and a
-// route, so there each list names itself: the current Lists tab, or History's
-// title, which You opens on.
+// route, so there each list names itself: the current Lists tab, or Settings.
 const PHONE_WIDTHS = [320, 360, 390, 414, 600];
 const WIDE_WIDTHS = [768, 900, 1024, 1280, 1440];
 const PHONE_NAMES = /** @type {Record<string, RegExp>} */ ({
-  places: /^Places$/, routes: /^Routes$/, areas: /^Areas$/, history: /^History$/, you: /^History$/,
+  places: /^Places$/, routes: /^Routes$/, areas: /^Areas$/, history: /^History$/, settings: /^Settings$/,
 });
 
 test('each view names itself in one visible h1 at every site-audit width', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   const phone = isPhone(info);
   await signIn(page);
-  const views = ['map', 'places', 'routes', 'areas', 'history', 'you'];
+  const views = ['map', 'places', 'routes', 'areas', 'history', 'settings'];
   const h1 = page.locator('h1:visible');
   for (const view of views) {
     await page.evaluate(v => { location.hash = v === 'map' ? '#/' : '#/' + v; }, view);
@@ -199,9 +198,9 @@ test('each view names itself in one visible h1 at every site-audit width', async
       await expect(h1, at).toHaveCount(1);
     }
   }
-  // Still on You: the h1 moves with the layout as the width crosses 600px.
+  // Still on Settings: the h1 moves with the layout as the width crosses 600px.
   await page.setViewportSize({ width: 600, height: 800 });
-  await expect(h1).toHaveText(PHONE_NAMES.you);
+  await expect(h1).toHaveText(PHONE_NAMES.settings);
   await page.setViewportSize({ width: 768, height: 800 });
   // The count first: strict mode fails at once while Preact catches up.
   await expect(h1).toHaveCount(1);

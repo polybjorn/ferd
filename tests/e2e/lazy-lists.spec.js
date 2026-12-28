@@ -11,8 +11,8 @@ const PAGES = {
   '#/places': '.list-tab[aria-current="page"][href="#/places"]',
   '#/routes': '.list-tab[aria-current="page"][href="#/routes"]',
   '#/areas': '.list-tab[aria-current="page"][href="#/areas"]',
-  '#/history': '#app .history-list, #app .app-state',
-  '#/you': '#app .you-head, #app .you-signin',
+  '#/history': '.list-tab[aria-current="page"][href="#/history"]',
+  '#/settings': '#app .settings-index',
 };
 
 test('a fast hash change mounts only the newest list page', async ({ page, baseURL }) => {
@@ -74,18 +74,18 @@ test('a list page left for another and the map comes back as it was left', async
   expect(fenced.errors).toEqual([]);
 });
 
-test('You comes back from the map as it was left', async ({ page, baseURL }) => {
+test('History comes back from the map as it was left', async ({ page, baseURL }) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
-  await signIn(page, '#/you');
+  await signIn(page, '#/history');
   const card = page.locator('.history-card').first();
   await expect(card).toBeVisible();
   await card.evaluate(el => { /** @type {HTMLElement} */ (el).dataset.e2eKept = ''; });
 
   await page.evaluate(() => { location.hash = '#/'; });
   await expect(page.locator('#map')).toBeAttached();
-  await expect(page.locator('.you-head')).toHaveCount(0);
-  await page.evaluate(() => { location.hash = '#/you'; });
-  await expect(page.locator('.you-head')).toHaveCount(1);
+  await expect(page.locator('.history-list')).toHaveCount(0);
+  await page.evaluate(() => { location.hash = '#/history'; });
+  await expect(page.locator('.history-list')).toHaveCount(1);
 
   await expect(page.locator('.history-card[data-e2e-kept]'), 'the same card, not a rebuild').toHaveCount(1);
   await expect(page.locator('#hist-add-btn'), 'the Add the router cleared is back').toBeAttached();

@@ -97,7 +97,7 @@ export function Tick({ on, label }) {
     stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`}</span>`;
 }
 
-const LIST_LABELS = /** @type {Record<string, string>} */ ({ places: 'lists.places', routes: 'lists.routes', areas: 'lists.areas' });
+const LIST_LABELS = /** @type {Record<string, string>} */ ({ places: 'lists.places', routes: 'lists.routes', areas: 'lists.areas', history: 'history.title' });
 /**
  * A phone's bar has one Lists item, so the lists it holds are tabs on the
  * page. A wide screen has them in the nav. A phone hides the nav brand, the
