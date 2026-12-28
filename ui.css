@@ -1,4 +1,4 @@
-/* ui.css 1.27.2: shared building blocks for menus, modals and forms.
+/* ui.css 1.28.0: shared building blocks for menus, modals and forms.
    SPDX-FileCopyrightText: 2026 Bjørn A. Andersen
    SPDX-License-Identifier: MIT
    From bjorn/ui-foundation; a vendored copy is replaced from a tag there,
@@ -222,7 +222,7 @@
 
    Menu contract: a .ui-menu-anchor holds a trigger and its .ui-menu or
    .ui-popover, which opens below it, at the start edge or with
-   .ui-menu-end or .ui-menu-center. The anchor must not stretch to its row's
+   .ui-menu-end or .ui-menu-center, or above it with .ui-menu-above. The anchor must not stretch to its row's
    height, or the menu opens under the row. A closed menu carries hidden.
    An action menu follows the menu-button pattern: the trigger has
    aria-haspopup="menu", aria-expanded and aria-controls, the menu has
@@ -232,7 +232,7 @@
    .ui-popover holds a form or text, and its trigger has no aria-haspopup;
    ui.js opens and closes it from the trigger's aria-expanded and aria-controls.
    .ui-menu-at opens a menu at a point, for a context menu, at
-   --ui-menu-x and --ui-menu-y; a menu inside a dialog uses it too, placed
+   --ui-menu-x and --ui-menu-y; a menu or popover in a dialog uses it, placed
    from its trigger's box, so the dialog's scrolling body does not clip it.
    Opening, closing, focus and placing a .ui-menu-at are script work:
    ui.js does it from this markup, and an app with its own script keeps to
@@ -2014,9 +2014,12 @@
     box-shadow: var(--ui-shadow);
     animation: ui-menu-in var(--ui-duration-fast) ease-out;
   }
+  /* Sized to its longest item, since the automatic width of a positioned box
+     stops at the anchor's, which breaks a label wider than the trigger. */
   .ui-menu {
     display: grid;
-    min-inline-size: var(--ui-menu-width, 10rem);
+    inline-size: max-content;
+    min-inline-size: var(--ui-menu-width, 0);
     padding: var(--ui-menu-padding, var(--ui-space-1));
     background: var(--ui-menu-fill, var(--ui-surface));
   }
@@ -2040,11 +2043,14 @@
     right: auto;
     transform: translateX(-50%);
   }
+  /* Above the trigger rather than below it, for an anchored menu that would
+     cross the bottom of the viewport where there is more room above. */
+  .ui-menu-above { inset-block: auto calc(100% + var(--ui-space-1)); }
   /* Fixed, so a dialog's scrolling body does not clip a menu mounted inside
      it. The script that opens it sets both properties on the menu. */
   .ui-menu-at {
     position: fixed;
-    inset-block-start: var(--ui-menu-y, 0);
+    inset-block: var(--ui-menu-y, 0) auto;
     inset-inline: var(--ui-menu-x, 0) auto;
     transform: none;
   }

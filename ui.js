@@ -1,4 +1,4 @@
-/* ui.js 1.27.2: the behaviour behind the ui.css blocks that need script,
+/* ui.js 1.28.0: the behaviour behind the ui.css blocks that need script,
    menus, search, dialogs, collapses, popovers and tabs, and a toast and a
    confirm built from them, for an app that wants it rather than its own.
    SPDX-FileCopyrightText: 2026 Bjørn A. Andersen
@@ -21,7 +21,12 @@
    into that dialog and placed with .ui-menu-at from its trigger's box, then
    put back where it was on close. An anchored menu that would cross an
    inline edge of the viewport is shifted back 8px inside it with an inline
-   translate, again on resize while open, and the shift is cleared on close.
+   translate. One that would cross the bottom edge, 8px in, opens above its
+   trigger with .ui-menu-above when that crosses the top edge by less. Both
+   are worked out again on resize while open and cleared on close, and a
+   popover in a .ui-menu-anchor is kept on screen the same way. A popover
+   opened from a trigger in an open dialog is placed with .ui-menu-at from
+   that trigger's box, as a menu is, and follows it on scroll and resize.
 
    uiFoundation.openMenuAt(menu, x, y, origin) opens a menu at a point, for a
    context menu, kept 8px inside the viewport and flipped above or to the
@@ -108,6 +113,11 @@
    * @property {{ parent: ParentNode | null, next: ChildNode | null } | null} home
    * @property {boolean} addedAt
    */
+
+  // Menus and popovers that nudge made .ui-menu-above, so only that mark is
+  // cleared and not one the app set.
+  /** @type {WeakSet<Element>} */
+  const flipped = new WeakSet();
 
   /** @type {MenuState | null} */
   let current = null;
@@ -201,12 +211,23 @@
   }
 
   // An anchored menu is placed by ui.css alone, so nothing else keeps it on
-  // screen. The translate is physical, as the measure is, and leaves the
-  // block placement under the trigger. A menu too wide for the viewport keeps
-  // its start edge.
+  // screen. It goes above its trigger when below would cross the bottom of
+  // the viewport and above crosses the top by less; a menu the app marked
+  // .ui-menu-above itself stays there. The translate is physical, as the
+  // measure is, and leaves the block placement alone. A menu too wide for the
+  // viewport keeps its start edge. An anchored popover is kept on screen the
+  // same way.
   /** @param {HTMLElement} menu */
   function nudge(menu) {
-    menu.style.removeProperty("translate");
+    unnudge(menu);
+    if (!menu.classList.contains("ui-menu-above")) {
+      const below = menu.getBoundingClientRect().bottom - (document.documentElement.clientHeight - EDGE);
+      if (below > 0) {
+        menu.classList.add("ui-menu-above");
+        if (EDGE - menu.getBoundingClientRect().top < below) flipped.add(menu);
+        else menu.classList.remove("ui-menu-above");
+      }
+    }
     const vw = document.documentElement.clientWidth;
     const { left, right } = menu.getBoundingClientRect();
     let dx = 0;
@@ -218,6 +239,13 @@
       if (left + dx < EDGE) dx = EDGE - left;
     }
     if (dx) menu.style.setProperty("translate", dx + "px 0");
+  }
+
+  // Clears what nudge set, leaving a .ui-menu-above the app set itself.
+  /** @param {HTMLElement} menu */
+  function unnudge(menu) {
+    menu.style.removeProperty("translate");
+    if (flipped.delete(menu)) menu.classList.remove("ui-menu-above");
   }
 
   /**
@@ -277,7 +305,7 @@
     if (s.placed) {
       s.menu.style.removeProperty("--ui-menu-x");
       s.menu.style.removeProperty("--ui-menu-y");
-    } else s.menu.style.removeProperty("translate");
+    } else unnudge(s.menu);
     if (s.addedAt) s.menu.classList.remove("ui-menu-at");
     if (s.home) {
       const { parent, next } = s.home;
@@ -663,13 +691,78 @@
   const popoverOpener = new WeakMap();
 
   /**
+   * An open popover placed from its trigger, and what closing it has to undo.
+   * @typedef {object} PopoverPlace
+   * @property {Element} trigger
+   * @property {{ parent: ParentNode | null, next: ChildNode | null } | null} home
+   * @property {boolean} addedAt
+   */
+  /** @type {Map<HTMLElement, PopoverPlace>} */
+  const placedPopovers = new Map();
+
+  /**
    * @param {HTMLElement} pop
    * @param {boolean} open
    */
   function setPopover(pop, open) {
     pop.hidden = !open;
     for (const b of triggersOf(pop)) b.setAttribute("aria-expanded", String(open));
+    unplacePopover(pop);
+    unnudge(pop);
+    if (!open) return;
+    // As a menu does, a popover opened in a modal dialog is fixed, so the
+    // dialog's scrolling body does not clip it. One already inside the dialog
+    // stays where it is, which keeps its fields next in the tab order.
+    const trigger = popoverOpener.get(pop) || triggersOf(pop)[0];
+    const dialog = trigger?.closest("dialog[open]");
+    if (trigger && dialog) {
+      /** @type {PopoverPlace} */
+      const place = { trigger, home: null, addedAt: false };
+      if (!dialog.contains(pop)) {
+        place.home = { parent: pop.parentNode, next: pop.nextSibling };
+        dialog.append(pop);
+      }
+      if (!pop.classList.contains("ui-menu-at")) {
+        pop.classList.add("ui-menu-at");
+        place.addedAt = true;
+      }
+      placedPopovers.set(pop, place);
+      putFromTrigger(pop, trigger);
+    } else if (anchored(pop)) nudge(pop);
   }
+
+  /** @param {HTMLElement} pop */
+  function unplacePopover(pop) {
+    const place = placedPopovers.get(pop);
+    if (!place) return;
+    placedPopovers.delete(pop);
+    pop.style.removeProperty("--ui-menu-x");
+    pop.style.removeProperty("--ui-menu-y");
+    if (place.addedAt) pop.classList.remove("ui-menu-at");
+    if (place.home) {
+      const { parent, next } = place.home;
+      if (parent) parent.insertBefore(pop, next && next.parentNode === parent ? next : null);
+      else pop.remove();
+    }
+  }
+
+  // Only a popover in a .ui-menu-anchor is placed by ui.css; one the app
+  // places itself is left where it put it.
+  /** @param {Element} pop */
+  const anchored = (pop) => Boolean(pop.parentElement?.classList.contains("ui-menu-anchor"));
+
+  // A placed popover is fixed, so it follows its trigger through a scroll or
+  // a resize rather than close, since it may hold a field being typed in.
+  window.addEventListener("resize", () => {
+    for (const pop of openPopovers()) {
+      const place = placedPopovers.get(pop);
+      if (place) putFromTrigger(pop, place.trigger);
+      else if (anchored(pop)) nudge(pop);
+    }
+  });
+  document.addEventListener("scroll", () => {
+    for (const [pop, place] of placedPopovers) if (!pop.hidden) putFromTrigger(pop, place.trigger);
+  }, true);
 
   // Opening one overlay closes the others, as a menu does.
   /** @param {Element | null} except */
