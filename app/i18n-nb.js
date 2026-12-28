@@ -109,6 +109,7 @@ export const TABLE = {
   'settings.general.countries': 'Besøkte land',
   'settings.general.markedCountries': 'Merkede land',
   'settings.general.markedCountriesHint': 'Besøkt, men uten steder i',
+  'settings.general.markedCountriesOff': 'Slå på Besøkte land under Generelt for å se dem på kartet.',
   'settings.general.markedCountriesEmpty': 'Ingen land er merket ennå.',
   'settings.general.optionalFields': 'Valgfrie felt',
   'settings.general.fieldDate': 'Dato',

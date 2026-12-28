@@ -200,8 +200,10 @@ export function renderTrailDetail(routeKey) {
 
   const dvt = state.config.default_view_routes || DEFAULT_CONFIG.default_view_routes;
   const map = createMap();
+  // Before the first view, as on the home map.
+  applyCoverMinZoom(map);
   // Fit to the route's bbox up-front so the initial tile load is near
-  // the route instead of the routes-default view (Norway), avoiding a
+  // the route instead of the routes-default view, avoiding a
   // visible jump when GPX-driven fitBounds settles a moment later.
   // Also stashes the bbox as state._lastTrailBounds so the GPX-load
   // handlers and the ResizeObserver skip their own fitBounds (the
@@ -218,7 +220,6 @@ export function renderTrailDetail(routeKey) {
   collapseCreditOnPhone(map);
   state.currentMap = map;
   const sched = mapScheduler(map);
-  applyCoverMinZoom(map);
   // Map container shrinks asynchronously as the elevation chart and
   // other detail-view widgets settle. Sync Leaflet's known size and
   // force a polyline repaint so the route stays drawn, but leave the

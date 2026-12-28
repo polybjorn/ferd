@@ -698,7 +698,7 @@ function AccountPanel({ env, onPasswordChanged }) {
 function TokenForm({ onCreated }) {
   const form = useRef(null);
   const nameRef = useRef(null);
-  const [scope, setScope] = useState('full');
+  const [scope, setScope] = useState('readonly');
   const [expiry, setExpiry] = useState('365');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -728,7 +728,7 @@ function TokenForm({ onCreated }) {
       <//>
     </div>
     <${Field} label=${t('security.scope')}>
-      <${RadioPills} name="s-token-scope" label=${t('security.scope')} options=${[['full', t('security.scopeFull')], ['readonly', t('security.scopeReadonly')]]} initial="full" variant="radio-segmented" onPick=${setScope} />
+      <${RadioPills} name="s-token-scope" label=${t('security.scope')} options=${[['readonly', t('security.scopeReadonly')], ['full', t('security.scopeFull')]]} initial="readonly" variant="radio-segmented" onPick=${setScope} />
     <//>
     <${ErrorBox} id="s-token-error" msg=${error} />
     <div class="settings-form-end">

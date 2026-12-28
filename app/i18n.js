@@ -110,6 +110,7 @@ const STRINGS = {
   'settings.general.countries': 'Visited countries',
   'settings.general.markedCountries': 'Marked countries',
   'settings.general.markedCountriesHint': 'Visited, but with no place in them',
+  'settings.general.markedCountriesOff': 'To see them on the map, turn on Visited countries under General.',
   'settings.general.markedCountriesEmpty': 'No countries marked yet.',
   'settings.general.optionalFields': 'Optional fields',
   'settings.general.fieldDate': 'Date',

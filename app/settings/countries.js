@@ -1,5 +1,5 @@
 import { dataLayer, visitedCountries } from '../store.js';
-import { countryCodeOf, loadCountryPick } from '../countries.js';
+import { countriesEnabled, countryCodeOf, loadCountryPick } from '../countries.js';
 import { CountryInput } from '../form-fields.js';
 import { t, compareNames } from '../i18n.js';
 import { DialogHead, html, openViewModal, useEffect, useState } from '../view.js';
@@ -44,6 +44,7 @@ function MarkedCountriesView() {
     <${DialogHead} title=${t('settings.general.markedCountries')} />
     <div class="ui-dialog-body">
       <div class="hint">${t('settings.general.markedCountriesHint')}</div>
+      ${!countriesEnabled() && html`<div class="hint" id="s-country-off">${t('settings.general.markedCountriesOff')}</div>`}
       <div class="ui-control-row country-add-row">
         <div class="ui-field"><${CountryInput} id="s-country-add" label=${t('form.country')} value=${name} onInput=${setName} /></div>
         <button type="button" class="ui-button ui-button-primary" id="s-country-add-btn" disabled=${!code} onMouseDown=${(/** @type {Event} */ e) => e.preventDefault()} onClick=${add}>${t('common.add')}</button>

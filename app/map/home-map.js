@@ -69,12 +69,15 @@ export function renderUnifiedMap(focus) {
   const dv = focusInitialView || prevView || storedView || ((!placesEnabled() && routesEnabled())
     ? (state.config.default_view_routes || DEFAULT_CONFIG.default_view_routes)
     : (state.config.default_view || DEFAULT_CONFIG.default_view));
-  const map = createMap().setView(dv.center, dv.zoom);
+  const map = createMap();
+  // Before the first view: raising the zoom of a map already shown animates,
+  // and that move would end after the fit below and undo it.
+  applyCoverMinZoom(map);
+  map.setView(dv.center, dv.zoom);
   L.control.attribution({ prefix: false }).addTo(map);
   collapseCreditOnPhone(map);
   state.currentMap = map;
   const sched = mapScheduler(map);
-  applyCoverMinZoom(map);
   map.on('resize', function() { applyCoverMinZoom(map); });
   // Where WebGL draws the lines this only settles them at rest; see
   // bindTrailStrokeMotion.

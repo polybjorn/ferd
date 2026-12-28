@@ -127,6 +127,7 @@ test('a hand-marked country is added, listed and removed in Settings', async ({ 
 
   await openSettings(page, 'lists');
   await page.locator('#s-manage-countries').click();
+  await expect(page.locator('#s-country-off')).toBeVisible();
   const add = page.locator('#s-country-add-btn');
   await expect(add).toBeDisabled();
   await page.locator('#s-country-add').fill('Italy');
@@ -145,6 +146,16 @@ test('a hand-marked country is added, listed and removed in Settings', async ({ 
   await expect(row).toBeVisible();
   await row.locator('.country-remove').click();
   await expect(row).toHaveCount(0);
+
+  // A reload closes the open dialog.
+  await page.reload();
+  await openSettings(page, 'general');
+  await page.locator('#s-feat-countries').check();
+  await page.reload();
+  await openSettings(page, 'lists');
+  await page.locator('#s-manage-countries').click();
+  await expect(page.locator('#s-country-list')).toBeAttached();
+  await expect(page.locator('#s-country-off')).toHaveCount(0);
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
@@ -216,6 +227,43 @@ test('the dialogs behind Lists are sheets on a phone, and Save waits for a chang
     await page.keyboard.press('Escape');
     await expect(page.locator('#settings-body [data-panel="lists"]')).toBeVisible();
   }
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('hidden optional fields follow the account to another device', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+  await openSettings(page, 'general');
+  const fields = ['date', 'image', 'local-name', 'note', 'rating', 'tags'];
+  for (const f of fields) await page.locator(`input[data-field="${f}"]`).uncheck();
+  await expect.poll(async () => {
+    const saved = await (await page.request.get('/api/me/prefs')).json();
+    return fields.filter(f => saved['show-' + f] !== 'false');
+  }).toEqual([]);
+
+  // The session is a cookie, so without its storage this is a new device.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await openSettings(page, 'general');
+  for (const f of fields) await expect(page.locator(`input[data-field="${f}"]`)).not.toBeChecked();
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('an empty map opens on the world', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+  await page.evaluate(() => localStorage.removeItem('last-view'));
+  await page.goto('/');
+  const view = () => page.evaluate(async () => {
+    const { state } = await import(/** @type {any} */ ('/app/core.js'));
+    const map = state.currentMap;
+    return map && { lon: Math.round(map.getCenter().lng), extra: map.getZoom() - Math.max(2, map.getMinZoom()) };
+  });
+  await expect.poll(view).toEqual({ lon: 0, extra: 0 });
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);

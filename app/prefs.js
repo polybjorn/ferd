@@ -6,8 +6,8 @@ import { dataLayer, prefs } from './store.js';
 export const DEFAULT_CONFIG = {
   brand: 'Ferd',
   features: { places: true, routes: true },
-  default_view: { center: [45, 10], zoom: 4 },
-  default_view_routes: { center: [59.5, 6.5], zoom: 10 },
+  default_view: { center: [20, 0], zoom: 2 },
+  default_view_routes: { center: [20, 0], zoom: 2 },
   category_labels: /** @type {import('./core.js').CategoryLabels} */ ({}),
   api_base: '/api',
 };
@@ -72,7 +72,8 @@ export function getPref(key, def) {
 // at defaults. Per-device state (last-view, hidden-features) stays local.
 const SYNCED_PREF_KEYS = new Set([
   'theme', 'mode', 'pin-style', 'marker-size', 'route-weight', 'route-pictures', 'tile-filter',
-  'tile-layer', 'units', 'lang', 'show-local-name',
+  'tile-layer', 'units', 'lang',
+  'show-date', 'show-image', 'show-local-name', 'show-note', 'show-rating', 'show-tags',
   'cluster-places', 'tile-picker', 'map-filter', 'map-zoom', 'map-zoom-touch', 'map-expand', 'remember-view',
   'places-group-by', 'trails-group-by', 'history-view',
   'places-view', 'routes-view',

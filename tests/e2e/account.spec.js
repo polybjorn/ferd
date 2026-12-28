@@ -131,13 +131,13 @@ test('a read-only token reads, a full one writes, and a revoked one does neither
   await openSettings(page, 'security');
   await expect(page.locator('#s-tokens')).toHaveText('No tokens.');
 
-  /** Create a token through the form and return a client that uses only it. */
-  const create = async (/** @type {string} */ name, /** @type {string} */ scope, /** @type {string} */ expiry) => {
+  /** Create a token through the form and return a client that uses only it. No `scope` keeps the form's own pick. */
+  const create = async (/** @type {string} */ name, /** @type {string | null} */ scope, /** @type {string} */ expiry) => {
     const value = page.locator('#s-token-value');
     const before = await value.count() ? await value.inputValue() : '';
     await page.locator('#s-token-open').click();
     await page.locator('#s-token-name').fill(name);
-    await page.locator('#s-token-form').getByText(scope, { exact: true }).click();
+    if (scope) await page.locator('#s-token-form').getByText(scope, { exact: true }).click();
     await page.locator('#s-token-expiry').selectOption({ label: expiry }, { force: true });
     await page.locator('#s-token-create').click();
     await expect(value).not.toHaveValue(before);
@@ -148,7 +148,7 @@ test('a read-only token reads, a full one writes, and a revoked one does neither
   });
   const places = async () => (await (await page.request.get('/api/places')).json()).map((/** @type {{ id: string }} */ p) => p.id);
 
-  const reader = await create('E2E reader', 'Read-only', 'Never');
+  const reader = await create('E2E reader', null, 'Never');
   const row = (/** @type {string} */ name) => page.locator('#s-tokens .session-row').filter({ hasText: name });
   await expect(row('E2E reader')).toContainText('Read-only');
   await expect(row('E2E reader')).toContainText('no expiry');

@@ -30,7 +30,7 @@ Before the first user registers, registration is open. If the site is reachable 
 ## API tokens
 
 - Bearer tokens for non-browser clients (scripts, integrations), sent as `Authorization: Bearer <token>`.
-- Minted under Settings > Security with a name, a scope (`full` or `readonly`), and an optional expiry (default 1 year; can be set to never).
+- Minted under Settings > Security with a name, a scope (`readonly`, picked to start with, or `full`), and an optional expiry (default 1 year; can be set to never).
 - Stored SHA-256-hashed; the plaintext is shown once at creation and never again. Lose it and you mint a replacement.
 - A read-only token may only make `GET` requests; any mutating request returns `403`. A full token acts as its owner, including admin rights if the owner is an admin.
 - Listed with last-used time and revocable individually under Settings > Security.
