@@ -153,7 +153,7 @@ A reverse proxy that serves `index.html` and `sw.js` from disk drops the header.
 
 The API can send its unhandled exceptions to Sentry or a Sentry-compatible service such as GlitchTip. It is optional and off by default: install the `sentry-sdk` package into the Python that runs `tools/api.py` and set `SENTRY_DSN` to the project's DSN. Without the package the API runs as before, and with the package but no `SENTRY_DSN` it sends nothing. The SDK reads its other `SENTRY_*` variables itself, such as `SENTRY_ENVIRONMENT`; there is no `tools/config.json` key.
 
-Each report carries the traceback, the release (`ferd@<VERSION>`) and the host's Python and module versions. It never carries local variables, a request body, cookies, a query string, a user, or the `Cookie`, `Authorization`, `X-Forwarded-For` and `X-Real-IP` headers. The traceback still goes to stderr as well.
+Each report carries the traceback, the release (`ferd@<VERSION>`) and the host's Python and module versions. It never carries local variables, a request body, cookies, a query string, a user, or the `Cookie`, `Authorization`, `X-Forwarded-For` and `X-Real-IP` headers. The traceback still goes to stderr as well. A client that disconnects mid-request is not reported; it leaves one line on stderr.
 
 ## Search engines and link previews
 

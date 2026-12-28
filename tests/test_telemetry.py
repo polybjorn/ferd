@@ -107,6 +107,28 @@ class InitTest(unittest.TestCase):
     self.assertEqual(sdk.captured, [err])
     self.assertIn("handler broke", stderr.getvalue())
 
+  def test_client_disconnect_is_logged_not_reported(self):
+    for err, reported in (
+      (BrokenPipeError(32, "Broken pipe"), False),
+      (ConnectionResetError(104, "Connection reset by peer"), False),
+      (ConnectionAbortedError(103, "Software caused connection abort"), False),
+      (ConnectionRefusedError(111, "Connection refused"), True),
+    ):
+      with self.subTest(type(err).__name__):
+        sdk = FakeSdk()
+        with mock.patch.dict(sys.modules, {"sentry_sdk": sdk}):
+          telemetry.init()
+        server = ThreadingHTTPServer(("127.0.0.1", 0), None, bind_and_activate=False)
+        self.addCleanup(server.server_close)
+        with redirect_stderr(StringIO()) as stderr:
+          try:
+            raise err
+          except OSError:
+            server.handle_error(None, ("127.0.0.1", 1))
+        self.assertEqual(sdk.captured, [err] if reported else [])
+        self.assertIn(type(err).__name__, stderr.getvalue())
+        self.assertEqual("Traceback" in stderr.getvalue(), reported)
+
   def test_failing_report_does_not_raise(self):
     sdk = FakeSdk()
     sdk.capture_exception = mock.Mock(side_effect=OSError("down"))

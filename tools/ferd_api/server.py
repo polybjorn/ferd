@@ -21,6 +21,11 @@ from .handler import Handler
 from .static import get_app_version
 
 
+# Raised when the peer closes the connection mid-request. A refused outbound
+# connection is a ConnectionError too, and that one is worth a report.
+CLIENT_GONE = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
+
+
 class ThreadingHTTPServer(http.server.ThreadingHTTPServer):
   daemon_threads = True
   allow_reuse_address = True
@@ -31,6 +36,10 @@ class ThreadingHTTPServer(http.server.ThreadingHTTPServer):
   request_queue_size = 128
 
   def handle_error(self, request, client_address):
+    exc = sys.exc_info()[1]
+    if isinstance(exc, CLIENT_GONE):
+      print(f"[api] {client_address[0]} disconnected mid-request: {type(exc).__name__}", file=sys.stderr)
+      return
     # A handler's uncaught exception ends here, not in sys.excepthook, so this
     # is where it is reported. The traceback still goes to stderr.
     super().handle_error(request, client_address)
