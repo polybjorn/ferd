@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Draft catalog entries for a curated set of places from Wikidata.
 
-Runs a SPARQL query for a named set, drops the items catalog.json already
-holds (matched by English Wikipedia link, then by name) and writes the rest to
-catalog-drafts.json for review. Nothing is written to catalog.json: a person
-checks each draft's coordinates on the map, writes `category`, `tags` and
-`note`, and moves the entry over by hand. Fields starting with `_` are review
-hints (Wikidata item, suggested category and tags, anything odd) and are
-dropped on the way into the catalog.
+Queries a named set, drops the items that miss the inclusion rule in
+docs/catalog.md or that catalog.json already holds (matched by English
+Wikipedia link, then by name) and writes the rest to catalog-drafts.json for
+review, most Wikipedia editions first. Nothing is written to catalog.json: a
+person checks each draft's coordinates on the map, writes `category`, `tags`
+and `note`, and moves the entry over by hand. Fields starting with `_` are
+review hints (why it qualifies, Wikidata item, suggested category and tags,
+anything odd) and are dropped on the way into the catalog.
 
 Images come from P18 as 1280 px Commons thumbs, each with `image_credit` from
 Commons; an image Commons gives no licence for is left off the draft.
@@ -15,7 +16,8 @@ Commons; an image Commons gives no licence for is left off the draft.
 Runs on the maintainer's machine. Wikidata and Commons are queried from here,
 never from a user's browser.
 
-  python3 scripts/catalog-wikidata-drafts.py --set unesco [--limit N] [--out FILE] [catalog.json]
+  python3 scripts/catalog-wikidata-drafts.py --set unesco [--country Q155] [--limit N] [--out FILE] [catalog.json]
+  python3 scripts/catalog-wikidata-drafts.py --set known --country Q20
 """
 
 import argparse
@@ -39,17 +41,66 @@ _spec = importlib.util.spec_from_file_location("catalog_image_credits", Path(__f
 credits = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(credits)
 
-# A set is the graph pattern that selects its items, plus the tags every
-# member clearly carries. Add one here to draft another set.
+sys.path.insert(0, str(ROOT / "tools"))
+from ferd_api import country_code_for
+
+# The inclusion rule's thresholds, in Wikipedia language editions.
+EDITIONS = 30
+EDITIONS_WITH_HERITAGE = 15
+
+# World Heritage status is recorded as a World Heritage ID (P757), as the
+# designation (Q9259) or as "part of" one (Q43113623), rarely all three. An
+# end time (P582) marks a delisted site.
+WORLD_HERITAGE = """{ ?item p:P757 ?s . ?s ps:P757 [] }
+  UNION { VALUES ?d { wd:Q9259 wd:Q43113623 } ?item p:P1435 ?s . ?s ps:P1435 ?d }
+  ?s wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank)
+  FILTER NOT EXISTS { ?s pq:P582 [] }"""
+
+# A set is the graph pattern that finds its candidates; the rule then decides.
+# `known` counts every Wikimedia site, which is never fewer than the Wikipedia
+# editions, and has no answer in time without a country.
 SETS = {
-  "unesco": {
-    "where": "?item wdt:P1435 wd:Q9259 .",
-    "tags": ["UNESCO"],
-  },
+  "unesco": {"where": WORLD_HERITAGE + " ?item wikibase:sitelinks ?n . FILTER(?n > 0)", "needs_country": False},
+  "known": {"where": f"?item wikibase:sitelinks ?n . FILTER(?n >= {EDITIONS_WITH_HERITAGE})",
+            "needs_country": True},
 }
 
+# Each query below runs on a batch of items and asks one thing: over a whole
+# set, or joined into one, they pass the query service's time limit.
+QUERY_BATCH = 200
+SMALLEST_BATCH = 50
+
+EDITIONS_QUERY = """SELECT ?item (COUNT(DISTINCT ?a) AS ?editions) WHERE {
+  VALUES ?item { %s }
+  ?a schema:about ?item ; schema:isPartOf ?wiki . FILTER(STRENDS(STR(?wiki), ".wikipedia.org/"))
+} GROUP BY ?item"""
+
+WORLD_QUERY = """SELECT DISTINCT ?item ?world WHERE {
+  VALUES ?item { %s }
+  """ + WORLD_HERITAGE + """
+  BIND("1" AS ?world)
+}"""
+
+# Q56556915 is "demolished or destroyed". A dissolution date (P576) is not
+# proof of that, since ruins such as Meroë carry one.
+STATUS_QUERY = """SELECT DISTINCT ?item ?heritage ?gone ?ended WHERE {
+  VALUES ?item { %s }
+  { ?item wdt:P1435 ?heritage . FILTER(?heritage NOT IN (wd:Q9259, wd:Q43113623)) }
+  UNION { ?item wdt:P5816 wd:Q56556915 . BIND("1" AS ?gone) }
+  UNION { ?item wdt:P576 ?ended }
+}"""
+
+# Administrative units, settlements, languages and events: each can carry a
+# country and coordinates, and none is one visitable site.
+NOT_SITE_QUERY = """SELECT DISTINCT ?item ?notSite WHERE {
+  VALUES ?item { %s }
+  VALUES ?x { wd:Q56061 wd:Q486972 wd:Q34770 wd:Q1656682 }
+  ?item wdt:P31 ?c . ?c wdt:P279* ?x
+  BIND("1" AS ?notSite)
+}"""
+
 QUERY = """SELECT ?item ?name ?coord ?countryLabel ?image ?article ?native ?typeLabel WHERE {
-  %s
+  VALUES ?item { %s }
   ?item rdfs:label ?name . FILTER(LANG(?name) = "en")
   OPTIONAL { ?item wdt:P625 ?coord }
   OPTIONAL { ?item wdt:P17 ?country }
@@ -150,7 +201,8 @@ def group_rows(bindings):
   items = {}
   for row in bindings:
     item = row["item"]["value"]
-    acc = items.setdefault(item, {"item": item, "name": [], "coord": [], "countryLabel": [], "image": [], "article": [], "native": [], "typeLabel": []})
+    acc = items.setdefault(item, {"item": item, "name": [], "coord": [], "countryLabel": [], "image": [], "article": [], "native": [], "typeLabel": [],
+                                  "editions": [], "world": [], "heritage": [], "gone": [], "ended": [], "notSite": []})
     for key in acc:
       if key == "item" or key not in row:
         continue
@@ -160,7 +212,26 @@ def group_rows(bindings):
   return list(items.values())
 
 
-def build_draft(item, tags=()):
+def qualifies(item):
+  """Return why an item passes the inclusion rule in docs/catalog.md, or None.
+
+  A place on an official national visitor list qualifies too, but Wikidata
+  does not hold those lists."""
+  editions = int(_first(item["editions"]) or 0)
+  if not editions or item["gone"]:
+    return None
+  if item["world"]:
+    return "World Heritage"
+  if item["notSite"]:
+    return None
+  if editions >= EDITIONS:
+    return f"{editions} Wikipedia editions"
+  if item["heritage"] and editions >= EDITIONS_WITH_HERITAGE:
+    return f"{editions} Wikipedia editions and a heritage designation"
+  return None
+
+
+def build_draft(item, why):
   """Turn one grouped item into a draft entry, or None when it has no usable coordinates."""
   points = [p for p in (parse_point(c) for c in item["coord"]) if p]
   if not points:
@@ -177,6 +248,10 @@ def build_draft(item, tags=()):
     draft["country"] = countries[0]
   else:
     review.append("no country on Wikidata")
+  if item["ended"]:
+    review.append("has an end date on Wikidata, check that it still stands")
+  if any("national park" in t.lower() for t in item["typeLabel"]):
+    review.append("national park, belongs in catalog-areas.json")
   native = _first(item["native"])
   if native and native != name:
     draft["local_name"] = native
@@ -186,12 +261,16 @@ def build_draft(item, tags=()):
   article = _first(item["article"])
   if article:
     draft["sources"] = [article]
+  else:
+    review.append("no English Wikipedia article, link another edition")
+  draft["_qualifies"] = why
+  draft["_editions"] = int(_first(item["editions"]))
   draft["_wikidata"] = item["item"]
   category = suggest_category(item["typeLabel"])
   if category:
     draft["_suggested_category"] = category
-  if tags:
-    draft["_suggested_tags"] = list(tags)
+  if item["world"]:
+    draft["_suggested_tags"] = ["UNESCO"]
   if item["typeLabel"]:
     draft["_instance_of"] = item["typeLabel"]
   if review:
@@ -292,26 +371,70 @@ def attach_credits(drafts, fetch=fetch_image_info, pause=1.0):
       time.sleep(pause)
 
 
-def run_query(set_name):
-  query = QUERY % SETS[set_name]["where"]
+def run_query(query):
   req = urllib.request.Request(
     SPARQL, data=urllib.parse.urlencode({"query": query, "format": "json"}).encode(),
     headers={"User-Agent": USER_AGENT, "Accept": "application/sparql-results+json"})
   return get_json(req, 120)["results"]["bindings"]
 
 
-def draft_set(set_name, bindings, catalog, limit=None):
-  """Build sorted drafts for a set from SPARQL rows, minus what catalog.json holds.
+def fetch_set(set_name, country=None, query=run_query):
+  """Return the rows of every query for a set's candidates, for group_rows to merge.
+
+  Items without a Wikipedia article are dropped after the first batch query."""
+  where = (f"?item wdt:P17 wd:{country} . " if country else "") + SETS[set_name]["where"]
+  ids = [row["item"]["value"].rsplit("/", 1)[-1] for row in query(f"SELECT DISTINCT ?item WHERE {{ {where} }}")]
+
+  def ask(template, items):
+    try:
+      return query(template % " ".join("wd:" + i for i in items))
+    except urllib.error.HTTPError as err:
+      # The service answers a query that ran out of time with a 5xx, and
+      # half the items often fit.
+      if err.code < 500 or len(items) <= SMALLEST_BATCH:
+        raise
+      half = len(items) // 2
+      return ask(template, items[:half]) + ask(template, items[half:])
+
+  def batches(template, items):
+    rows = []
+    for start in range(0, len(items), QUERY_BATCH):
+      rows += ask(template, items[start:start + QUERY_BATCH])
+    return rows
+
+  editions = batches(EDITIONS_QUERY, ids)
+  ids = [row["item"]["value"].rsplit("/", 1)[-1] for row in editions]
+  rows = editions
+  for template in (WORLD_QUERY, STATUS_QUERY, NOT_SITE_QUERY, QUERY):
+    rows = rows + batches(template, ids)
+  return rows
+
+
+def draft_set(bindings, catalog, limit=None):
+  """Build drafts from SPARQL rows, minus what misses the rule or catalog.json holds.
 
   Returns (drafts, counts) where counts says how many were skipped and why."""
   links, names = known_keys(catalog)
+  # Wikidata's label can differ from the name the catalog uses, such as
+  # "People's Republic of China".
+  spelling = {country_code_for(e["country"]): e["country"] for e in catalog if e.get("country")}
   drafts, seen = [], set()
-  counts = {"known": 0, "no_coordinates": 0, "duplicate_name": 0}
+  counts = {"rule": 0, "known": 0, "no_coordinates": 0, "duplicate_name": 0}
   for item in group_rows(bindings):
-    draft = build_draft(item, SETS[set_name]["tags"])
+    why = qualifies(item)
+    if why is None or not item["name"]:
+      counts["rule"] += 1
+      continue
+    draft = build_draft(item, why)
     if draft is None:
       counts["no_coordinates"] += 1
       continue
+    if "country" in draft:
+      code = country_code_for(draft["country"])
+      if code:
+        draft["country"] = spelling.get(code, draft["country"])
+      else:
+        draft.setdefault("_review", []).append("country name not recognised")
     if is_known(draft, links, names):
       counts["known"] += 1
       continue
@@ -320,7 +443,7 @@ def draft_set(set_name, bindings, catalog, limit=None):
       continue
     seen.add(draft["name"].casefold())
     drafts.append(draft)
-  drafts.sort(key=lambda d: d["name"].casefold())
+  drafts.sort(key=lambda d: (-d["_editions"], d["name"].casefold()))
   if limit is not None:
     drafts = drafts[:limit]
   return drafts, counts
@@ -330,13 +453,18 @@ def main():
   ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
   ap.add_argument("catalog", nargs="?", default=str(ROOT / "catalog.json"))
   ap.add_argument("--set", required=True, choices=sorted(SETS), help="which curated set to draft")
-  ap.add_argument("--limit", type=int, help="draft at most this many entries, by name")
+  ap.add_argument("--limit", type=int, help="draft at most this many entries, most Wikipedia editions first")
+  ap.add_argument("--country", metavar="QID", help="only items in this country, as a Wikidata ID (Q20 is Norway); required by --set known")
   ap.add_argument("--out", default=str(ROOT / "catalog-drafts.json"), help="where to write the drafts")
   args = ap.parse_args()
+  if args.country and not re.fullmatch(r"Q[1-9][0-9]*", args.country):
+    ap.error("--country takes a Wikidata ID such as Q20")
+  if SETS[args.set]["needs_country"] and not args.country:
+    ap.error(f"--set {args.set} needs --country")
 
   catalog = json.loads(Path(args.catalog).read_text(encoding="utf-8"))
   try:
-    drafts, counts = draft_set(args.set, run_query(args.set), catalog, args.limit)
+    drafts, counts = draft_set(fetch_set(args.set, args.country), catalog, args.limit)
     attach_credits(drafts)
   except RateLimited as err:
     wait = f" for {err.wait} s" if err.wait else ""
@@ -344,7 +472,8 @@ def main():
           "so wait it out before running again.", file=sys.stderr)
     return 2
   Path(args.out).write_text(json.dumps(drafts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-  print(f"{len(drafts)} drafts written to {args.out}; skipped {counts['known']} already in the catalog, "
+  print(f"{len(drafts)} drafts written to {args.out}; skipped {counts['rule']} outside the rule, "
+        f"{counts['known']} already in the catalog, "
         f"{counts['no_coordinates']} without coordinates, {counts['duplicate_name']} sharing a name", file=sys.stderr)
   return 0
 

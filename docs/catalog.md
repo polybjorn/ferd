@@ -9,6 +9,21 @@ The catalog is a shared list of places users can browse and import into their ow
 
 Users browse via the Add modal's Browse tab in the Places list. Importing an entry stamps `from_catalog: <name>` on the saved place so the Browse list can hide already-imported entries and the Places list can show a bookmark indicator.
 
+## What qualifies
+
+The rule for new entries in the shipped catalog. Entries that were in it before the rule stay, whether or not they pass.
+
+A **place** is one visitable site that still stands and has a Wikipedia article, in any language. It also has at least one of:
+
+- World Heritage status, on its own or as part of a listed site
+- an article in 30 Wikipedia language editions
+- an article in 15 editions and a heritage designation
+- a listing on an official national visitor list
+
+An **area** is a national park or a natural World Heritage site. A **route** is officially designated, such as a national trail. Both need an OpenStreetMap relation that imports whole.
+
+An entry that misses the rule can still go in as an exception, with the reason in the commit message or pull request. Exceptions stay under a tenth of a batch.
+
 ## Shipped baseline
 
 Each entry is a JSON object with these fields, in this order. `name`, `lat`, `lon`, `category`, and `country` are required; the rest are optional.
@@ -17,7 +32,7 @@ Each entry is a JSON object with these fields, in this order. `name`, `lat`, `lo
 - `lat`, `lon` - 5 decimals (~1 m). Source from OSM Nominatim or the in-app map picker, not Wikipedia's "geo" links (often village-center, not the landmark).
 - `category` - one slug from `CATEGORY_VOCAB` (`tests/test_shipped_catalog.py`). See [Categories and tags](#categories-and-tags) for the rules.
 - `tags` - labels (`[a-zA-Z0-9][a-zA-Z0-9-]{0,31}`, max 10, deduped case-insensitively, casing kept). Shipped tags must come from `TAG_VOCAB`. See [Categories and tags](#categories-and-tags) for the rules.
-- `country` - country name in English.
+- `country` - country name in English. A place in England, Scotland, Wales or Northern Ireland has `United Kingdom`.
 - `local_name` - the name in its native script (e.g. `Ακρόπολη της Λίνδου`, `تخت جمشید`). Don't transliterate (no `Takht-e Jamshid`). For Latin-script languages, use the native form as-is. Omit if it equals `name`.
 - `note` - one-line identifier, max 60 chars.
 - `image` - stable thumbnail URL. For Wikipedia Commons, use the 1280 px thumb form (`.../thumb/X/XY/<file>/1280px-<file>`), not the full-res original: the popup shows ~280 px, so the original is wasted multi-MB. Prefer landscape; portrait crops poorly without `image_focus`.
@@ -47,15 +62,19 @@ Insert new entries in alphabetical order by `name` (case-insensitive). Example:
 
 ### Drafting entries from Wikidata
 
-`scripts/catalog-wikidata-drafts.py` drafts entries for a whole curated set at once, so the catalog does not grow only where the maintainer has been. It runs a SPARQL query on Wikidata (CC0) and writes `catalog-drafts.json` (gitignored), never `catalog.json`:
+`scripts/catalog-wikidata-drafts.py` drafts places for a whole set at once, so the catalog does not grow only where the maintainer has been. It queries Wikidata (CC0), applies the rule under [What qualifies](#what-qualifies) and writes `catalog-drafts.json` (gitignored), never `catalog.json`:
 
 ```sh
 python3 scripts/catalog-wikidata-drafts.py --set unesco --limit 50
+python3 scripts/catalog-wikidata-drafts.py --set known --country Q20
 ```
 
-The one set so far is `unesco`, every item with heritage designation World Heritage Site (`wdt:P1435 wd:Q9259`). That includes the component parts of serial sites, so expect to drop many drafts. Items `catalog.json` already holds are skipped, matched by English Wikipedia link, then by name.
+- `unesco` is every item with World Heritage status: a World Heritage ID (P757), or the designation World Heritage Site or part of one (P1435). That includes the component parts of serial sites, so expect to drop many drafts.
+- `known` is every item in one country that reaches the Wikipedia edition counts. It needs `--country`, a Wikidata ID, which also narrows `unesco`.
 
-A draft fills `name` (English label), `lat`/`lon` (P625, 5 decimals), `country` (P17), `local_name` (P1705, left out when equal to `name`), `image` (P18 as a 1280 px Commons thumb, or the original when the file is narrower) with its `image_credit` from Commons, and `sources` (the English Wikipedia article). An image Commons gives no licence for is left off. Fields starting with `_` are review hints: the Wikidata item, its P31 types, a `_suggested_category` from those types, `_suggested_tags`, and `_review` notes such as a site spanning several countries.
+Drafts come with the most Wikipedia editions first. Items `catalog.json` already holds are skipped, matched by English Wikipedia link, then by name. The script cannot judge two parts of the rule: whether an item is one visitable site, which is yours to check, and whether it is on a national visitor list, so add those places by hand. Towns, administrative units, languages and events are drafted only with World Heritage status.
+
+A draft fills `name` (English label), `lat`/`lon` (P625, 5 decimals), `country` (P17, in the spelling the catalog already uses), `local_name` (P1705, left out when equal to `name`), `image` (P18 as a 1280 px Commons thumb, or the original when the file is narrower) with its `image_credit` from Commons, and `sources` (the English Wikipedia article). An image Commons gives no licence for is left off. Fields starting with `_` are review hints: `_qualifies` with the part of the rule it passes, `_editions` with its Wikipedia edition count, the Wikidata item, its P31 types, a `_suggested_category` from those types, `_suggested_tags`, and `_review` notes such as a site spanning several countries, one with an end date, or a national park that belongs in the area catalog.
 
 When Wikidata or Commons throttles the script (HTTP 429), it stops and prints how long to wait, since a request made during the limit extends it.
 
@@ -133,7 +152,7 @@ The `CATEGORY_VOCAB` and `TAG_VOCAB` controls cover only the shipped `catalog.js
 
 - `name` - English/Latin-script display name, also the stored route's name. Required.
 - `relation` - the OSM relation ID (`openstreetmap.org/relation/<id>`). For a route OSM splits into stages, use the parent `superroute`. Required.
-- `country` - country name in English; for a route crossing borders, the one it starts in. Required.
+- `country` - country name in English, as for places. For a route crossing borders, the one it starts in. Required.
 - `local_name`, `note` (max 60 chars), `image`, `sources` - as for places.
 
 Keep entries in alphabetical order by `name` and fields in that order; `tests/test_shipped_routes.py` enforces both and fails on any coordinates in the file.

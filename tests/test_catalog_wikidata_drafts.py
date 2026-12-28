@@ -39,6 +39,11 @@ BINDINGS = [
   row("Q3", name="Already Shipped", coord="Point(1 2)", article="https://en.wikipedia.org/wiki/Abu_Simbel_temples"),
   row("Q4", name="abu simbel", coord="Point(3 4)"),
   row("Q5", name="Floating Idea"),
+  row("Q6", name="Little Known Barn", coord="Point(5 6)"),
+  row("Q1", editions="12"), row("Q1", world="1"),
+  row("Q2", editions="40"),
+  row("Q3", editions="30"), row("Q4", editions="30"), row("Q5", editions="30"),
+  row("Q6", editions="14"), row("Q6", heritage=WD + "Q99"),
 ]
 
 CATALOG = [{"name": "Abu Simbel", "sources": ["https://en.wikipedia.org/wiki/Abu_Simbel_temples"]}]
@@ -70,15 +75,15 @@ class FieldTests(unittest.TestCase):
 
 class DraftSetTests(unittest.TestCase):
   def setUp(self):
-    self.out, self.counts = drafts.draft_set("unesco", BINDINGS, CATALOG)
+    self.out, self.counts = drafts.draft_set(BINDINGS, CATALOG)
     self.by_name = {d["name"]: d for d in self.out}
 
   def test_known_items_and_items_without_coordinates_are_skipped(self):
     self.assertEqual(sorted(self.by_name), ["Borderland Forest", "Rock Temple"])
     # Q3 by its Wikipedia link, Q4 by name, case-insensitively.
-    self.assertEqual(self.counts, {"known": 2, "no_coordinates": 1, "duplicate_name": 0})
+    self.assertEqual(self.counts, {"rule": 1, "known": 2, "no_coordinates": 1, "duplicate_name": 0})
 
-  def test_drafts_are_sorted_by_name(self):
+  def test_drafts_are_sorted_by_wikipedia_editions(self):
     self.assertEqual([d["name"] for d in self.out], ["Borderland Forest", "Rock Temple"])
 
   def test_fields_from_wikidata(self):
@@ -90,6 +95,8 @@ class DraftSetTests(unittest.TestCase):
     self.assertEqual(d["_instance_of"], ["archaeological site", "temple"])
     self.assertEqual(d["_suggested_category"], "ruins")
     self.assertEqual(d["_suggested_tags"], ["UNESCO"])
+    self.assertEqual((d["_qualifies"], d["_editions"]), ("World Heritage", 12))
+    self.assertNotIn("_suggested_tags", self.by_name["Borderland Forest"])
 
   def test_local_name_equal_to_name_is_omitted(self):
     self.assertNotIn("local_name", self.by_name["Borderland Forest"])
@@ -99,19 +106,105 @@ class DraftSetTests(unittest.TestCase):
     self.assertEqual(d["country"], "Belarus")
     self.assertIn("several countries: Belarus, Poland", d["_review"])
 
+  def test_country_takes_the_spelling_the_catalog_uses(self):
+    rows = [row("Q7", name="Palace", coord="Point(1 2)", countryLabel="People's Republic of China", editions="30")]
+    [d], _ = drafts.draft_set(rows, [{"name": "Wall", "country": "China"}])
+    self.assertEqual(d["country"], "China")
+
+  def test_a_national_park_is_flagged_for_the_area_catalog(self):
+    self.assertIn("national park, belongs in catalog-areas.json", self.by_name["Borderland Forest"]["_review"])
+
   def test_human_fields_are_never_filled(self):
     for d in self.out:
       for field in ("category", "tags", "note"):
         self.assertNotIn(field, d)
 
   def test_limit(self):
-    out, _ = drafts.draft_set("unesco", BINDINGS, CATALOG, limit=1)
+    out, _ = drafts.draft_set(BINDINGS, CATALOG, limit=1)
     self.assertEqual([d["name"] for d in out], ["Borderland Forest"])
 
   def test_wikipedia_links_match_encoded_or_plain(self):
     links, names = drafts.known_keys([{"name": "X", "sources": ["https://en.wikipedia.org/wiki/K%C3%B6ln Cathedral"]}])
     self.assertTrue(drafts.is_known({"name": "Y", "sources": ["https://en.wikipedia.org/wiki/K%C3%B6ln_Cathedral"]}, links, names))
     self.assertFalse(drafts.is_known({"name": "Y", "sources": ["https://de.wikipedia.org/wiki/K%C3%B6ln_Cathedral"]}, links, names))
+
+
+class RuleTests(unittest.TestCase):
+  def why(self, **values):
+    [item] = drafts.group_rows([row("Q1", name="A", **values)])
+    return drafts.qualifies(item)
+
+  def test_world_heritage_needs_one_wikipedia_article(self):
+    self.assertEqual(self.why(editions="1", world="1"), "World Heritage")
+    self.assertIsNone(self.why(world="1"))
+
+  def test_edition_thresholds(self):
+    self.assertEqual(self.why(editions="30"), "30 Wikipedia editions")
+    self.assertIsNone(self.why(editions="29"))
+    self.assertEqual(self.why(editions="15", heritage="x"), "15 Wikipedia editions and a heritage designation")
+    self.assertIsNone(self.why(editions="14", heritage="x"))
+
+  def test_a_demolished_site_never_qualifies(self):
+    self.assertIsNone(self.why(editions="90", world="1", gone="1"))
+
+  def test_an_end_date_is_a_review_note(self):
+    # Meroë carries one as a city, and still stands as a site.
+    [item] = drafts.group_rows([row("Q5780", name="Meroë", coord="Point(33.7 16.9)", editions="60", world="1", ended="-1500")])
+    self.assertIn("has an end date on Wikidata, check that it still stands", drafts.build_draft(item, drafts.qualifies(item))["_review"])
+
+  def test_a_settlement_needs_world_heritage(self):
+    self.assertIsNone(self.why(editions="90", heritage="x", notSite="1"))
+    self.assertEqual(self.why(editions="90", world="1", notSite="1"), "World Heritage")
+
+
+class FetchTests(unittest.TestCase):
+  def test_later_queries_ask_only_about_items_with_an_article(self):
+    asked = []
+
+    def query(text):
+      asked.append(text)
+      if len(asked) == 1:
+        return [row("Q1"), row("Q2")]
+      return [row("Q2", editions="3")] if "?editions" in text else []
+
+    self.assertEqual(drafts.fetch_set("known", "Q20", query=query), [row("Q2", editions="3")])
+    self.assertIn("wdt:P17 wd:Q20", asked[0])
+    self.assertIn("wd:Q1 wd:Q2", asked[1])
+    self.assertEqual(len(asked), 6)
+    for text in asked[2:]:
+      self.assertIn("VALUES ?item { wd:Q2 }", text)
+
+  def test_a_batch_that_times_out_is_halved(self):
+    sizes = []
+
+    def query(text):
+      if "VALUES ?item" not in text:
+        return [row(f"Q{n}") for n in range(1, 201)]
+      sizes.append(text.count("wd:Q"))
+      if sizes[-1] > 100:
+        raise urllib.error.HTTPError(drafts.SPARQL, 500, "Timeout", email.message.Message(), None)
+      return []
+
+    drafts.fetch_set("unesco", query=query)
+    self.assertEqual(sizes, [200, 100, 100])
+
+  def test_a_service_that_stays_down_ends_the_run(self):
+    calls = []
+
+    def query(text):
+      calls.append(text)
+      if len(calls) == 1:
+        return [row(f"Q{n}") for n in range(1, 201)]
+      raise urllib.error.HTTPError(drafts.SPARQL, 502, "Bad Gateway", email.message.Message(), None)
+
+    with self.assertRaises(urllib.error.HTTPError):
+      drafts.fetch_set("unesco", query=query)
+    self.assertEqual(len(calls), 4)
+
+  def test_world_heritage_reads_the_id_and_both_designations(self):
+    for term in ("p:P757", "wd:Q9259", "wd:Q43113623"):
+      self.assertIn(term, drafts.SETS["unesco"]["where"])
+      self.assertIn(term, drafts.WORLD_QUERY)
 
 
 class CreditTests(unittest.TestCase):
@@ -151,7 +244,7 @@ class RateLimitTest(unittest.TestCase):
     err = urllib.error.HTTPError(drafts.SPARQL, 429, "Too Many Requests", headers, None)
     with mock.patch.object(drafts.urllib.request, "urlopen", side_effect=err) as urlopen:
       with self.assertRaises(drafts.RateLimited) as caught:
-        drafts.run_query("unesco")
+        drafts.run_query("SELECT")
     self.assertEqual(caught.exception.wait, 300)
     self.assertEqual(urlopen.call_count, 1)
 
@@ -159,7 +252,7 @@ class RateLimitTest(unittest.TestCase):
     err = urllib.error.HTTPError(drafts.SPARQL, 500, "Server Error", email.message.Message(), None)
     with mock.patch.object(drafts.urllib.request, "urlopen", side_effect=err):
       with self.assertRaises(urllib.error.HTTPError):
-        drafts.run_query("unesco")
+        drafts.run_query("SELECT")
 
 
 if __name__ == "__main__":
