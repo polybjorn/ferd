@@ -73,7 +73,7 @@ function pinchAndWatch(page, pinch) {
       /** @type {Record<string, number>} */ drift: {},
       /** @type {number[]} */ strokes: [],
       shape: 0, shapePoints: 0,
-      slid: 0, misread: 0, regrouped: false, stuck: false,
+      slid: 0, transitions: 0, adrift: 0, misread: 0, regrouped: false, stuck: false,
     };
     /** @type {Record<string, number>} */
     let drift = {};
@@ -193,6 +193,12 @@ function pinchAndWatch(page, pinch) {
     groupsBefore = groups();
     const settledIn = new Promise(r => map.once('zoomend', r));
     map.touchZoom._onTouchEnd();
+    // Which layer the browser starts first depends on how busy it is, so the
+    // start times are compared and not only where the layers are seen.
+    const starts = map.getPane('mapPane').getAnimations({ subtree: true })
+      .filter((/** @type {any} */ a) => a.transitionProperty === 'transform').map((/** @type {any} */ a) => a.startTime);
+    seen.transitions = starts.length;
+    seen.adrift = starts.filter((/** @type {any} */ s) => s === null || s !== starts[0]).length;
     await settledIn;
     seen.regrouped = !!places && groups() !== groupsBefore;
     await wait(700);
@@ -208,6 +214,7 @@ function expectTogether(seen) {
   expect(seen.lowest, 'the pinch stops at the lowest zoom').toBeGreaterThanOrEqual(seen.minZoom);
   for (const [layer, px] of Object.entries(seen.drift)) expect(px, `${layer} stay on the tiles, px`).toBeLessThan(layer === 'line points' ? POINT_SLACK : SLACK);
   expect(seen.misread, 'frames left out as misread').toBeLessThanOrEqual(1);
+  expect(seen.adrift, 'layers whose zoom transition starts on its own').toBe(0);
   expect(seen.stuck, 'the pins are back on their own canvas').toBe(false);
   expect(seen.slid, 'the map stands still once the zoom has ended, px').toBeLessThan(SLACK);
 }
@@ -301,6 +308,7 @@ test('a route\'s own map keeps its line width through a pinch', async ({ page, b
     const seen = await pinchAndWatch(page, { at: [0.5, 0.5], levels });
     await test.step(`${levels} levels`, () => {
       expectTogether(seen);
+      expect(seen.transitions, 'the line and the tiles both move').toBeGreaterThan(1);
       expect(seen.drift, 'the line was measured').toHaveProperty('line points');
       expect(seen.shapePoints, 'the shape was measured').toBeGreaterThan(200);
       expect(seen.shape, 'the line keeps the shape of its track, px').toBeLessThan(SHAPE_SLACK);

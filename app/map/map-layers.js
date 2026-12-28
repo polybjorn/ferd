@@ -491,6 +491,21 @@ function holdViewInBounds(map) {
   };
 }
 
+// The browser starts each layer's zoom transition when that layer is ready to
+// draw. On a busy phone the lines set off frames before the tiles and run ahead
+// of them, so all of them are given one start time.
+/** @param {any} map */
+function startZoomTogether(map) {
+  const { _animateZoom } = map;
+  map._animateZoom = function(/** @type {any[]} */ ...args) {
+    _animateZoom.apply(map, args);
+    const now = document.timeline.currentTime;
+    for (const a of map.getPane('mapPane').getAnimations({ subtree: true })) {
+      if (/** @type {CSSTransition} */ (a).transitionProperty === 'transform') a.startTime = now;
+    }
+  };
+}
+
 // The home map and a route's own map move by the same rules, so a fix to how
 // layers follow the tiles reaches both.
 /** @returns {any} */
@@ -512,6 +527,7 @@ export function createMap() {
     renderer: L.svg()
   });
   holdViewInBounds(map);
+  startZoomTogether(map);
   enableWheelZoom(map);
   return map;
 }
