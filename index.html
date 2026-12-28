@@ -102,7 +102,11 @@
   <main id="app"><div class="app-state" aria-busy="true"><p class="ui-hint" role="status">Loading...</p></div></main>
   <div id="modal-root"></div>
 
-  <script src="/ui.js?v=__FERD_CACHE_VERSION__" defer></script>
+  <!-- High, because a deferred script is a low-priority request, and Chrome
+       holds those back while many map tiles are under way. The modules run
+       after this one, so a tile server that hangs would keep Ferd from
+       starting. -->
+  <script src="/ui.js?v=__FERD_CACHE_VERSION__" defer fetchpriority="high"></script>
   <script type="module" src="/app/main.js"></script>
 </body>
 </html>

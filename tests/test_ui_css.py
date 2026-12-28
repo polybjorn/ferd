@@ -400,7 +400,7 @@ class MenuScript(unittest.TestCase):
 
   # Its release, defer and load order are host_check.py's, run from CI.
   def test_loaded_with_the_cache_version(self):
-    self.assertIn('<script src="/ui.js?v=__FERD_CACHE_VERSION__" defer></script>', INDEX)
+    self.assertIn('<script src="/ui.js?v=__FERD_CACHE_VERSION__" defer fetchpriority="high"></script>', INDEX)
 
   def test_precached_and_served_offline(self):
     self.assertIn("'/ui.js'", SW)
