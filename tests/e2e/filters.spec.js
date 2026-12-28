@@ -103,6 +103,35 @@ test('a list filter narrows the list and "Clear filters" restores it', async ({ 
   expect(fenced.errors).toEqual([]);
 });
 
+test.describe('in Norwegian, with the longer labels', () => {
+  test.use({ locale: 'nb-NO' });
+  test('the filter menu shows every choice in full and stays on screen', async ({ page, baseURL }, info) => {
+    const fenced = await fence(page, /** @type {string} */ (baseURL));
+    if (isPhone(info)) await page.setViewportSize({ width: 320, height: 700 });
+    await signIn(page, '#/places');
+    await expect(page.locator('.place-card').first()).toBeVisible();
+    await page.locator('#filter-btn').click();
+    const menu = page.locator('#filter-popover');
+    await expect(menu).toBeVisible();
+    await expect(menu).toContainText('Grupper etter forbokstav');
+    await expect(menu).toBeInViewport({ ratio: 1 });
+
+    const cut = await menu.locator('select').evaluateAll(selects => selects.flatMap(el => {
+      const select = /** @type {HTMLSelectElement} */ (el);
+      const style = getComputedStyle(select);
+      const pen = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
+      // Firefox leaves the font shorthand empty.
+      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return [...select.options].filter(o => pen.measureText(o.text).width > room).map(o => o.text);
+    }));
+    expect(cut).toEqual([]);
+
+    expect(fenced.external).toEqual([]);
+    expect(fenced.errors).toEqual([]);
+  });
+});
+
 test('the list popovers close on Escape and the View menu checks the chosen view', async ({ page, baseURL }) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   await signIn(page, '#/places');

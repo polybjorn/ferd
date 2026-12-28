@@ -744,8 +744,10 @@ body:has(#list-column) .nav-start { clip-path: inset(50%); }
   width: 0.85rem; height: 0.85rem; border: 1px solid var(--control-border); border-radius: var(--ui-radius-sm); box-sizing: border-box;
 }
 .select-popover .select-option-multi.checked::before { background: var(--accent); border-color: var(--accent); }
-/* The box is ui-popover's; the old minimum width rides its hook. */
-.filter-popover { --ui-popover-width: 200px; }
+/* The box is ui-popover's, wide enough for the longest label in either
+   language. A country or category can still be longer. */
+.filter-popover { --ui-popover-width: 16rem; }
+.filter-popover select { text-overflow: ellipsis; }
 .filter-popover label { display: block; font-size: var(--ui-text-xs); color: var(--muted); margin-bottom: var(--ui-space-1); }
 .filter-popover .filter-clear {
   width: 100%;
