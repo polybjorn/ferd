@@ -80,6 +80,36 @@ if (window.L && L.GPX && L.GPX.prototype && !L.GPX.prototype._parse_gpx_data._fe
   L.GPX.prototype._parse_gpx_data = patched;
 }
 
+// Leaflet rounds every point of a line to a whole pixel by itself. Redrawn on
+// each frame of a zoom, neighbouring points then jump at different moments and
+// the line shakes, so points keep their fractions here.
+if (window.L && L.Polyline && !L.Polyline.prototype._ferdExact) {
+  const hundredths = (/** @type {number} */ n) => Math.round(n * 100) / 100;
+  L.Polyline.include({
+    _ferdExact: true,
+    /** @this {any} @param {any[]} latlngs @param {any[]} result @param {any} projectedBounds */
+    _projectLatlngs(latlngs, result, projectedBounds) {
+      if (!(latlngs[0] instanceof L.LatLng)) {
+        for (const part of latlngs) this._projectLatlngs(part, result, projectedBounds);
+        return;
+      }
+      const map = this._map, origin = map.getPixelOrigin();
+      result.push(latlngs.map(ll => {
+        const p = map.project(ll)._subtract(origin);
+        p.x = hundredths(p.x);
+        p.y = hundredths(p.y);
+        projectedBounds.extend(p);
+        return p;
+      }));
+    },
+  });
+}
+
+// For every route line. Leaflet's own thinning picks other points on each
+// frame of a zoom, which shakes the line as well; simplifyRouteForZoom thins
+// once per zoom level instead.
+export const STEADY_LINE = { smoothFactor: 0 };
+
 /** @param {LeafletLayer} layer */
 export function applyNonScalingStroke(layer) {
   if (layer && layer._path && layer._path.setAttribute) {

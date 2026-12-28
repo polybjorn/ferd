@@ -9,6 +9,10 @@ const { fence, signIn } = require('./helpers');
 const SLACK = 1.6;
 // A line's points are rounded once more on top of its layer's origin.
 const POINT_SLACK = 2.5;
+// How far a line's shape may stray from its track while the fingers move.
+// Points rounded one by one stray up to 0.7 px, a new way on every frame,
+// which shows as a shaking line.
+const SHAPE_SLACK = 0.1;
 
 /**
  * Pinches the open map and reports what every frame showed.
@@ -68,6 +72,7 @@ function pinchAndWatch(page, pinch) {
       minZoom: map.getMinZoom(), lowest: Infinity, marks: 0, frames: 0,
       /** @type {Record<string, number>} */ drift: {},
       /** @type {number[]} */ strokes: [],
+      shape: 0, shapePoints: 0,
       slid: 0, misread: 0, regrouped: false, stuck: false,
     };
     /** @type {Record<string, number>} */
@@ -79,6 +84,27 @@ function pinchAndWatch(page, pinch) {
     let groupsBefore = '';
     map.once('zoomend', () => { phase = 'landed'; });
     const line = document.querySelector('#map .leaflet-overlay-pane svg path[stroke-width]');
+    // The furthest any point of the track is from the line drawn for it. Taken
+    // in the layer's own pixels, so rounding of the whole layer is left out.
+    const strayed = (/** @type {any} */ renderer) => {
+      const bounds = renderer._bounds, origin = map.getPixelOrigin();
+      let most = 0;
+      for (const l of /** @type {any[]} */ (Object.values(renderer._layers))) {
+        if (!l.getLatLngs || !l._path) continue;
+        const parts = (l._path.getAttribute('d') || '').split('M').filter(Boolean)
+          .map((/** @type {string} */ part) => part.split('L').map(p => { const [x, y] = p.split(/[ ,]/).map(Number); return L.point(x, y); }));
+        const track = l.getLatLngs().flat(2);
+        const step = Math.max(1, Math.floor(track.length / 60));
+        for (let i = 0; i < track.length; i += step) {
+          const at = map.project(track[i], map.getZoom()).subtract(origin);
+          if (!bounds.contains(at)) continue;
+          let near = Infinity;
+          for (const part of parts) for (let k = 1; k < part.length; k++) near = Math.min(near, L.LineUtil.pointToSegmentDistance(at, part[k - 1], part[k]));
+          if (near < Infinity) { most = Math.max(most, near); seen.shapePoints++; }
+        }
+      }
+      return most;
+    };
     const compare = () => {
       drift = {};
       if (places && places._map === map && getComputedStyle(places._canvas).visibility !== 'hidden') {
@@ -108,6 +134,7 @@ function pinchAndWatch(page, pinch) {
           if (at.x < 0 || at.y < 0 || at.x > box.width || at.y > box.height) continue;
           worst('line points', at.distanceTo([c.x + (+drawn[1] - vx) * c.s, c.y + (+drawn[2] - vy) * c.s]));
         }
+        if (phase === 'pinch' && !map._animatingZoom) seen.shape = Math.max(seen.shape, strayed(detail));
       }
       if (!line || glCanvas) return 0;
       const svg = /** @type {Element} */ (/** @type {SVGElement} */ (line).ownerSVGElement);
@@ -275,6 +302,8 @@ test('a route\'s own map keeps its line width through a pinch', async ({ page, b
     await test.step(`${levels} levels`, () => {
       expectTogether(seen);
       expect(seen.drift, 'the line was measured').toHaveProperty('line points');
+      expect(seen.shapePoints, 'the shape was measured').toBeGreaterThan(200);
+      expect(seen.shape, 'the line keeps the shape of its track, px').toBeLessThan(SHAPE_SLACK);
       expect(seen.strokes.length, 'the line width was measured').toBeGreaterThan(20);
       const usual = seen.strokes[0];
       expect(Math.min(...seen.strokes) / usual, 'thinnest, as a share of the usual width').toBeGreaterThan(0.93);

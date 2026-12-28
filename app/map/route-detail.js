@@ -11,7 +11,7 @@ import {
   WAYPOINT_PLACEHOLDER_ICON, attachWaypointHandlers, makeWaypointIcon,
 } from './map-markers.js';
 import {
-  MAX_ELEV_POINTS, adjustTrailStrokes, applyNonScalingStroke, bindTrailStrokeMotion,
+  MAX_ELEV_POINTS, STEADY_LINE, adjustTrailStrokes, applyNonScalingStroke, bindTrailStrokeMotion,
   decimateCoords, fetchGpxText, parseGpxTracks, simplifyRouteForZoom,
 } from './route-layer.js';
 import { DIFFICULTY_LABELS, findRouteByKey, openEditTrailMetadataModal, routeIsMoving } from '../routes/route-meta.js';
@@ -253,12 +253,14 @@ export function renderTrailDetail(routeKey) {
     fetchGpxText(gpxUrlFor(route.plannedFile)).then(sched.live(function(/** @type {string} */ plannedText) {
       const plannedLayer = new L.GPX(plannedText, {
         async: true,
-        polyline_options: { color: ROUTE_COLOR, opacity: 0.35, weight: 4 * getTrailWeightFactor(), dashArray: '8 6' },
+        polyline_options: { ...STEADY_LINE, color: ROUTE_COLOR, opacity: 0.35, weight: 4 * getTrailWeightFactor(), dashArray: '8 6' },
         markers: { startIcon: null, endIcon: null, wptIcons: { '': WAYPOINT_PLACEHOLDER_ICON } },
       });
       attachWaypointHandlers(plannedLayer);
       plannedLayer.on('loaded', sched.live(function(/** @type {any} */ e) {
         applyNonScalingStroke(e.target);
+        simplifyRouteForZoom(e.target, map.getZoom());
+        map.on('zoomend', function() { simplifyRouteForZoom(e.target, map.getZoom()); });
       })).addTo(map);
     })).catch(function() {});
   }
@@ -300,7 +302,7 @@ function renderSingleTrack(map, route, color, sched) {
       slope: false, speed: false, acceleration: false, time: false,
       legend: false, summary: false, ruler: false, downloadLink: false, closeBtn: false,
       almostOver: false, distanceMarkers: false, autofitBounds: false, fitBounds: false,
-      polyline: { color: color, opacity: 0.9, weight: 5 * getTrailWeightFactor() },
+      polyline: { ...STEADY_LINE, color: color, opacity: 0.9, weight: 5 * getTrailWeightFactor() },
     }).addTo(map);
     state.currentElevation = elevationControl;
   }
@@ -311,7 +313,7 @@ function renderSingleTrack(map, route, color, sched) {
   fetchGpxText(gpxUrlFor(route.file)).then(sched.live(function(/** @type {string} */ gpxText) {
   const singleGpx = new L.GPX(gpxText, {
     async: true,
-    polyline_options: { color: color, opacity: 0.9, weight: 5 * getTrailWeightFactor() },
+    polyline_options: { ...STEADY_LINE, color: color, opacity: 0.9, weight: 5 * getTrailWeightFactor() },
     markers: { startIcon: null, endIcon: null, wptIcons: { '': WAYPOINT_PLACEHOLDER_ICON } },
   });
   attachWaypointHandlers(singleGpx);
@@ -435,7 +437,7 @@ function renderMultiTrack(map, route, sched) {
         allStats.push(computeTrackStats(track.points));
         for (const p of track.points) bounds.extend([p.lat, p.lon]);
         const latlngs = track.points.map(p => [p.lat, p.lon]);
-        detailPolylines.push(L.polyline(latlngs, { color: tc, opacity: 0.9, weight: 5 * getTrailWeightFactor() }).addTo(map));
+        detailPolylines.push(L.polyline(latlngs, { ...STEADY_LINE, color: tc, opacity: 0.9, weight: 5 * getTrailWeightFactor() }).addTo(map));
       }
 
       if (container) {

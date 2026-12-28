@@ -33,6 +33,7 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 - The map stops at its lowest zoom and at its edges. Zooming out too far used to make it spring back and then slide, with the pins and routes moving along.
 - Groups of pins no longer merge during a pinch and split again when you let go.
 - The line on a route's own map keeps its thickness during a pinch on a phone.
+- The line on a route's own map no longer shakes while you zoom.
 - The "Synced 1 change" message no longer appears after every setting or edit. It is shown only for changes that had to wait for a connection.
 - When the server refuses a change and there was nothing else to sync, the message says only that. It used to begin with "Sync complete".
 

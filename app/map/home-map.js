@@ -9,7 +9,7 @@ import {
 } from '../prefs.js';
 import { addTileLayersToMap, applyCoverMinZoom, cleanupMap, createMap, mapScheduler } from './map-layers.js';
 import {
-  adjustTrailStrokes, applyNonScalingStroke, applyRouteHighlight, attachGLRoutes,
+  STEADY_LINE, adjustTrailStrokes, applyNonScalingStroke, applyRouteHighlight, attachGLRoutes,
   bindTrailStrokeMotion, fetchGpxText, setSelectedRoute, simplifyRouteForZoom,
 } from './route-layer.js';
 import { fadeOutRoute, initAreaLayers, openAreaPopupAt } from './area-layer.js';
@@ -309,7 +309,7 @@ export function renderUnifiedMap(focus) {
         // Not interactive: a stroke that took its own clicks would open its
         // card over a place drawn on it, and the map's click handler already
         // hits every route within reach of a tap.
-        polyline_options: { color: desc.color, opacity: 0.85, weight: 4 * getTrailWeightFactor(), className: 'route-line', interactive: false },
+        polyline_options: { ...STEADY_LINE, color: desc.color, opacity: 0.85, weight: 4 * getTrailWeightFactor(), className: 'route-line', interactive: false },
         // Waypoints hidden on the index map; revealed in detail view only.
         markers: { startIcon: null, endIcon: null, wptIcons: { '': null }, wptTypeIcons: { '': null } },
       });
