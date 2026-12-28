@@ -1,4 +1,4 @@
-/* ui.css 1.28.0: shared building blocks for menus, modals and forms.
+/* ui.css 1.28.0 cut to section field field-row control-row hint empty check toggle-row choice-list collapse button button-icon search badge list-item grid kv banner dialog dialog-sheet dialog-top dialog-fullscreen bottom-bar tabs menu toast: shared building blocks for menus, modals and forms.
    SPDX-FileCopyrightText: 2026 Bjørn A. Andersen
    SPDX-License-Identifier: MIT
    From bjorn/ui-foundation; a vendored copy is replaced from a tag there,
@@ -777,51 +777,6 @@
     }
   }
 
-  /* block: disclosure */
-  /* A disclosure is a native <details>, which opens and closes without
-     script. The browser's own marker sits at the start and points a
-     different way per engine, so it goes and a chevron at the end takes its
-     place: down when closed, up when open, the same in either writing
-     direction. Drawn from two borders in currentColor, so forced colours keep
-     it. */
-  .ui-disclosure { display: var(--ui-disclosure-display, block); }
-  .ui-disclosure > summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ui-space-2);
-    box-sizing: border-box;
-    min-block-size: var(--ui-disclosure-size, var(--ui-control-height));
-    padding: var(--ui-disclosure-padding, var(--ui-space-1) 0);
-    font-size: var(--ui-text-sm);
-    font-weight: var(--ui-label-weight);
-    color: var(--ui-disclosure-color, var(--ui-text));
-    background: var(--ui-disclosure-fill, transparent);
-    overflow-wrap: anywhere;
-    cursor: pointer;
-    list-style: none;
-    border-radius: var(--ui-radius-sm);
-  }
-  .ui-disclosure > summary::-webkit-details-marker { display: none; }
-  .ui-disclosure > summary::after {
-    content: "";
-    flex: none;
-    inline-size: 0.45em;
-    block-size: 0.45em;
-    margin-inline: var(--ui-space-1);
-    color: var(--ui-muted);
-    border: solid currentColor;
-    border-width: 0 2px 2px 0;
-    transform: translateY(-25%) rotate(45deg);
-    transition: transform var(--ui-duration-fast);
-  }
-  .ui-disclosure[open] > summary::after { transform: translateY(25%) rotate(225deg); }
-  .ui-disclosure[open] > summary { margin-block-end: var(--ui-space-2); }
-  .ui-disclosure > summary:focus-visible {
-    outline: var(--ui-focus-width) solid var(--ui-focus-color);
-    outline-offset: var(--ui-focus-width);
-  }
-
   /* block: collapse */
   /* A collapse opens when the host's script adds .open, for a panel that app
      state drives. Rows from 0fr to 1fr animate to the content's own height
@@ -973,48 +928,6 @@
   .ui-search-clear:focus-visible { outline-offset: calc(-1 * var(--ui-focus-width)); }
   .ui-search > input:is(:placeholder-shown, :disabled) + .ui-search-clear { display: none; }
 
-  /* block: chip */
-  /* A chip is a toggle on a <button>, shaped as a pill so a row of them reads
-     apart from a row of actions. Pressed takes the accent fill, the same pair
-     a primary button uses, so both states sit on colours tools/contrast.py
-     measures. Hover draws a ring, as on a button. */
-  .ui-chip {
-    display: var(--ui-chip-display, inline-flex);
-    align-items: center;
-    justify-content: center;
-    gap: var(--ui-space-1);
-    box-sizing: border-box;
-    min-inline-size: 0;
-    margin: 0;
-    min-block-size: var(--ui-chip-size, auto);
-    padding: var(--ui-chip-padding, var(--ui-space-1) var(--ui-space-3));
-    font: inherit;
-    font-size: var(--ui-text-sm);
-    font-weight: var(--ui-label-weight);
-    color: var(--ui-chip-color, var(--ui-text));
-    overflow-wrap: anywhere;
-    cursor: pointer;
-    background: var(--ui-chip-fill, var(--ui-control-surface));
-    border: 1px solid var(--ui-chip-border, var(--ui-border));
-    border-radius: var(--ui-radius-full);
-  }
-  .ui-chip[aria-pressed="true"] {
-    color: var(--ui-on-accent);
-    background: var(--ui-accent);
-    border-color: var(--ui-accent);
-  }
-  .ui-chip:where(:not(:disabled, [aria-disabled="true"])):hover {
-    box-shadow: inset 0 0 0 1px currentColor;
-  }
-  .ui-chip:focus-visible {
-    outline: var(--ui-focus-width) solid var(--ui-focus-color);
-    outline-offset: var(--ui-focus-width);
-  }
-  .ui-chip:is(:disabled, [aria-disabled="true"]) {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
   /* block: badge */
   /* A badge is a static label beside a row or a control, with no state and
      no hover, so it never looks pressable. */
@@ -1163,48 +1076,6 @@
     grid-template-columns: repeat(auto-fill, minmax(min(var(--ui-grid-min, 8rem), 100%), var(--ui-grid-max, 1fr)));
   }
 
-  /* block: card */
-  /* A card is a panel that becomes a control when it is a link or a button,
-     so the same box serves a static tile, a link and a pick. The selected
-     fill is a tint of the accent that keeps --ui-text on --ui-surface
-     readable. Its inside is the host's: thumbnails and rows of meta differ
-     per app. */
-  .ui-card {
-    display: var(--ui-card-display, block);
-    box-sizing: border-box;
-    inline-size: 100%;
-    min-inline-size: 0;
-    min-block-size: var(--ui-card-size, auto);
-    margin: 0;
-    padding: var(--ui-card-padding, var(--ui-space-3) var(--ui-space-4));
-    font: inherit;
-    text-align: start;
-    text-decoration: none;
-    list-style: none;
-    overflow-wrap: anywhere;
-    color: var(--ui-card-color, var(--ui-text));
-    background: var(--ui-card-fill, var(--ui-surface));
-    border: 1px solid var(--ui-card-border, var(--ui-border));
-    border-radius: var(--ui-radius);
-    transition: border-color var(--ui-duration-fast);
-  }
-  :is(a, button).ui-card { cursor: pointer; }
-  :is(a, button).ui-card:where(:not(:disabled, [aria-disabled="true"])):hover {
-    border-color: var(--ui-accent);
-  }
-  :is(a, button).ui-card:focus-visible {
-    outline: var(--ui-focus-width) solid var(--ui-focus-color);
-    outline-offset: var(--ui-focus-width);
-  }
-  .ui-card:is([aria-pressed="true"], [aria-current]:not([aria-current="false"])) {
-    background: color-mix(in srgb, var(--ui-accent) 12%, var(--ui-surface));
-    border-color: var(--ui-accent);
-  }
-  .ui-card:is(:disabled, [aria-disabled="true"]) {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
   /* block: kv */
   /* A <dl> of labelled values. The default lays each pair on one row under a
      divider, label first, value filling the rest and an optional trailing end
@@ -1263,185 +1134,6 @@
   }
   .ui-kv-tiles .ui-kv-end { grid-column: 2; grid-row: 1 / span 2; }
 
-  /* block: rows */
-  /* Rows of cells whose columns line up down the whole list: the list holds
-     the tracks and every row is a subgrid of it, so an auto track sizes to
-     the widest cell in any row. Narrow first, like every content block: in a
-     compact container each row wraps, the name on its own line and the other
-     cells after it, and the head is gone, since there are no columns for it
-     to name. A cell marked ui-row-from-medium or ui-row-from-wide is left out
-     below that width, so each width has its own track list rather than one
-     with empty tracks. A cell clips to one line and shows the whole value on
-     hover or focus, except in a ui-rows-clip list; ui-row-wrap wraps it instead. The margin and flex hooks
-     do not inherit, so a list or cell nested inside one keeps its own. */
-  @property --ui-rows-margin {
-    syntax: "*";
-    inherits: false;
-  }
-  @property --ui-row-cell-flex {
-    syntax: "*";
-    inherits: false;
-  }
-  .ui-rows {
-    display: grid;
-    gap: var(--ui-rows-gap, 0 var(--ui-space-3));
-    margin: var(--ui-rows-margin, 0);
-    padding: 0;
-    list-style: none;
-  }
-  .ui-row,
-  .ui-rows-head {
-    display: var(--ui-row-display, flex);
-    flex-wrap: wrap;
-    align-items: var(--ui-row-align, baseline);
-    /* Read from the hook rather than inherited, so a wrapper between the list
-       and its rows, such as a display: contents group, keeps the gap. */
-    gap: var(--ui-rows-gap, 0 var(--ui-space-3));
-    box-sizing: border-box;
-    min-inline-size: 0;
-    padding: var(--ui-row-padding, var(--ui-space-2) 0);
-    font-size: var(--ui-row-text-size, var(--ui-text-sm));
-    color: var(--ui-text);
-    border-block-end: var(--ui-row-divider, 1px solid var(--ui-border));
-  }
-  .ui-row:last-child { border-block-end-width: 0; }
-  /* A row is at least a pointer target tall, and a row the floor lifts
-     centres its line in the extra height. */
-  .ui-row {
-    min-block-size: var(--ui-row-size, var(--ui-pointer-target));
-    align-content: center;
-  }
-  /* A stripe marks a row's status. It is a background layer over the fill, so
-     it takes no room and paints over the row's start padding, which leaves a
-     striped row's cells in the same columns as a plain row's. Being a layer
-     rather than an inset shadow, it can stop short of the row's top and
-     bottom, so the stripes of rows with no gap between them stay apart.
-     Forced colours drop the layer, so the row's text says the status too. */
-  .ui-row {
-    background:
-      linear-gradient(var(--ui-row-stripe, transparent), var(--ui-row-stripe, transparent))
-        left center / var(--ui-row-stripe-width, 3px) calc(100% - 2 * var(--ui-row-stripe-inset, 0px)) no-repeat,
-      var(--ui-row-fill, transparent);
-  }
-  /* A background position has no logical keyword, so a right-to-left row
-     moves the stripe to its other edge. */
-  .ui-row:dir(rtl) { background-position: right center, 0 0; }
-  .ui-rows-head {
-    display: none;
-    font-size: var(--ui-text-xs);
-    color: var(--ui-muted);
-  }
-  .ui-row-cell {
-    flex: var(--ui-row-cell-flex, 0 1 auto);
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--ui-row-cell-color, inherit);
-  }
-  /* The name leads a compact row from whichever column it holds. */
-  .ui-row-name {
-    flex-basis: 100%;
-    order: -1;
-  }
-  .ui-row-cell:is(:hover, :focus-visible),
-  .ui-row-wrap {
-    overflow: visible;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  /* A list read at a glance keeps a cut cell one line on hover and focus too,
-     since a row growing under the pointer moves the rest of the list; the host
-     names the cut cell whole in its own tooltip. ui-row-wrap still wraps. A row
-     in a group inside the list, such as a fold's rows or a display: contents
-     wrapper, clips as well, but not one in a nested list without
-     ui-rows-clip, which keeps its own wrap; the first selector keeps the
-     direct rows of a clip list nested in such a list clipped too. */
-  .ui-rows-clip > .ui-row > .ui-row-cell:not(.ui-row-wrap):is(:hover, :focus-visible),
-  .ui-rows-clip .ui-row:not(.ui-rows-clip .ui-rows:not(.ui-rows-clip) .ui-row) > .ui-row-cell:not(.ui-row-wrap):is(:hover, :focus-visible) {
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  /* Inset, so the ring stays in the cell's column and off the gap beside it. */
-  .ui-row-cell:focus-visible {
-    outline: var(--ui-focus-width) solid var(--ui-focus-color);
-    outline-offset: calc(-1 * var(--ui-focus-width));
-  }
-  .ui-row-from-medium,
-  .ui-row-from-wide { display: none; }
-  /* A labelled list keeps its columns in a compact container: the name
-     across the first line and every other cell a tile on a fixed grid under
-     it, its column's name over its value, so a value sits in the same place
-     on every row and reads down the list. The cells a compact row leaves out
-     show here, since a tile has room for them and a phone has no hover to
-     reach them by. */
-  .ui-rows-labelled > .ui-row {
-    display: var(--ui-row-display, grid);
-    grid-template-columns: repeat(var(--ui-rows-label-cols, 3), minmax(0, 1fr));
-    align-items: start;
-    gap: var(--ui-rows-gap, var(--ui-space-1) var(--ui-space-3));
-  }
-  .ui-rows-labelled > .ui-row > .ui-row-name { grid-column: 1 / -1; }
-  .ui-rows-labelled > .ui-row > .ui-row-from-medium,
-  .ui-rows-labelled > .ui-row > .ui-row-from-wide { display: revert; }
-  /* The cell holds its value to one line; a label longer than its tile
-     wraps instead, since a clipped column name says nothing. */
-  .ui-rows-labelled .ui-row-cell[data-label]::before {
-    content: attr(data-label);
-    display: block;
-    font-size: var(--ui-text-xs);
-    color: var(--ui-muted);
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  @container (min-width: 30rem) {
-    .ui-rows {
-      grid-template-columns: var(--ui-rows-tracks-medium, var(--ui-rows-tracks, minmax(0, 1fr)));
-    }
-    .ui-row,
-    .ui-rows-head {
-      display: var(--ui-row-display, grid);
-      grid-template-columns: subgrid;
-      grid-column: 1 / -1;
-    }
-    .ui-row-name { order: 0; }
-    .ui-row-from-medium { display: revert; }
-    /* From medium the head names the columns, so a labelled list is the
-       plain one. */
-    .ui-rows-labelled > .ui-row {
-      grid-template-columns: subgrid;
-      align-items: var(--ui-row-align, baseline);
-      gap: var(--ui-rows-gap, 0 var(--ui-space-3));
-    }
-    .ui-rows-labelled > .ui-row > .ui-row-name { grid-column: auto; }
-    .ui-rows-labelled > .ui-row > .ui-row-from-wide { display: none; }
-    .ui-rows-labelled .ui-row-cell[data-label]::before { content: none; }
-  }
-  @container (min-width: 40rem) {
-    .ui-rows {
-      grid-template-columns: var(--ui-rows-tracks, minmax(0, 1fr));
-    }
-    .ui-row-from-wide,
-    .ui-rows-labelled > .ui-row > .ui-row-from-wide { display: revert; }
-  }
-  /* A stacked list holds the compact labelled form at any width, for a script
-     that measures its row and finds it does not fit; the container's width
-     cannot know a name's length. */
-  .ui-rows-labelled.ui-rows-stacked { grid-template-columns: minmax(0, 1fr); }
-  .ui-rows-labelled.ui-rows-stacked > .ui-rows-head { display: none; }
-  .ui-rows-labelled.ui-rows-stacked > .ui-row {
-    grid-template-columns: repeat(var(--ui-rows-label-cols, 3), minmax(0, 1fr));
-    align-items: start;
-    gap: var(--ui-rows-gap, var(--ui-space-1) var(--ui-space-3));
-  }
-  .ui-rows-labelled.ui-rows-stacked > .ui-row > .ui-row-name {
-    grid-column: 1 / -1;
-    order: -1;
-  }
-  .ui-rows-labelled.ui-rows-stacked > .ui-row > .ui-row-from-medium,
-  .ui-rows-labelled.ui-rows-stacked > .ui-row > .ui-row-from-wide { display: revert; }
-  .ui-rows-labelled.ui-rows-stacked .ui-row-cell[data-label]::before { content: attr(data-label); }
-
   /* block: banner */
   /* A banner sits in the flow rather than over it, so it takes the surface
      and a line like any panel. The warn variant moves only the start edge,
@@ -1470,100 +1162,6 @@
     overflow-wrap: anywhere;
   }
   .ui-banner > .ui-button { flex: none; }
-
-  /* block: dot */
-  /* A dot draws a state in the host's colour, which it reads from
-     --ui-dot-color on the dot or an ancestor. */
-  .ui-dot {
-    display: inline-block;
-    flex: none;
-    inline-size: var(--ui-space-2);
-    block-size: var(--ui-space-2);
-    vertical-align: middle;
-    background: var(--ui-dot-color, var(--ui-muted));
-    border-radius: var(--ui-radius-full);
-  }
-
-  /* block: meter */
-  /* A meter is a <meter> or <progress> drawn as a thin track and a fill, whose
-     width is the element's own value, so no inline style is needed. Each
-     engine names its track and fill differently and drops a whole rule that
-     holds a pseudo-element it does not know, so every engine has its own
-     rules. A <meter> with low, high and optimum draws its warn and danger fill
-     from the browser's state, and a <progress>, which has none, takes
-     .ui-meter-warn or .ui-meter-danger. Those classes win on both. */
-  .ui-meter {
-    -webkit-appearance: none;
-    appearance: none;
-    display: block;
-    box-sizing: border-box;
-    inline-size: 100%;
-    min-inline-size: 0;
-    block-size: var(--ui-meter-size, 0.25rem);
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    vertical-align: middle;
-    background: var(--ui-meter-track, var(--ui-border));
-    border: 0;
-    border-radius: var(--ui-radius-full);
-  }
-
-  /* WebKit and Chromium */
-  .ui-meter::-webkit-progress-bar { background: transparent; }
-  .ui-meter::-webkit-progress-value {
-    background: var(--ui-meter-color, var(--ui-accent));
-    border-radius: var(--ui-radius-full);
-  }
-  .ui-meter::-webkit-meter-inner-element { block-size: 100%; }
-  .ui-meter::-webkit-meter-bar {
-    block-size: 100%;
-    background: transparent;
-    border: 0;
-  }
-  .ui-meter::-webkit-meter-optimum-value {
-    background: var(--ui-meter-color, var(--ui-accent));
-    border-radius: var(--ui-radius-full);
-  }
-  .ui-meter::-webkit-meter-suboptimum-value {
-    background: var(--ui-meter-warn, var(--ui-warning));
-    border-radius: var(--ui-radius-full);
-  }
-  .ui-meter::-webkit-meter-even-less-good-value {
-    background: var(--ui-meter-danger, var(--ui-danger));
-    border-radius: var(--ui-radius-full);
-  }
-
-  /* Firefox */
-  .ui-meter::-moz-progress-bar {
-    background: var(--ui-meter-color, var(--ui-accent));
-    border-radius: var(--ui-radius-full);
-  }
-  .ui-meter::-moz-meter-bar {
-    background: var(--ui-meter-color, var(--ui-accent));
-    border-radius: var(--ui-radius-full);
-  }
-  .ui-meter:-moz-meter-sub-optimum::-moz-meter-bar {
-    background: var(--ui-meter-warn, var(--ui-warning));
-  }
-  .ui-meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
-    background: var(--ui-meter-danger, var(--ui-danger));
-  }
-
-  /* The classes come last and carry two classes, so they win over the browser's
-     own states on the same element. */
-  .ui-meter.ui-meter-warn::-webkit-progress-value,
-  .ui-meter.ui-meter-warn::-webkit-meter-optimum-value,
-  .ui-meter.ui-meter-warn::-webkit-meter-suboptimum-value,
-  .ui-meter.ui-meter-warn::-webkit-meter-even-less-good-value { background: var(--ui-meter-warn, var(--ui-warning)); }
-  .ui-meter.ui-meter-warn::-moz-progress-bar,
-  .ui-meter.ui-meter-warn::-moz-meter-bar { background: var(--ui-meter-warn, var(--ui-warning)); }
-  .ui-meter.ui-meter-danger::-webkit-progress-value,
-  .ui-meter.ui-meter-danger::-webkit-meter-optimum-value,
-  .ui-meter.ui-meter-danger::-webkit-meter-suboptimum-value,
-  .ui-meter.ui-meter-danger::-webkit-meter-even-less-good-value { background: var(--ui-meter-danger, var(--ui-danger)); }
-  .ui-meter.ui-meter-danger::-moz-progress-bar,
-  .ui-meter.ui-meter-danger::-moz-meter-bar { background: var(--ui-meter-danger, var(--ui-danger)); }
 
   /* block: dialog, needs: button */
   /* display sits on [open] alone, because a display on .ui-dialog would show
@@ -1648,16 +1246,6 @@
     padding: var(--ui-space-3) var(--ui-space-4);
     border-block-start: 1px solid var(--ui-dialog-border);
   }
-
-  /* block: dialog-plain, needs: dialog */
-  /* The lines mark where a scrolling body slides under the head and the
-     actions, so a dialog whose body never scrolls, a short form, has nothing
-     for them to mark. It sits before the sheet so a sheet's corner gap still
-     wins on source order. */
-  .ui-dialog-plain :is(.ui-dialog-head, .ui-dialog-actions) { border: 0; }
-  .ui-dialog-plain .ui-dialog-head { padding-block: var(--ui-space-3) 0; }
-  .ui-dialog-plain .ui-dialog-body { padding-block: var(--ui-space-3); }
-  .ui-dialog-plain .ui-dialog-actions { padding-block: 0 var(--ui-space-4); }
 
   /* block: dialog-sheet, needs: dialog */
   /* An auto top margin is what holds the sheet to the bottom edge, so it is
@@ -1892,106 +1480,6 @@
     cursor: not-allowed;
   }
 
-  /* block: steps */
-  /* The stages of a process on a numbered list, one dot a stage on a line
-     between them. The line is each step's own ::after reaching to the next
-     dot, so the list needs no wrapper and takes no gap: the steps space
-     themselves with padding, which keeps the line unbroken. A step marks its
-     state by shape as well as colour, and the shapes and the line are
-     borders, which forced colours keep: a thin ring is a later step, a thick
-     ring the current one, a solid dot a step done. Done is the steps before
-     the one with aria-current, or a step marked .ui-step-done. A row of six
-     leaves a phone a word's width a step, so the list is a column unless the
-     container the host marks is wide; with no container it stays a column.
-     ui-steps-vertical keeps one a column in a wide container too. */
-  .ui-steps {
-    --ui-marker-size: 0.875rem;
-    display: grid;
-    grid-auto-flow: row;
-    box-sizing: border-box;
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .ui-step {
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-    gap: var(--ui-space-2);
-    box-sizing: border-box;
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0 0 var(--ui-space-4);
-    font-size: var(--ui-text-sm);
-    color: var(--ui-step-color, var(--ui-muted));
-    text-align: start;
-    overflow-wrap: anywhere;
-  }
-  .ui-step:last-child { padding-block-end: 0; }
-  .ui-step::before {
-    content: '';
-    position: relative;
-    z-index: var(--ui-z-raised);
-    flex: none;
-    box-sizing: border-box;
-    inline-size: var(--ui-marker-size);
-    block-size: var(--ui-marker-size);
-    margin-block-start: calc((1lh - var(--ui-marker-size)) / 2);
-    background: var(--ui-surface);
-    border: 2px solid var(--ui-border);
-    border-radius: var(--ui-radius-full);
-  }
-  .ui-step:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    inset-block-start: calc((1lh - var(--ui-marker-size)) / 2 + var(--ui-marker-size) / 2);
-    inset-inline-start: calc(var(--ui-marker-size) / 2 - 1px);
-    block-size: 100%;
-    border: 0 solid var(--ui-border);
-    border-inline-start-width: 2px;
-  }
-  .ui-step:is(.ui-step-done, :has(~ [aria-current="step"])) {
-    color: var(--ui-text);
-  }
-  .ui-step:is(.ui-step-done, :has(~ [aria-current="step"]))::before {
-    background: var(--ui-accent);
-    border: calc(var(--ui-marker-size) / 2) solid var(--ui-accent);
-  }
-  .ui-step:is(.ui-step-done, :has(~ [aria-current="step"]))::after {
-    border-color: var(--ui-accent);
-  }
-  .ui-step[aria-current="step"] {
-    color: var(--ui-text);
-    font-weight: 700;
-  }
-  .ui-step[aria-current="step"]::before {
-    border: 4px solid var(--ui-accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 25%, transparent);
-  }
-  @container (min-width: 40rem) {
-    .ui-steps:not(.ui-steps-vertical) {
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
-    }
-    .ui-steps:not(.ui-steps-vertical) > .ui-step {
-      flex-direction: column;
-      align-items: center;
-      padding: 0 var(--ui-space-1);
-      font-size: var(--ui-text-xs);
-      text-align: center;
-    }
-    .ui-steps:not(.ui-steps-vertical) > .ui-step::before { margin-block-start: 0; }
-    .ui-steps:not(.ui-steps-vertical) > .ui-step:not(:last-child)::after {
-      inset-block-start: calc(var(--ui-marker-size) / 2 - 1px);
-      inset-inline-start: 50%;
-      inline-size: 100%;
-      block-size: auto;
-      border-inline-start-width: 0;
-      border-block-start-width: 2px;
-    }
-  }
-
   /* block: menu popover */
   /* The anchor is what an anchored menu is placed against, so the trigger and
      the menu share it. */
@@ -2166,8 +1654,6 @@
     .ui-bottom-bar,
     .ui-bottom-bar-item,
     .ui-button,
-    .ui-card,
-    .ui-chip,
     .ui-choice,
     .ui-choice-list,
     .ui-choice-pills,
@@ -2177,8 +1663,6 @@
     .ui-dialog-actions,
     .ui-dialog-head,
     .ui-dialog[open],
-    .ui-disclosure,
-    .ui-dot,
     .ui-empty,
     .ui-field,
     .ui-field-label,
@@ -2191,16 +1675,8 @@
     .ui-menu,
     .ui-menu-anchor,
     .ui-menu-item,
-    .ui-meter,
     .ui-popover,
-    .ui-row,
-    .ui-row-from-medium,
-    .ui-row-from-wide,
-    .ui-rows,
-    .ui-rows-head,
     .ui-section,
-    .ui-step,
-    .ui-steps,
     .ui-tab,
     .ui-tabs,
     .ui-toast,
@@ -2212,8 +1688,7 @@
 
   /* shared: reduced motion */
   @media (prefers-reduced-motion: reduce) {
-    .ui-button,
-    .ui-card { transition: none; }
+    .ui-button { transition: none; }
     .ui-dialog[open],
     .ui-dialog::backdrop,
     .ui-dialog-sheet[open],
@@ -2222,7 +1697,6 @@
     .ui-toast { animation: none; }
     .ui-toggle-row > input[type="checkbox"],
     .ui-toggle-row > input[type="checkbox"]::after { transition: none; }
-    .ui-disclosure > summary::after,
     .ui-collapse,
     .ui-collapse-body { transition: none; }
   }
@@ -2252,39 +1726,11 @@
     .ui-check:checked:disabled,
     .ui-toggle-row > input[type="checkbox"]:checked:disabled { background: GrayText; }
     .ui-toggle-row > input[type="checkbox"]:checked:disabled::after { background: Canvas; }
-    :is(.ui-check, .ui-toggle-row > input[type="checkbox"], .ui-disclosure > summary):focus-visible { outline-color: Highlight; }
-    /* Forced colours replace every background, so the track and the fill are
-       set in system colours, the fill apart from the track by colour alone. */
-    .ui-meter {
-      forced-color-adjust: none;
-      background: GrayText;
-    }
-    .ui-meter::-webkit-progress-value,
-    .ui-meter::-webkit-meter-optimum-value,
-    .ui-meter::-webkit-meter-suboptimum-value,
-    .ui-meter::-webkit-meter-even-less-good-value { background: CanvasText; }
-    .ui-meter::-moz-progress-bar,
-    .ui-meter::-moz-meter-bar,
-    .ui-meter:-moz-meter-sub-optimum::-moz-meter-bar,
-    .ui-meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: CanvasText; }
+    :is(.ui-check, .ui-toggle-row > input[type="checkbox"]):focus-visible { outline-color: Highlight; }
     /* Forced colours drop box-shadow, which is all a hover draws. */
     .ui-button:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: Highlight; }
     .ui-button-text:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: transparent; }
-    .ui-chip:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: Highlight; }
     :is(a, button).ui-list-item:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: Highlight; }
-    :is(a, button).ui-card:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: Highlight; }
-    /* The tint is replaced, so a selected card takes the selection colours. */
-    .ui-card:is([aria-pressed="true"], [aria-current]:not([aria-current="false"])) {
-      forced-color-adjust: none;
-      color: HighlightText;
-      background: Highlight;
-      border-color: Highlight;
-    }
-    .ui-card:is([aria-pressed="true"], [aria-current]:not([aria-current="false"])):is(:disabled, [aria-disabled="true"]) {
-      color: Canvas;
-      background: GrayText;
-      border-color: GrayText;
-    }
     /* The tint is replaced, so a pressed row takes the selection colours. */
     .ui-list-item[aria-pressed="true"] {
       forced-color-adjust: none;
@@ -2297,25 +1743,6 @@
       color: Canvas;
       background: GrayText;
       border-color: GrayText;
-    }
-    /* The pressed fill is replaced too, so a pressed chip takes the system
-       selection colours. */
-    .ui-chip[aria-pressed="true"] {
-      forced-color-adjust: none;
-      color: HighlightText;
-      background: Highlight;
-      border-color: Highlight;
-    }
-    .ui-chip[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]) {
-      color: Canvas;
-      background: GrayText;
-      border-color: GrayText;
-    }
-    /* A dot would lose its fill, so it keeps its shape in the text colour;
-       the text or label beside it carries the state. */
-    .ui-dot {
-      forced-color-adjust: none;
-      background: CanvasText;
     }
     .ui-bottom-bar-item[aria-current="page"],
     .ui-bottom-bar-item[aria-current="page"] > svg { color: Highlight; }
@@ -2360,14 +1787,11 @@
        target wins. A block with no height at rest falls back to 0px, since
        max() takes no auto. */
     .ui-button:where(:not(.ui-button-icon-compact)) { min-block-size: max(var(--ui-button-size, var(--ui-control-height)), var(--ui-touch-target)); }
-    .ui-chip { min-block-size: max(var(--ui-chip-size, 0px), var(--ui-touch-target)); }
     :is(a, button).ui-list-item { min-block-size: max(var(--ui-list-item-size, 0px), var(--ui-touch-target)); }
-    :is(a, button).ui-card { min-block-size: max(var(--ui-card-size, 0px), var(--ui-touch-target)); }
     .ui-field :is(input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])), select) { min-block-size: max(var(--ui-field-size, var(--ui-control-height)), var(--ui-touch-target)); }
     .ui-toggle-row { min-block-size: max(var(--ui-toggle-row-size, var(--ui-control-height)), var(--ui-touch-target)); }
     .ui-choice { min-block-size: max(var(--ui-choice-size, var(--ui-control-height)), var(--ui-touch-target)); }
     .ui-tab { min-block-size: max(var(--ui-tab-size, var(--ui-control-height)), var(--ui-touch-target)); }
-    .ui-disclosure > summary { min-block-size: max(var(--ui-disclosure-size, var(--ui-control-height)), var(--ui-touch-target)); }
     .ui-menu-item { min-block-size: max(var(--ui-menu-item-size, var(--ui-control-height)), var(--ui-touch-target)); }
     .ui-control-row { min-block-size: var(--ui-touch-target); }
     .ui-button-icon:where(:not(.ui-button-icon-compact)) {
