@@ -8,11 +8,8 @@ import { collapseCreditOnPhone } from './map-panel.js';
 import { DEFAULT_CONFIG, getShowField, isImperial } from '../prefs.js';
 import { addTileLayersToMap, applyCoverMinZoom, cleanupMap, createMap, mapScheduler } from './map-layers.js';
 import {
-  WAYPOINT_PLACEHOLDER_ICON, attachWaypointHandlers, makeWaypointIcon,
-} from './map-markers.js';
-import {
-  MAX_ELEV_POINTS, STEADY_LINE, adjustTrailStrokes, applyNonScalingStroke, bindTrailStrokeMotion,
-  decimateCoords, fetchGpxText, parseGpxTracks, simplifyRouteForZoom,
+  STEADY_LINE, adjustTrailStrokes, applyNonScalingStroke, bindTrailStrokeMotion, fetchGpxText,
+  parseGpxTracks, simplifyRouteForZoom,
 } from './route-layer.js';
 import { DIFFICULTY_LABELS, findRouteByKey, openEditTrailMetadataModal, routeIsMoving } from '../routes/route-meta.js';
 import { getTrailWeightFactor } from '../theme.js';
@@ -30,6 +27,52 @@ import { parseXml } from '../trusted-types.js';
 /** @typedef {{ distance: number, gain: number, loss: number, maxEle: number }} TrackStats */
 /** @typedef {ReturnType<typeof mapScheduler>} MapScheduler */
 /** @typedef {{ type: 'Feature', geometry: { type: 'LineString', coordinates: Array<Array<number | null>> }, properties: {} }} ElevFeature */
+
+// Waypoint rendering helpers. leaflet-gpx skips creating a marker if
+// wptIcons[''] is null (just logs a warning), so we feed it a
+// placeholder icon to trigger its 'addpoint' event, then replace the
+// icon with a fresh per-waypoint instance and close the popup it
+// auto-opens during construction. Sharing one L.divIcon across many
+// markers caused stale popup content (rendered as "[object Object]"
+// for waypoints past the first) when we tried supplying it directly.
+function makeWaypointIcon() {
+  return L.divIcon({
+    className: 'gpx-waypoint-icon',
+    iconSize: [10, 10],
+    iconAnchor: [5, 5],
+    html: '',
+  });
+}
+const WAYPOINT_PLACEHOLDER_ICON = makeWaypointIcon();
+/** @param {LeafletLayer} gpxLayer */
+function attachWaypointHandlers(gpxLayer) {
+  gpxLayer.on('addpoint', function(/** @type {any} */ e) {
+    if (e.point_type !== 'waypoint') return;
+    const m = e.point;
+    const symEl = e.element && (e.element.getElementsByTagName('sym')[0]);
+    m._ferdSym = symEl ? symEl.textContent.trim() : '';
+    try { m.setIcon(makeWaypointIcon()); } catch (_) {}
+    try { m.closePopup(); } catch (_) {}
+  });
+}
+
+// Detail-view elevation series are strided to at most this many samples;
+// the profile is unchanged at chart resolution.
+const MAX_ELEV_POINTS = 3000;
+// Uniform-stride decimation keeping the first and last sample.
+/**
+ * @template T
+ * @param {T[]} coords
+ * @param {number} max
+ * @returns {T[]}
+ */
+function decimateCoords(coords, max) {
+  if (!Array.isArray(coords) || coords.length <= max) return coords;
+  const step = (coords.length - 1) / (max - 1);
+  const out = [];
+  for (let i = 0; i < max; i++) out.push(coords[Math.round(i * step)]);
+  return out;
+}
 
 /**
  * @param {string} xmlText

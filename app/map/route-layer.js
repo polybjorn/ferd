@@ -140,23 +140,6 @@ export function applyNonScalingStroke(layer) {
 // many vertices as the screen can resolve there. Zoomed out to a whole
 // continental route that's a few hundred points; zoomed in it restores detail.
 const SIMPLIFY_TOLERANCE = 1.3;
-// Detail-view elevation series are strided to at most this many samples;
-// the profile is unchanged at chart resolution.
-export const MAX_ELEV_POINTS = 3000;
-// Uniform-stride decimation keeping the first and last sample.
-/**
- * @template T
- * @param {T[]} coords
- * @param {number} max
- * @returns {T[]}
- */
-export function decimateCoords(coords, max) {
-  if (!Array.isArray(coords) || coords.length <= max) return coords;
-  const step = (coords.length - 1) / (max - 1);
-  const out = [];
-  for (let i = 0; i < max; i++) out.push(coords[Math.round(i * step)]);
-  return out;
-}
 /** @param {any[]} latlngs @param {number} zoom */
 function simplifyRouteLatLngs(latlngs, zoom) {
   if (!Array.isArray(latlngs) || latlngs.length < 50) return latlngs;
