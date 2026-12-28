@@ -1,4 +1,4 @@
-/* ui.css 1.28.0 cut to section field field-row control-row hint empty check toggle-row choice-list collapse button button-icon search badge list-item grid kv banner dialog dialog-sheet dialog-top dialog-fullscreen bottom-bar tabs menu toast: shared building blocks for menus, modals and forms.
+/* ui.css 1.28.1 cut to section field field-row control-row hint empty check toggle-row choice-list collapse button button-icon search badge list-item grid kv banner dialog dialog-sheet dialog-top dialog-fullscreen bottom-bar tabs menu toast: shared building blocks for menus, modals and forms.
    SPDX-FileCopyrightText: 2026 Bjørn A. Andersen
    SPDX-License-Identifier: MIT
    From bjorn/ui-foundation; a vendored copy is replaced from a tag there,
@@ -612,14 +612,16 @@
   /* Physical, as a tick does not mirror in a right-to-left page. */
   .ui-check:checked::after {
     content: '';
+    box-sizing: border-box;
     position: absolute;
-    inset-block-start: 1px;
-    left: 4px;
-    inline-size: 4px;
-    block-size: 8px;
+    inset: 0;
+    inline-size: 6px;
+    block-size: 10px;
+    margin: auto;
     border: solid var(--ui-surface);
     border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
+    /* A turned corner hangs below its own centre, so it is lifted to match. */
+    transform: translateY(-1.4px) rotate(45deg);
   }
   .ui-check:focus-visible {
     outline: var(--ui-focus-width) solid var(--ui-focus-color);
