@@ -121,7 +121,7 @@ jobs:
       # line of ui.css, so vendoring a new copy moves the tools in the same commit.
       - name: Fetch ui-foundation
         run: |
-          version=$(sed -n '1s/^\/\* ui\.css \([0-9.]*\):.*/\1/p' ui.css)
+          version=$(sed -n '1s/^\/\* ui\.css \([0-9.]*\)[ :].*/\1/p' ui.css)
           git clone -q --depth 1 --branch "v$version" "$GITHUB_SERVER_URL/bjorn/ui-foundation.git" "${RUNNER_TEMP:-/tmp}/ui-foundation"
       # What stays off the scales: hairline and negative offsets, px paired with a
       # fixed box, reserved icon room, and the webview notice, which has to work
