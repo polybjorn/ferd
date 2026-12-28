@@ -20,9 +20,19 @@ def _area_source(key: str, value: object) -> str:
   return value
 
 
+def _area_relation(key: str, value: object):
+  if value is None:
+    return _OMIT
+  # The upper bound is the largest integer a browser reads back unchanged.
+  if not isinstance(value, int) or isinstance(value, bool) or not 0 < value < 2**53:
+    raise ValidationError(f"{key} must be a positive integer")
+  return value
+
+
 AREA_FIELDS = {key: PLACE_FIELDS[key] for key in ("visited", "id", "category", "note", "local_name")}
 
 AREA_FIELDS["source"] = _area_source
+AREA_FIELDS["relation"] = _area_relation
 
 AREA_ALL = AREA_REQUIRED | set(AREA_FIELDS)
 

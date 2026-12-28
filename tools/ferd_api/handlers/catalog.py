@@ -125,23 +125,34 @@ class CatalogMixin:
       s = e.get("sources") if isinstance(e, dict) else None
       return s[0] if isinstance(s, list) and s and isinstance(s[0], str) else None
 
+    def wikidata_id(e):
+      v = e.get("wikidata") if isinstance(e, dict) else None
+      return v if isinstance(v, str) else None
+
     def do_add():
       existing = load_json_file(catalog_path, expected_type=list, required=False, label="catalog.local.json")
       names = {e["name"] for e in existing if isinstance(e, dict) and isinstance(e.get("name"), str)}
-      # Dedup by primary source URL as well as name, matching how imports are
-      # linked client-side: two entries sharing a source are the same place
-      # even under different display names.
-      sources = {primary_source(e) for e in existing}
-      sources.discard(None)
+      ids = {wikidata_id(e) for e in existing} - {None}
+      # Two entries sharing a primary source are the same place even under
+      # different display names, unless their Wikidata IDs differ: one article
+      # can cover two sites. Maps each source to the IDs that use it.
+      sources = {}
+      for e in existing:
+        sources.setdefault(primary_source(e), set()).add(wikidata_id(e))
+      sources.pop(None, None)
       for e in cleaned:
         psrc = primary_source(e)
-        if e["name"] in names or (psrc is not None and psrc in sources):
+        wid = wikidata_id(e)
+        same_source = psrc in sources and (wid is None or None in sources[psrc])
+        if e["name"] in names or wid in ids or same_source:
           state["skipped"] += 1
           continue
         existing.append(e)
         names.add(e["name"])
+        if wid is not None:
+          ids.add(wid)
         if psrc is not None:
-          sources.add(psrc)
+          sources.setdefault(psrc, set()).add(wid)
         state["added"] += 1
       write_json_file(catalog_path, existing)
       state["total"] = len(existing)

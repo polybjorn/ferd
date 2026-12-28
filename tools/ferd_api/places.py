@@ -17,6 +17,7 @@ from .store import put_item, transaction
 PLACE_REQUIRED = {"name", "lat", "lon"}
 
 PLACE_ID_RE = re.compile(r"^[0-9a-f]{8}$")
+WIKIDATA_ID_RE = re.compile(r"Q[1-9][0-9]{0,11}")
 
 
 def _place_text(max_len: int):
@@ -90,6 +91,14 @@ def _place_image_focus(key: str, v: object):
   if not re.match(r"^(top|bottom|center|left|right|\d{1,3}%\s+\d{1,3}%)$", stripped):
     raise ValidationError("image_focus must be one of top/bottom/center/left/right or 'N% N%'")
   return stripped
+
+
+def _place_wikidata(key: str, v: object):
+  if v is None or v == "":
+    return _OMIT
+  if not isinstance(v, str) or not WIKIDATA_ID_RE.fullmatch(v):
+    raise ValidationError("wikidata must be a Wikidata item ID such as Q1584841")
+  return v
 
 
 def _place_date_visited(key: str, v: object):
@@ -219,6 +228,7 @@ PLACE_FIELDS = {
   # hide already-imported entries in Browse and to offer "Update from catalog"
   # when the upstream entry diverges.
   "from_catalog": _place_text(200),
+  "wikidata": _place_wikidata,
   "image_focus": _place_image_focus,
   # "<author>, <licence>" for the image, shown under it as its licence asks.
   "image_credit": _place_text(300),

@@ -73,6 +73,7 @@ export const DATA_FILES = { siteConfig: 'site-config.json' };
  * @property {string} [date_visited] YYYY-MM-DD
  * @property {number} [rating] 1-5
  * @property {string} [from_catalog]
+ * @property {string} [wikidata] Wikidata item ID, such as 'Q1584841'
  * @property {Object<string, any>} [catalog_skip]
  * @property {string} [_slug] set by assignPlaceSlugs, never by the server
  */
@@ -88,6 +89,7 @@ export const DATA_FILES = { siteConfig: 'site-config.json' };
  * @property {string} [note]
  * @property {string} [local_name]
  * @property {string} [source] 'osm' for an OpenStreetMap boundary
+ * @property {number} [relation] OpenStreetMap relation the boundary came from
  */
 
 /**

@@ -1637,6 +1637,24 @@ class TestAdmin(unittest.TestCase):
       status, _ = self.user_c.request("GET", path)
       self.assertEqual(status, 403)
 
+  def test_catalog_add_skips_duplicates(self):
+    self.addCleanup(self.c.request, "POST", "/api/admin/catalog/clear", {})
+
+    def add(name, source, wikidata=None):
+      entry = {"name": name, "lat": 40.6, "lon": 22.9, "sources": [source], "wikidata": wikidata}
+      status, body = self.c.request("POST", "/api/admin/catalog/add", {"entries": [entry]})
+      self.assertEqual(status, 200, body)
+      return body["added"]
+
+    shared, other = "https://example.org/shared", "https://example.org/other"
+    self.assertEqual(add("Arch", shared, "Q1"), 1)
+    self.assertEqual(add("Arch", other, "Q9"), 0, "same name")
+    self.assertEqual(add("Arch again", other, "Q1"), 0, "same ID")
+    self.assertEqual(add("No ID", shared), 0, "shared source, one ID missing")
+    self.assertEqual(add("Rotunda", shared, "Q2"), 1, "shared source, two IDs")
+    self.assertEqual(add("Plain", other), 1)
+    self.assertEqual(add("Plain two", other, "Q3"), 0, "shared source, stored entry has no ID")
+
   def test_users_list_shape(self):
     status, body = self.c.request("GET", "/api/admin/users")
     self.assertEqual(status, 200)

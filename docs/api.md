@@ -126,7 +126,7 @@ All require `is_admin=1`. Audited.
 | `POST` | `/admin/settings/publishing` | `{mode: "open"\|"closed"}` | Site-wide publishing gate. Closing it does *not* auto-unpublish existing users; use the next endpoint. |
 | `POST` | `/admin/settings/catalog-baseline` | `{mode: "open"\|"closed"}` | Whether the shipped baseline catalog is merged into `/api/catalog`. Closed = only local additions served. Defaults to open. |
 | `POST` | `/admin/unpublish-all` | - | Force every user's `published` off. Returns `{affected}`. |
-| `POST` | `/admin/catalog/add` | `{entries: [place, ...]}` | Append places to the local catalog (see [catalog.md](catalog.md)). Dedup by `name`. Returns `{added, skipped, total}`. |
+| `POST` | `/admin/catalog/add` | `{entries: [place, ...]}` | Append places to the local catalog (see [catalog.md](catalog.md)). An entry is skipped when its `name` or `wikidata` is already there, or its first source is, unless both entries have a `wikidata` ID and the two differ. Returns `{added, skipped, total}`. |
 | `POST` | `/admin/catalog/delete` | `{names: ["...", ...]}` | Remove catalog entries by name. Returns `{removed, total}`. |
 | `POST` | `/admin/catalog/clear` | - | Empty the local catalog. Returns `{removed, total: 0}`. |
 | `POST` | `/admin/catalog/hide` | `{name: str, hidden: bool}` | Hide (or restore) one shipped catalog entry. Hidden entries are filtered from `/api/catalog` for everyone. |
@@ -178,12 +178,13 @@ These sit at the site root, not under `/api`.
 
 Required: `name`, `lat`, `lon`. Optional: `category`, `country`, `visited`, `note`, `sources` (array of `http(s)` URLs, max 20, each max 500 chars), `image` (single `http(s)` URL, max 1000 chars), `local_name`, `tags` (array of free-form labels, same format as route tags: `[a-zA-Z0-9][a-zA-Z0-9-]{0,31}`, max 10, deduped case-insensitively), `date_visited` (YYYY-MM-DD), `rating` (1-5). `country_code` is set by the server from `country` (its ISO 3166-1 alpha-2 code, or left out when the name does not match the table in `vendor/natural-earth/country-names.json`); a client value is accepted and replaced. A missing or empty `category` is stored as "uncategorized" (the field is stripped). Anything else is rejected.
 
-Five more optional fields are managed by the server or the catalog flow rather than typed in by hand:
+Six more optional fields are managed by the server or the catalog flow rather than typed in by hand:
 
 - `id` - 8-char hex, picked by the client that creates the place and stable for its life. The server sets it from the change's `id`.
 - `image_focus` - crop anchor for the popup image (`top`/`bottom`/`left`/`right`/`center` or `"X% Y%"`). The app drops it when `image` changes; the server stores what it is sent.
 - `image_credit` - author and licence of the image, such as `"Jane Doe, CC BY-SA 4.0"` (max 300 chars), shown under the popup image. Catalog entries carry it; the app drops it when `image` changes.
 - `from_catalog` - name of the catalog entry this place was imported from (max 200 chars). Drives the imported-already indicator in Browse.
+- `wikidata` - Wikidata item ID of the place, such as `"Q1584841"`. `null` or an empty string drops it.
 - `catalog_skip` - object (max 20 keys) recording catalog fields the user dismissed, mapped to the catalog value at dismiss time, so the same diff doesn't resurface. Values are JSON scalars or lists (max 50 items).
 
 **Area object** (as returned by `/areas` and sent as an `area` change to `/sync/batch`):
@@ -193,7 +194,7 @@ Five more optional fields are managed by the server or the catalog flow rather t
   "note": "...", "geometry": { "type": "Polygon", "coordinates": [[[8.1, 61.4], [8.6, 61.4], [8.6, 61.7], [8.1, 61.4]]] } }
 ```
 
-Required: `name`, `geometry`. Optional: `category`, `visited`, `note`, `local_name`, `source`. `source` is `"osm"` for a boundary from OpenStreetMap, and the map then credits OpenStreetMap while the area shows. `visited` is the manual tick; the app also shows an area as visited when a place inside is visited or a route inside is completed. `geometry` is a GeoJSON `Polygon` or `MultiPolygon` in WGS84 with closed rings and at most 20,000 positions. The app simplifies an imported file to about 5,000 before it sends it.
+Required: `name`, `geometry`. Optional: `category`, `visited`, `note`, `local_name`, `source`, `relation`. `relation` is the number of the OpenStreetMap relation the boundary came from, a positive integer. `source` is `"osm"` for a boundary from OpenStreetMap, and the map then credits OpenStreetMap while the area shows. `visited` is the manual tick; the app also shows an area as visited when a place inside is visited or a route inside is completed. `geometry` is a GeoJSON `Polygon` or `MultiPolygon` in WGS84 with closed rings and at most 20,000 positions. The app simplifies an imported file to about 5,000 before it sends it.
 
 **Route metadata entry** (one value in `metadata.json`, keyed by `Region/Route` or `Route`):
 

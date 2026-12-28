@@ -129,6 +129,7 @@ export function editPlacePayload(v, place, show) {
   if ('error' in r) return r;
   const out = r.payload;
   if (place.from_catalog) out.from_catalog = place.from_catalog;
+  if (place.wikidata) out.wikidata = place.wikidata;
   if (!show('local-name') && place.local_name) out.local_name = place.local_name;
   if (!show('note') && place.note) out.note = place.note;
   if (!show('image') && place.image) out.image = place.image;

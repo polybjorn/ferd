@@ -96,14 +96,14 @@ test('a hidden optional field is not read from the form', () => {
 
 test('an edit keeps what a hidden field or the form cannot show', () => {
   const stored = {
-    from_catalog: 'Keep', local_name: 'L', note: 'N', image: 'I', tags: ['t'], image_focus: [1, 2],
+    from_catalog: 'Keep', wikidata: 'Q42', local_name: 'L', note: 'N', image: 'I', tags: ['t'], image_focus: [1, 2],
     date_visited: 'D', rating: 5,
   };
   const v = place({ visited: true });
   const p = api.editPlacePayload(v, stored, none).payload;
   assert.deepEqual(p, {
     name: 'Keep', lat: 59.12346, lon: 5.5, visited: true, category: 'castle', from_catalog: 'Keep',
-    local_name: 'L', note: 'N', image: 'I', tags: ['t'], image_focus: [1, 2], date_visited: 'D', rating: 5,
+    wikidata: 'Q42', local_name: 'L', note: 'N', image: 'I', tags: ['t'], image_focus: [1, 2], date_visited: 'D', rating: 5,
   });
 });
 
@@ -130,9 +130,9 @@ test('an area payload leaves empty and hidden fields out', () => {
 });
 
 test('an area edit replaces the area and keeps what the form hides', () => {
-  const stored = { geometry: { g: 1 }, note: 'N', local_name: 'L', source: 'osm' };
+  const stored = { geometry: { g: 1 }, note: 'N', local_name: 'L', source: 'osm', relation: 12 };
   assert.deepEqual(api.editAreaPayload(area({ visited: true }), stored, none), {
-    visited: true, name: 'Park', geometry: { g: 1 }, note: 'N', local_name: 'L', source: 'osm',
+    visited: true, name: 'Park', geometry: { g: 1 }, note: 'N', local_name: 'L', source: 'osm', relation: 12,
   });
   assert.deepEqual(api.editAreaPayload(area({ local_name: ' Parken ' }), { geometry: 1 }, all), {
     visited: false, name: 'Park', geometry: 1, local_name: 'Parken',

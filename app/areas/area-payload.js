@@ -67,6 +67,7 @@ export function editAreaPayload(v, area, show) {
   const local = areaLocalName(v, show, area.local_name);
   if (local) payload.local_name = local;
   if (area.source) payload.source = area.source;
+  if (area.relation) payload.relation = area.relation;
   return payload;
 }
 

@@ -138,6 +138,14 @@ class TestValidateArea(unittest.TestCase):
     with self.assertRaises(api.ValidationError):
       api.validate_area({"name": "A", "source": "<b>me</b>", "geometry": self.geometry()})
 
+  def test_area_relation(self):
+    out = api.validate_area({"name": "A", "relation": 1234, "geometry": self.geometry()})
+    self.assertEqual(out["relation"], 1234)
+    self.assertNotIn("relation", api.validate_area({"name": "A", "relation": None, "geometry": self.geometry()}))
+    for bad in (0, -1, True, 1.5, "1234", 2**53):
+      with self.assertRaises(api.ValidationError, msg=bad):
+        api.validate_area({"name": "A", "relation": bad, "geometry": self.geometry()})
+
   def test_area_keeps_local_name(self):
     out = api.validate_area({"name": "Hiroshima Prefecture", "local_name": "広島県", "geometry": self.geometry()})
     self.assertEqual(out["local_name"], "広島県")
@@ -509,6 +517,10 @@ class TestValidatePlaceMessages(unittest.TestCase):
     for bad in ("ABCDEF12", "abc", 12345678):
       self.assertMessage(self.minimal(id=bad), "id must be an 8-char hex string")
 
+  def test_wikidata(self):
+    for bad in ("q42", "42", "Q0", "Q", "Q42\n", " Q42", "Q" + "1" * 13, "P31", 42):
+      self.assertMessage(self.minimal(wikidata=bad), "wikidata must be a Wikidata item ID such as Q1584841")
+
   def test_full_normalized_output(self):
     # Pins the returned shape for every field so a rewrite of the output
     # builder cannot drop or reshape one.
@@ -517,26 +529,26 @@ class TestValidatePlaceMessages(unittest.TestCase):
       "country": " NO ", "visited": True, "note": " n ", "local_name": " l ",
       "sources": ["https://a.b"], "date_visited": "2024-01-02", "rating": 3,
       "image": " https://i.b/x.jpg ", "image_focus": " 10% 20% ", "tags": ["a", "A", "b"],
-      "from_catalog": " Cat ", "catalog_skip": {"note": "x"},
+      "from_catalog": " Cat ", "wikidata": "Q42", "catalog_skip": {"note": "x"},
     })
     self.assertEqual(out, {
       "name": "N", "lat": 1.0, "lon": -2.0, "visited": True, "id": "0123abcd",
       "category": "c", "country": "NO", "country_code": "NO", "note": "n", "local_name": "l",
-      "sources": ["https://a.b"], "image": "https://i.b/x.jpg", "from_catalog": "Cat",
+      "sources": ["https://a.b"], "image": "https://i.b/x.jpg", "from_catalog": "Cat", "wikidata": "Q42",
       "image_focus": "10% 20%", "date_visited": "2024-01-02", "rating": 3,
       "catalog_skip": {"note": "x"}, "tags": ["a", "b"],
     })
     # Key order is what lands in places.json.
     self.assertEqual(list(out), [
       "name", "lat", "lon", "visited", "id", "category", "country", "country_code", "note", "local_name",
-      "sources", "image", "from_catalog", "image_focus", "date_visited", "rating",
+      "sources", "image", "from_catalog", "wikidata", "image_focus", "date_visited", "rating",
       "catalog_skip", "tags",
     ])
     # Nulls and empties are dropped rather than stored, except a string
     # field set to "", which is kept as "".
     out = api.validate_place(self.minimal(
       id="", category="", country=None, note=None, local_name=None, image="",
-      image_focus="", date_visited="", rating="", tags=[], from_catalog=None, catalog_skip={},
+      image_focus="", date_visited="", rating="", tags=[], from_catalog=None, wikidata="", catalog_skip={},
     ))
     self.assertEqual(out, {"name": "Test", "lat": 1.0, "lon": 2.0, "visited": False, "image": ""})
 
@@ -548,7 +560,7 @@ class TestValidatePlaceMessages(unittest.TestCase):
     self.assertEqual(api.PLACE_ALL, api.PLACE_REQUIRED | api.PLACE_OPTIONAL)
     self.assertEqual(api.PLACE_OPTIONAL, {
       "id", "category", "country", "country_code", "visited", "note", "sources", "local_name",
-      "date_visited", "rating", "image", "image_focus", "image_credit", "tags", "from_catalog", "catalog_skip",
+      "date_visited", "rating", "image", "image_focus", "image_credit", "tags", "from_catalog", "wikidata", "catalog_skip",
     })
 
 
