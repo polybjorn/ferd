@@ -1397,6 +1397,9 @@ body.signin-only #app {
   box-shadow: 0 2px 8px var(--shadow) !important;
 }
 .leaflet-popup-tip { background: var(--surface) !important; }
+.leaflet-popup-tip-container { translate: var(--tip-slide, 0); }
+.leaflet-popup.popup-below { top: var(--popup-top); }
+.popup-below .leaflet-popup-tip-container { bottom: 100%; margin-bottom: -1px; rotate: 180deg; }
 .leaflet-popup-content { font-size: var(--ui-text-sm); font-weight: 300; margin: 10px 14px; position: relative; min-width: 220px; }
 .leaflet-popup-content a { color: var(--accent); }
 .leaflet-popup-content .popup-name {

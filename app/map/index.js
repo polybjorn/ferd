@@ -7,7 +7,7 @@ import { state } from '../core.js';
 import { DIALOG_STYLES, loadStyle } from '../lazy-open.js';
 import { t } from '../i18n.js';
 import { AppError, html as vhtml, mountPage } from '../view.js';
-import { addTilePicker } from './map-layers.js';
+import { addTilePicker, worldBounds } from './map-layers.js';
 import { playEnter, playLeave } from './map-actions.js';
 import { rebuildMapFilterPanel } from './map-panel.js';
 import { applyMapFilters } from './place-layer.js';
@@ -125,9 +125,14 @@ export function fitAddedAreas(before) {
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
 }
 
-// A popup opened under the list column would be hidden by it, so popups keep
-// clear of the width it covers.
-/** @param {number} px */
-export function setMapCover(px) {
-  if (typeof L !== 'undefined') L.Popup.prototype.options.autoPanPaddingTopLeft = px ? [px + 10, 5] : null;
+// Called as the list column opens and closes, to move the map's west limit.
+export function setMapCover() {
+  const map = state.currentMap;
+  if (!map || !map._loaded) return;
+  const bounds = worldBounds();
+  const past = map.project(bounds.getNorthWest()).x - map.getPixelBounds().min.x;
+  if (past <= 0) { map.setMaxBounds(bounds); return; }
+  // Slides back first: the new limit would move the view there in one jump.
+  map.once('moveend', () => map.setMaxBounds(worldBounds()));
+  map.panBy([Math.ceil(past), 0]);
 }

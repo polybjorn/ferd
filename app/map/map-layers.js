@@ -1,4 +1,4 @@
-import { state } from '../core.js';
+import { coveredLeft, state } from '../core.js';
 import { t } from '../i18n.js';
 import { BASE_LAYER_NAMES, getDefaultTileLayer, getShowTilePicker } from '../prefs.js';
 import { enableWheelZoom } from './map-wheel.js';
@@ -463,6 +463,65 @@ export function rideZoomAnim(map, canvas, e) {
   L.DomUtil.setTransform(canvas, offset, scale);
 }
 
+// Leaflet pans the map until an opened card fits. At the edge of the world the
+// map has nowhere to go, so there the card slides along its pin instead, and
+// one too tall for the room above opens below.
+const CARD_GAP = 5;
+// Leaflet's own margin for the tip.
+const TIP_HEIGHT = 20;
+if (window.L && L.Popup) {
+  const { _updatePosition } = L.Popup.prototype;
+  L.Popup.include({
+    _updatePosition() {
+      _updatePosition.call(this);
+      // Leaflet hangs every card by its bottom edge.
+      if (this._map && this._opensBelow) this._container.style.bottom = 'auto';
+    },
+    _adjustPan() {
+      if (!this.options.autoPan) return;
+      const map = this._map, card = this._container;
+      if (map._panAnim) map._panAnim.stop();
+      this._ownOffset ??= L.point(this.options.offset);
+      const { x: offsetX, y: offsetY } = this._ownOffset;
+      const anchor = L.point(this._getAnchor());
+      const belowY = this.options.belowY ?? -offsetY - 2 * anchor.y;
+      const pin = map.latLngToContainerPoint(this._latlng).add(anchor);
+      const size = map.getSize(), zoom = map.getZoom();
+      const width = card.offsetWidth, height = card.offsetHeight + TIP_HEIGHT;
+      const covered = coveredLeft();
+
+      /** @param {number} start @param {number} length @param {number} lo @param {number} hi */
+      const toFit = (start, length, lo, hi) => {
+        const over = Math.max(0, start + length - hi);
+        return start - over < lo ? start - lo : over;
+      };
+      const wantX = toFit(pin.x + offsetX - width / 2, width, covered + (covered ? 10 : CARD_GAP), size.x - CARD_GAP);
+      const wantY = (/** @type {number} */ top) => toFit(top, height, CARD_GAP, size.y - CARD_GAP);
+      const centre = map.project(map.getCenter(), zoom);
+      /** How far the map can really pan. @param {number} y */
+      const reach = y => map.project(map.heldCenter(map.unproject(centre.add([wantX, y]), zoom), zoom), zoom).subtract(centre);
+
+      const above = wantY(pin.y + offsetY - height);
+      let pan = reach(above);
+      const pinTop = pin.y - pan.y;
+      const below = pan.y - above > 1 && size.y - pinTop > pinTop;
+      if (below) pan = reach(wantY(pin.y + belowY));
+      // The tip stays on the pin, so the card stops before its rounded corner.
+      const most = Math.max(0, width / 2 - 30);
+      const slide = Math.round(Math.max(-most, Math.min(most, pan.x - wantX)));
+
+      L.setOptions(this, { offset: L.point(offsetX + slide, offsetY) });
+      this._opensBelow = below;
+      card.classList.toggle('popup-below', below);
+      card.style.setProperty('--popup-top', belowY + TIP_HEIGHT + 'px');
+      card.style.setProperty('--tip-slide', -slide + 'px');
+      this._updatePosition();
+      pan = pan.round();
+      if (pan.x || pan.y) map.fire('autopanstart').panBy(pan);
+    },
+  });
+}
+
 // Every gesture and animation sets the view through _move or _animateZoom.
 // Leaflet lets a pinch or a wheel leave the bounds and then pans back once the
 // zoom has ended, a second movement that takes pins and lines with it. Held
@@ -482,6 +541,7 @@ function holdViewInBounds(map) {
     const y = clamp(c.y, min.y, max.y);
     return x === c.x && y === c.y ? center : map.unproject([x, y], zoom);
   };
+  map.heldCenter = held;
   const { _move, _animateZoom } = L.Map.prototype;
   map._move = function(/** @type {any} */ center, zoom = map._zoom, /** @type {any[]} */ ...rest) {
     return _move.call(map, held(center, zoom), zoom, ...rest);
@@ -506,6 +566,12 @@ function startZoomTogether(map) {
   };
 }
 
+// Beside the list column the map can go further west, or a pin near that edge
+// of the world could never come out from under it.
+export function worldBounds() {
+  return L.latLngBounds([[-90, coveredLeft() ? -290 : -200], [90, 200]]);
+}
+
 // The home map and a route's own map move by the same rules, so a fix to how
 // layers follow the tiles reaches both.
 /** @returns {any} */
@@ -513,7 +579,7 @@ export function createMap() {
   const map = L.map('map', {
     zoomControl: true,
     attributionControl: false,
-    maxBounds: [[-90, -200], [90, 200]],
+    maxBounds: worldBounds(),
     maxBoundsViscosity: 1.0,
     // A pinch stops at the zoom limits instead of passing them and springing
     // back.

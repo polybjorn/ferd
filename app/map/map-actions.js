@@ -83,9 +83,12 @@ export function placePopupContent(map, place) {
  * @param {Place} place
  */
 export function openPlacePopup(map, place) {
-  const lift = (getPinStyle() === 'tag' ? 0 : placeMarkerRadius(getMarkerSize())) + MARK_HALO;
-  const offsetY = L.Popup.prototype.options.offset[1] - lift;
-  return L.popup({ closeButton: false, offset: [0, offsetY] })
+  const style = getPinStyle(), size = getMarkerSize(), radius = placeMarkerRadius(size);
+  const above = (style === 'tag' ? 0 : radius) + MARK_HALO;
+  // A flag's pole and a pin's needle hang below the point.
+  const below = (style === 'tag' ? size * 1.1 : style === 'pin' ? size : radius) + MARK_HALO;
+  const gap = L.Popup.prototype.options.offset[1];
+  return L.popup({ closeButton: false, offset: [0, gap - above], belowY: below - gap })
     .setLatLng([place.lat, place.lon])
     .setContent(placePopupContent(map, place))
     .openOn(map);

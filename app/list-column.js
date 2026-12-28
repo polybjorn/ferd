@@ -21,7 +21,7 @@ export function listColumnOpen() { return column()?.dataset.kind || ''; }
 export function dropListColumn() {
   column()?.remove();
   state._listFilter = null;
-  setMapCover(0);
+  setMapCover();
 }
 
 /** @param {string} kind @param {string} title */
@@ -47,7 +47,7 @@ export function prepareListColumn(kind, title) {
   if (heading) heading.textContent = title;
   if (state._listFilter) { state._listFilter = null; applyMapFilters(); }
   liftPlace(null);
-  setMapCover(el.offsetWidth);
+  setMapCover();
   setActiveTab(kind, 'map');
   setCrumb('');
 }
