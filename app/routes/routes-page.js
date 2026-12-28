@@ -11,7 +11,7 @@ import { listView } from '../history.js';
 import { enterList, listColumnOpen, openEntry } from '../list-column.js';
 import { attachContextMenu } from '../context-menu.js';
 import { openAddModal } from '../lazy-open.js';
-import { EmptyList, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
+import { EmptyList, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, ListTop, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
 import { Fragment, html, mountPage, useEffect, useRef, useState } from '../view.js';
 import { t, compareNames } from '../i18n.js';
 
@@ -155,7 +155,7 @@ function RoutesPage() {
     patch({ search: '', status: 'all', region: 'all', difficulty: 'all', rating: 'all', tags: [] });
   };
 
-  return html`<${ListTabs} current="routes" /><${IndexControls} placeholder=${t('routes.filter')} search=${f.search} onSearch=${(/** @type {string} */ v) => patch({ search: v })}
+  return html`<${ListTop}><${ListTabs} current="routes" /><${IndexControls} placeholder=${t('routes.filter')} search=${f.search} onSearch=${(/** @type {string} */ v) => patch({ search: v })}
     count=${filtered.length} kind="routes" onView=${() => patch({})} active=${filterCount > 0} onClear=${clear}
     filterChildren=${html`<${Fragment}>
       <${FilterSelect} id="filter-status" value=${f.status} label=${t('lists.status')} onChange=${(/** @type {string} */ v) => patch({ status: v })}>
@@ -182,7 +182,7 @@ function RoutesPage() {
         <option value="region">${t('routes.groupByRegion')}</option>
         <option value="letter">${t('lists.groupByLetter')}</option>
       </select>
-    <//>`} />
+    <//>`} /><//>
     <${HiddenOnMap} count=${passing.length - filtered.length} onShow=${() => patch({})} />
     <div class=${'region-grid' + (view === 'grid' ? ' list-rows' : ' view-' + view)} id="trails-list-mount">
       ${!entries.length && html`<${EmptyList} text=${t('routes.empty')} action=${t('add.titleRoute')} onAction=${canAdd && (() => openAddModal(null, 'route'))} />`}

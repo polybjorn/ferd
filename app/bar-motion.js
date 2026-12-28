@@ -1,8 +1,9 @@
 // The phone bar gets out of the way while the content moves. Panning or
 // zooming the map sends it down until the map is tapped, so a map being looked
 // at stays fullscreen, and a tap on the bare map sends it down too; a list
-// sends it down while scrolling down and brings it back on scrolling up. A new
-// view always brings it back. CSS acts on the class only at phone width, so a
+// sends it down while scrolling down and brings it back on scrolling up, and the
+// list's title and controls (ListTop) leave and return with it. A new view
+// always brings both back. CSS acts on the class only at phone width, so a
 // wider screen ignores it.
 
 // A finger at rest still reports a few pixels of scroll, which would make the
@@ -18,6 +19,7 @@ const body = document.body;
 /** @param {boolean} away */
 function setAway(away) {
   body.classList.toggle('bar-away', away);
+  if (!away) body.classList.remove('top-away');
 }
 
 /** @param {Event} e */
@@ -72,9 +74,14 @@ if (app) {
   let lastY = 0;
   app.addEventListener('scroll', () => {
     const y = app.scrollTop;
+    body.classList.toggle('list-scrolled', y > 0);
     if (Math.abs(y - lastY) < SCROLL_SLACK) return;
     // At the top, or in iOS's overscroll above it, the bar always shows.
-    setAway(y > lastY && y > 0);
+    const away = y > lastY && y > 0;
+    setAway(away);
+    // Any sooner and it would leave a gap where it stands above the list.
+    const top = away && app.querySelector('.list-top');
+    if (top && y >= top.clientHeight) body.classList.add('top-away');
     lastY = y;
   }, { passive: true });
   // A list page comes back where it was left (view.js), which is not a scroll.
@@ -82,5 +89,8 @@ if (app) {
   window.addEventListener('hashchange', () => { lastY = app.scrollTop; setAway(false); });
   app.addEventListener('scrollrestore', () => { lastY = app.scrollTop; });
 }
-// A keyboard user tabbing into the hidden bar must see where focus went.
+// A keyboard user tabbing into hidden controls must see where focus went.
+app?.addEventListener('focusin', e => {
+  if (e.target instanceof Element && e.target.closest('.list-top')) setAway(false);
+});
 document.getElementById('bottom-bar')?.addEventListener('focusin', () => setAway(false));

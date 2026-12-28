@@ -43,7 +43,7 @@ test('registers through the form and shows the new name', async ({ page, baseURL
 
   if (isPhone(info)) {
     await page.locator('#bar-you').click();
-    await expect(page.locator('.you-name strong')).toHaveText(username);
+    await expect(page.locator('#you-gear')).toHaveText(username);
   } else {
     await page.locator('#auth-menu-btn').click();
     await expect(page.locator('#auth-menu-head')).toHaveText(`Signed in as ${username}`);

@@ -656,8 +656,6 @@ const STRINGS = {
   'you.sharedMap': 'Viewing a shared map',
   'you.signIn': 'Sign in',
   'you.about': 'About',
-  'you.localMap': 'Local map',
-  'you.signedInAs': 'Signed in as',
   'you.noAccount': 'No account',
   'you.settings': 'Settings and account',
 

@@ -12,7 +12,7 @@ import {
   findCatalogUpdate, groupAndSort, isCatalogOrphan, letterBucket, openCatalogBulkUpdateModal,
   openCatalogUpdateModal, placesWithCatalogUpdates,
 } from '../places-list.js';
-import { categoryColour, EmptyList, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
+import { categoryColour, EmptyList, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, ListTop, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
 import { enterList, listColumnOpen, openEntry } from '../list-column.js';
 import { listView } from '../history.js';
 import { Fragment, html, mountPage, useEffect, useRef } from '../view.js';
@@ -207,7 +207,7 @@ function PlacesPage() {
     ${pending > 0 && html`<div class="filter-dropdown catalog-update-chip-wrap"><button type="button" class="filter-btn catalog-update-chip" id="catalog-update-review" onClick=${openCatalogBulkUpdateModal}>${t('places.reviewUpdates')}</button></div>`}
   </${IndexControls}>`;
 
-  return html`<${ListTabs} current="places" />${controls}
+  return html`<${ListTop}><${ListTabs} current="places" />${controls}<//>
     <${HiddenOnMap} count=${passing.length - filtered.length} onShow=${() => patch({})} />
     <div class=${'category-grid' + (view === 'grid' ? ' list-rows' : ' view-' + view)} id="place-list">
       ${!all.length && html`<${EmptyList} text=${t('places.empty')} action=${t('place.add')} onAction=${canAdd && (() => openAddModal(null, 'place'))} />`}

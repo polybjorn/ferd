@@ -3,11 +3,32 @@
 /* In the app layer the @layer line in app.css places, so a sheet added later
    keeps its place in the cascade. */
 @layer app {
-.you-gear.has-dot::after { top: 6px; right: 6px; }
+.you-gear.has-dot::after { top: calc(50% - 12px); right: -2px; box-shadow: 0 0 0 2px var(--bg); }
 /* The phone's Lists tabs. A wide screen has the lists in the nav, and its h1
    is the nav brand, so the phone's page titles hide there. */
 :is(.list-tabs, .phone-title) { display: none; }
+.list-top { display: contents; }
 @media (max-width: 600px) {
+  /* Pinned over the list, so it can come back without moving a row. Sticky
+     measures from inside the scroller's padding, which it has to cover too. */
+  .list-top {
+    display: block;
+    position: sticky;
+    top: calc(-1 * var(--ui-space-3));
+    z-index: var(--ui-z-sticky);
+    margin: calc(-1 * var(--ui-space-3)) calc(-1 * var(--ui-space-5)) calc(var(--ui-space-5) - var(--ui-space-3));
+    padding: var(--ui-space-3) var(--ui-space-5);
+    background: var(--bg);
+  }
+  .list-top > :last-child { margin-bottom: 0; }
+  .list-scrolled .list-top { box-shadow: 0 1px 0 var(--border), 0 4px 12px var(--shadow); }
+  /* An open filter or view menu hangs from it, so it stays for that. */
+  .top-away .list-top:not(:has([aria-expanded="true"])) { transform: translateY(-100%); box-shadow: none; }
+  /* A focused entry scrolls to below it. */
+  #app:has(.list-top) { scroll-padding-top: 8rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    .list-top { transition: transform var(--ui-duration-base) ease; }
+  }
   .list-tabs {
     display: flex;
     margin: 0 0 var(--ui-space-3);
@@ -47,36 +68,35 @@
   .list-tab:hover { color: var(--text); }
   .list-tab[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
 }
-/* You: who is signed in, with the menu's entries behind the gear. */
+/* You: the page's title, and the account's name with the menu's entries
+   behind it. */
 .you-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-3);
-  margin: 0 0 var(--ui-space-4);
+  gap: var(--ui-space-5);
+  margin: 0 0 var(--ui-space-3);
+  border-bottom: 1px solid var(--border);
 }
-.you-name { min-width: 0; margin: 0; font: inherit; }
-.you-name span { display: block; color: var(--muted); font-size: var(--ui-text-sm); }
-.you-name strong { display: block; color: var(--text); font-size: var(--ui-text-xl); overflow-wrap: anywhere; }
-/* Not a ui-button-icon-round even with --ui-button-fill: the block fixes the
-   icon at 1.25rem where the gear draws 22px, and its hover is a currentColor
-   ring where the gear darkens the border, and the ui layer outranks this one. */
+.you-title { flex: none; margin: 0; font-size: var(--ui-text-md); font-weight: 500; color: var(--text); }
 .you-gear {
   position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: var(--ui-touch-target);
-  height: var(--ui-touch-target);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: var(--ui-touch-target);
   padding: 0;
   color: var(--text);
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: var(--ui-radius-full);
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--ui-text-md);
   cursor: pointer;
 }
-.you-gear:hover { border-color: var(--muted); }
-.you-gear svg { width: 22px; height: 22px; }
+.you-gear:hover { color: var(--accent); }
+.you-gear span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.you-gear svg { flex: none; width: 20px; height: 20px; }
 .you-signin {
   max-width: 480px;
   margin: 0 auto;

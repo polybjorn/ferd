@@ -1,6 +1,7 @@
 // The map's filter panel (its Places and Routes tabs, a category row and the
 // status choice), the phone's Filters sheet in its place, and a list page's
-// filter popover with "Clear filters".
+// filter popover with "Clear filters". On a phone, a list's controls come and
+// go with the bottom bar.
 const { test, expect } = require('@playwright/test');
 const { fence, signIn, isPhone, dialog } = require('./helpers');
 
@@ -147,5 +148,75 @@ test('searching while the list is still fading in keeps the match visible', asyn
   await expect(page.locator('#result-count')).toHaveText('1');
   await expect(page.locator('.place-card').first()).toBeVisible();
 
+  expect(fenced.errors).toEqual([]);
+});
+
+test("a phone list's tabs and controls leave and return with the bottom bar", async ({ page, baseURL }, info) => {
+  test.skip(!isPhone(info), 'a wide screen keeps the controls in the column');
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  // Short enough for the seeded lists to scroll.
+  await page.setViewportSize({ width: 390, height: 420 });
+  await signIn(page, '#/places');
+
+  const top = page.locator('#app .list-top');
+  const bar = page.locator('#bar-lists');
+  const search = top.locator('#search-input');
+  const scrollTo = (/** @type {number} */ y) => page.locator('#app').evaluate((el, to) => { el.scrollTop = to; }, y);
+  const scrolled = () => page.locator('#app').evaluate(el => el.scrollTop);
+  await expect(top.locator('.list-tabs')).toBeInViewport();
+
+  // Still over its own place in the list, where leaving would show a gap.
+  await scrollTo(30);
+  await expect(bar).not.toBeInViewport();
+  await expect(search).toBeInViewport({ ratio: 1 });
+
+  await scrollTo(260);
+  await expect(top).not.toBeInViewport();
+  await scrollTo(240);
+  await expect(bar).toBeInViewport();
+  await expect(top.locator('.list-tabs')).toBeInViewport({ ratio: 1 });
+  await expect(search).toBeInViewport({ ratio: 1 });
+  expect(await scrolled(), 'the list stays where it was').toBe(240);
+
+  // An open menu hangs from the controls, so they stay for it.
+  await top.locator('#filter-btn').click();
+  await scrollTo(270);
+  await expect(bar).not.toBeInViewport();
+  await expect(top.locator('#filter-popover')).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(top).not.toBeInViewport();
+
+  await scrollTo(250);
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await search.fill('a');
+  await expect.poll(scrolled, 'matches show from the first').toBe(0);
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('You is titled for what it holds, with the account behind its name', async ({ page, baseURL }, info) => {
+  test.skip(!isPhone(info), 'You is a phone page');
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page, '#/you');
+
+  const title = page.locator('#app h1');
+  await expect(title).toHaveText('History');
+  await expect(page.locator('#app .list-top #search-input')).toBeVisible();
+  await expect(page.locator('#you-gear')).toHaveAccessibleName('Settings and account, demo');
+
+  // Without History the page holds only the account.
+  await page.evaluate(async () => {
+    const { setFeatureHidden } = await import('/app/prefs.js');
+    setFeatureHidden('history', true);
+    location.hash = '#/places';
+  });
+  await expect(page.locator('.list-tabs')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/you'; });
+  await expect(title).toHaveText('You');
+  await expect(page.locator('#you-gear')).toHaveText('demo');
+  await expect(page.locator('#app #search-input')).toHaveCount(0);
+
+  expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
 });

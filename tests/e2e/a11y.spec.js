@@ -172,12 +172,12 @@ test('the skip link focuses the main element, which lets go of focus after', asy
 
 // site-audit's widths, split at the 600px phone breakpoint. The audit wants
 // one visible h1 at each, and a phone hides the nav brand off the map and a
-// route, so there each list names itself: the current Lists tab, History's
-// title, and the You page's name.
+// route, so there each list names itself: the current Lists tab, or History's
+// title, which You opens on.
 const PHONE_WIDTHS = [320, 360, 390, 414, 600];
 const WIDE_WIDTHS = [768, 900, 1024, 1280, 1440];
 const PHONE_NAMES = /** @type {Record<string, RegExp>} */ ({
-  places: /^Places$/, routes: /^Routes$/, areas: /^Areas$/, history: /^History$/, you: /demo$/,
+  places: /^Places$/, routes: /^Routes$/, areas: /^Areas$/, history: /^History$/, you: /^History$/,
 });
 
 test('each view names itself in one visible h1 at every site-audit width', async ({ page, baseURL }, info) => {

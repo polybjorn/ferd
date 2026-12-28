@@ -20,7 +20,14 @@ import { applyMapFilters, resetMapFilters } from './map/index.js';
  */
 export function useFilters(filters) {
   const [, bump] = useState(0);
-  return [filters, patch => { Object.assign(/** @type {any} */ (filters), patch); bump((/** @type {number} */ n) => n + 1); }];
+  return [filters, patch => {
+    Object.assign(/** @type {any} */ (filters), patch);
+    // The search row stays in reach down a phone's list, where a narrower
+    // list would otherwise open partway through its matches.
+    const app = document.getElementById('app');
+    if (app && app.scrollTop > 0 && Object.keys(patch).length) app.scrollTop = 0;
+    bump((/** @type {number} */ n) => n + 1);
+  }];
 }
 
 /** The list-page Add button, in the nav while the signed-in user can edit. */
@@ -41,6 +48,15 @@ export function useNavAdd(id, title, onClick) {
     return () => { btn.remove(); };
   }, [canAdd, visit]);
   return canAdd;
+}
+
+/**
+ * A list page's title or tabs and its controls. A phone keeps them in reach
+ * down the list, and bar-motion.js moves them with the bottom bar.
+ * @param {{ children?: any }} props
+ */
+export function ListTop({ children }) {
+  return html`<div class="list-top">${children}</div>`;
 }
 
 /**

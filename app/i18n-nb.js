@@ -655,8 +655,6 @@ export const TABLE = {
   'you.sharedMap': 'Ser på et delt kart',
   'you.signIn': 'Logg inn',
   'you.about': 'Om',
-  'you.localMap': 'Lokalt kart',
-  'you.signedInAs': 'Logget inn som',
   'you.noAccount': 'Ingen konto',
   'you.settings': 'Innstillinger og konto',
 

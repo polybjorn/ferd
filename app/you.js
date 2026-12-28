@@ -4,14 +4,15 @@ import { catalogCache, places } from './store.js';
 import { historyEnabled } from './prefs.js';
 import { cleanupMap } from './map/index.js';
 import { HistoryPage } from './history.js';
+import { ListTop } from './list-controls.js';
 import { catalogUpdatesPending, openAboutModal, openAccountSheet } from './auth.js';
 import { openSignInModal } from './sign-in.js';
 import { html, mountPage, usePhone } from './view.js';
 import { t } from './i18n.js';
 
-// The phone's You page: who is signed in, a gear for what the wide screen's
-// menu holds, and History below. A visitor to a public map gets Sign in.
-// A phone hides the nav brand, so the name, or the shared map line, is the
+// The phone's You page: History, with the account's name and a gear for what
+// the wide screen's menu holds. A visitor to a public map gets Sign in.
+// A phone hides the nav brand, so the title, or the shared map line, is the
 // page's h1. A wide screen shows the brand as its h1, so there it is not.
 export function renderYouPage() {
   const signedIn = !!(state.auth && state.auth.authenticated);
@@ -37,14 +38,12 @@ function YouPage() {
       </div>
       <div class="you-rows"><button type="button" id="you-about" onClick=${() => openAboutModal()}>${t('you.about')}</button></div>`;
   }
-  const local = !hasServer();
-  return html`<div class="you-head">
-      <${heading} class="you-name">
-        <span>${local ? t('you.localMap') : t('you.signedInAs')}</span>
-        <strong>${local ? t('you.noAccount') : state.auth.username}</strong>
-      </${heading}>
+  const name = hasServer() ? state.auth.username : t('you.noAccount');
+  const history = historyEnabled();
+  const head = html`<div class="you-head">
+      <${heading} class="you-title">${t(history ? 'history.title' : 'you.title')}</${heading}>
       <button type="button" class=${'you-gear' + (catalogUpdatesPending() ? ' has-dot' : '')} id="you-gear"
-        title=${t('you.settings')} aria-label=${t('you.settings')} onClick=${() => openAccountSheet()}>${ICON(GEAR)}</button>
-    </div>
-    ${historyEnabled() && html`<${HistoryPage} />`}`;
+        title=${t('you.settings')} aria-label=${t('you.settings') + ', ' + name} onClick=${() => openAccountSheet()}><span>${name}</span>${ICON(GEAR)}</button>
+    </div>`;
+  return history ? html`<${HistoryPage} head=${head} />` : html`<${ListTop}>${head}<//>`;
 }

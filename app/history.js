@@ -11,7 +11,7 @@ import { focusHash } from './router.js';
 import { enterList, openEntry } from './list-column.js';
 import { attachContextMenu } from './context-menu.js';
 import { openAddModal } from './lazy-open.js';
-import { EmptyList, FilterSelect, GroupHeading, IndexControls, useFilters, useNavAdd, withCurrent } from './list-controls.js';
+import { EmptyList, FilterSelect, GroupHeading, IndexControls, ListTop, useFilters, useNavAdd, withCurrent } from './list-controls.js';
 import { Fragment, Stars, html, mountPage, useEffect, useRef } from './view.js';
 import { language, t } from './i18n.js';
 
@@ -28,7 +28,7 @@ export function renderHistoryIndex() {
 // props carry mountPage's visit count down, which makes each visit render.
 /** @param {Record<string, any>} props */
 function HistoryIndex(props) {
-  return html`<h1 class="phone-title">${t('history.title')}</h1><${HistoryPage} ...${props} />`;
+  return html`<${HistoryPage} ...${props} head=${html`<h1 class="phone-title">${t('history.title')}</h1>`} />`;
 }
 
 /**
@@ -182,7 +182,8 @@ function HistoryCard({ e, view, show }) {
   </div>`;
 }
 
-export function HistoryPage() {
+/** @param {{ head?: any }} props what stands above the controls */
+export function HistoryPage({ head }) {
   // Read for the subscription; state.places and state.manifest are the
   // store's copies.
   places.value; routes.value;
@@ -192,10 +193,10 @@ export function HistoryPage() {
   const byKind = wantPlaces && wantRoutes;
   const addLabel = byKind ? t('history.addEither') : (wantPlaces ? t('place.add') : t('add.titleRoute'));
   const canAdd = useNavAdd('hist-add-btn', addLabel, () => openAddModal(null));
-  if ((wantPlaces && !state.places) || (wantRoutes && !state.manifest)) return html`<div class="app-state" aria-busy="true"><p class="ui-hint" role="status">${t('history.loading')}</p></div>`;
+  if ((wantPlaces && !state.places) || (wantRoutes && !state.manifest)) return html`<${ListTop}>${head}<//><div class="app-state" aria-busy="true"><p class="ui-hint" role="status">${t('history.loading')}</p></div>`;
 
   const all = historyEntries(wantPlaces, wantRoutes);
-  if (!all.length) return html`<div class="history-list"><${EmptyList} text=${t('history.empty')} action=${addLabel} onAction=${canAdd && (() => openAddModal(null))} /></div>`;
+  if (!all.length) return html`<${ListTop}>${head}<//><div class="history-list"><${EmptyList} text=${t('history.empty')} action=${addLabel} onAction=${canAdd && (() => openAddModal(null))} /></div>`;
 
   const view = listView('history');
   const show = { image: getShowField('image'), note: getShowField('note'), rating: getShowField('rating'), date: getShowField('date') };
@@ -222,7 +223,7 @@ export function HistoryPage() {
     patch({ search: '', kind: 'all', year: 'all', rating: 'all' });
   };
 
-  return html`<${IndexControls} placeholder=${t('history.filter')} search=${f.search} onSearch=${(/** @type {string} */ v) => patch({ search: v })}
+  return html`<${ListTop}>${head}<${IndexControls} placeholder=${t('history.filter')} search=${f.search} onSearch=${(/** @type {string} */ v) => patch({ search: v })}
     count=${shown.length} kind="history" onView=${() => patch({})} active=${filterCount > 0} onClear=${clear}
     filterChildren=${html`<${Fragment}>
       ${byKind && html`<${FilterSelect} id="filter-kind" value=${f.kind} label=${t('history.type')} onChange=${(/** @type {string} */ v) => patch({ kind: v })}>
@@ -236,7 +237,7 @@ export function HistoryPage() {
       <${FilterSelect} id="filter-rating" value=${f.rating} label=${t('lists.rating')} onChange=${(/** @type {string} */ v) => patch({ rating: v })}>
         ${RATINGS.map(v => html`<option key=${v} value=${v}>${v === 'unrated' ? t('lists.unrated') : t('lists.stars', { count: Number(v) })}</option>`)}
       <//>
-    <//>`} />
+    <//>`} /><//>
     ${groups.length
       ? html`<div class=${'history-list ' + (view === 'grid' ? 'list-rows' : view)}>
           ${groups.map(g => html`<div class="history-group fade-in" key=${g.label}>

@@ -9,7 +9,7 @@ import { enterList, listColumnOpen } from '../list-column.js';
 import { attachContextMenu } from '../context-menu.js';
 import { openEditAreaModal } from './edit-area.js';
 import { openAddModal } from '../lazy-open.js';
-import { categoryColour, EmptyList, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
+import { categoryColour, EmptyList, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, ListTop, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
 import { Fragment, html, mountPage, useEffect, useRef, useState } from '../view.js';
 import { t } from '../i18n.js';
 
@@ -111,7 +111,7 @@ function AreasPage() {
     patch({ search: '', status: 'all', category: 'all' });
   };
 
-  return html`<${ListTabs} current="areas" />
+  return html`<${ListTop}><${ListTabs} current="areas" />
     <${IndexControls} placeholder=${t('areas.filter')} search=${f.search} onSearch=${(/** @type {string} */ v) => patch({ search: v })}
       count=${filtered.length} kind="" active=${filterCount > 0} onClear=${clear}
       filterChildren=${html`<${Fragment}>
@@ -122,7 +122,7 @@ function AreasPage() {
         <${FilterSelect} id="filter-category" value=${f.category} label=${t('lists.category')} onChange=${(/** @type {string} */ v) => patch({ category: v })}>
           ${cats.map((/** @type {string} */ c) => html`<option key=${c} value=${c}>${displayCategory(c)}</option>`)}
         <//>
-      <//>`} />
+      <//>`} /><//>
     <${HiddenOnMap} count=${passing.length - filtered.length} onShow=${() => patch({})} />
     <div class="category-grid list-rows" id="area-list">
       ${!rows.length && html`<${EmptyList} text=${t('areas.empty')} action=${t('add.titleArea')} onAction=${canAdd && (() => openAddModal(null, 'area'))} />`}
