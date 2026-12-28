@@ -1,7 +1,8 @@
 import { coveredLeft, state } from '../core.js';
 import { t } from '../i18n.js';
-import { BASE_LAYER_NAMES, getDefaultTileLayer, getShowTilePicker } from '../prefs.js';
+import { BASE_LAYER_NAMES, getDefaultTileLayer, getPlaceCards, getShowTilePicker } from '../prefs.js';
 import { enableWheelZoom } from './map-wheel.js';
+import { cardOf } from './popups.js';
 
 /** @typedef {import('./route-layer.js').LeafletMap} LeafletMap */
 /** @typedef {import('./route-layer.js').LeafletLayer} LeafletLayer */
@@ -469,10 +470,118 @@ export function rideZoomAnim(map, canvas, e) {
 const CARD_GAP = 5;
 // Leaflet's own margin for the tip.
 const TIP_HEIGHT = 20;
+// Below this a card with little room scrolls rather than shrinking on.
+const LEAST_CARD = 120;
+// A phone, or one on its side: the shapes with a thumb at the bottom edge.
+const dockQuery = window.matchMedia('(max-width: 600px), (pointer: coarse) and (max-height: 500px)');
+const phoneWidth = window.matchMedia('(max-width: 600px)');
+
+/** The span a card may cover, clear of the menu, and of a phone's buttons and bottom bar. @param {any} map */
+function cardSpan(map) {
+  const box = map.getContainer(), top = box.getBoundingClientRect().top;
+  // The map can run on past the foot of the window.
+  const height = Math.min(map.getSize().y, window.innerHeight - top);
+  if (!phoneWidth.matches) {
+    const menu = document.querySelector('.app-nav');
+    return { lo: Math.max(0, menu ? menu.getBoundingClientRect().bottom - top : 0) + CARD_GAP, hi: height - CARD_GAP };
+  }
+  const buttons = [...box.querySelectorAll('.leaflet-top .leaflet-control')].map(e => e.getBoundingClientRect())
+    .filter(r => r.height).map(r => r.bottom - top);
+  const bar = document.querySelector('.bottom-bar');
+  return { lo: Math.max(0, ...buttons) + CARD_GAP, hi: height - (bar instanceof HTMLElement ? bar.offsetHeight : 0) - CARD_GAP };
+}
+
 if (window.L && L.Popup) {
-  const { _updatePosition } = L.Popup.prototype;
+  const { onAdd, onRemove, getPane, _updateContent, _updateLayout, _updatePosition, _animateZoom } = L.Popup.prototype;
   L.Popup.include({
+    // A card with `card` set (popups.js) fits itself, and on a phone docks at
+    // the bottom of the map, where it stays put while the map moves under it.
+    onAdd(/** @type {any} */ map) {
+      this._made = null;
+      this._docked = this._docks();
+      if (this.options.card) {
+        this._onDock = () => {
+          if (this._docked === this._docks()) return;
+          this._docked = !this._docked;
+          this.getPane().appendChild(this._container);
+          this._showRing();
+          this.update();
+        };
+        dockQuery.addEventListener('change', this._onDock);
+      }
+      onAdd.call(this, map);
+      this._showRing();
+    },
+    onRemove(/** @type {any} */ map) {
+      if (this._onDock) dockQuery.removeEventListener('change', this._onDock);
+      if (this._ring) { this._ring.remove(); this._ring = null; }
+      onRemove.call(this, map);
+    },
+    _docks() { return !!this.options.card && getPlaceCards() === 'bottom' && dockQuery.matches; },
+    getPane(/** @type {any} */ name) {
+      if (name || !this._docked) return getPane.call(this, name);
+      return this._map.getPane('dock') || this._map.createPane('dock', this._map.getContainer());
+    },
+    // With no tip to point at it, the place itself is marked.
+    _showRing() {
+      if (this._ring) { this._ring.remove(); this._ring = null; }
+      const { ring } = this.options;
+      if (!this._docked || !ring) return;
+      const size = 2 * ring.radius;
+      this._ring = L.marker(this._latlng, {
+        interactive: false, keyboard: false,
+        icon: L.divIcon({ className: 'place-selected', iconSize: [size, size], iconAnchor: [ring.radius, ring.radius - ring.y] }),
+      }).addTo(this._map);
+    },
+    // An update keeps the card's element, and with it focus and scroll.
+    _updateContent() {
+      if (!this.options.card) { _updateContent.call(this); return; }
+      const card = typeof this._content === 'function' ? (this._made ??= this._content(this._source || this)) : this._content;
+      if (card.parentNode === this._contentNode) return;
+      this._contentNode.replaceChildren(card);
+      this.fire('contentupdate');
+    },
+    _updateLayout() {
+      if (!this.options.card) { _updateLayout.call(this); return; }
+      const box = this._container;
+      box.classList.add('popup-has-card');
+      box.classList.toggle('popup-docked', this._docked);
+      const control = cardOf(this._contentNode.firstElementChild);
+      if (control) {
+        control.onChange = (asked = false) => { if (this._map) this._refit(asked); };
+        control.fit(this._docked);
+      }
+      this._containerWidth = box.offsetWidth;
+    },
+    // What a card shows changed. It grows on its own side of the pin, or on the
+    // other when that has far more room. The map stays where it is, unless the
+    // reader asked for more than there is room for.
+    _refit(asked = false) {
+      const box = this._container;
+      this._updateLayout();
+      if (this._docked) return;
+      const { lo, hi } = cardSpan(this._map);
+      // A card still on its way in takes a late row along in the same movement.
+      if (asked || this._map._panAnim?._inProgress) this._adjustPan();
+      const pan = this._map._panAnim;
+      const left = pan?._inProgress ? pan._startPos.add(pan._offset).subtract(this._map._getMapPanePos()).y : 0;
+      const pin = this._map.latLngToContainerPoint(this._latlng).y + left + L.point(this._getAnchor()).y;
+      const above = pin + L.point(this.options.offset).y - TIP_HEIGHT - lo;
+      const below = hi - pin - this._belowY - TIP_HEIGHT;
+      box.style.setProperty('--card-max', Math.max(LEAST_CARD, hi - lo - TIP_HEIGHT) + 'px');
+      const need = box.offsetHeight;
+      const [room, other] = this._opensBelow ? [below, above] : [above, below];
+      if (need > room && other > room + LEAST_CARD) this._opensBelow = !this._opensBelow;
+      box.classList.toggle('popup-below', this._opensBelow);
+      box.style.setProperty('--card-max', Math.max(LEAST_CARD, this._opensBelow ? below : above) + 'px');
+      this._updatePosition();
+    },
+    _animateZoom(/** @type {any} */ e) { if (!this._docked) _animateZoom.call(this, e); },
     _updatePosition() {
+      if (this._docked) {
+        Object.assign(this._container.style, { transform: '', left: '', bottom: '' });
+        return;
+      }
       _updatePosition.call(this);
       // Leaflet hangs every card by its bottom edge.
       if (this._map && this._opensBelow) this._container.style.bottom = 'auto';
@@ -481,6 +590,23 @@ if (window.L && L.Popup) {
       if (!this.options.autoPan) return;
       const map = this._map, card = this._container;
       if (map._panAnim) map._panAnim.stop();
+      if (this._docked) {
+        // Only a place has one spot to uncover.
+        if (!this.options.ring) return;
+        const pin = map.latLngToContainerPoint(this._latlng);
+        const edge = card.getBoundingClientRect(), frame = map.getContainer().getBoundingClientRect();
+        const clear = this.options.ring.radius + Math.max(0, this.options.ring.y) + CARD_GAP;
+        // Where the card stands with the bottom bar showing, which can come back after.
+        const cardTop = card.offsetParent.getBoundingClientRect().top - frame.top + card.offsetTop;
+        const over = Math.round(pin.y + clear - cardTop);
+        const under = Math.round(edge.right - frame.left + clear - pin.x);
+        if (over <= 0 || under <= 0) return;
+        // On its side a phone has its room beside the card.
+        map.fire('autopanstart').panBy(phoneWidth.matches ? [0, over] : [-under, 0]);
+        return;
+      }
+      const { lo, hi } = cardSpan(map);
+      if (this.options.card) card.style.setProperty('--card-max', Math.max(LEAST_CARD, hi - lo - TIP_HEIGHT) + 'px');
       this._ownOffset ??= L.point(this.options.offset);
       const { x: offsetX, y: offsetY } = this._ownOffset;
       const anchor = L.point(this._getAnchor());
@@ -496,7 +622,7 @@ if (window.L && L.Popup) {
         return start - over < lo ? start - lo : over;
       };
       const wantX = toFit(pin.x + offsetX - width / 2, width, covered + (covered ? 10 : CARD_GAP), size.x - CARD_GAP);
-      const wantY = (/** @type {number} */ top) => toFit(top, height, CARD_GAP, size.y - CARD_GAP);
+      const wantY = (/** @type {number} */ top) => toFit(top, height, lo, hi);
       const centre = map.project(map.getCenter(), zoom);
       /** How far the map can really pan. @param {number} y */
       const reach = y => map.project(map.heldCenter(map.unproject(centre.add([wantX, y]), zoom), zoom), zoom).subtract(centre);
@@ -504,7 +630,7 @@ if (window.L && L.Popup) {
       const above = wantY(pin.y + offsetY - height);
       let pan = reach(above);
       const pinTop = pin.y - pan.y;
-      const below = pan.y - above > 1 && size.y - pinTop > pinTop;
+      const below = pan.y - above > 1 && hi - pinTop > pinTop - lo;
       if (below) pan = reach(wantY(pin.y + belowY));
       // The tip stays on the pin, so the card stops before its rounded corner.
       const most = Math.max(0, width / 2 - 30);
@@ -512,6 +638,7 @@ if (window.L && L.Popup) {
 
       L.setOptions(this, { offset: L.point(offsetX + slide, offsetY) });
       this._opensBelow = below;
+      this._belowY = belowY;
       card.classList.toggle('popup-below', below);
       card.style.setProperty('--popup-top', belowY + TIP_HEIGHT + 'px');
       card.style.setProperty('--tip-slide', -slide + 'px');

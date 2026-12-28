@@ -71,7 +71,7 @@ export function getPref(key, def) {
 // browser or a new install inherits them after sign-in instead of starting
 // at defaults. Per-device state (last-view, hidden-features) stays local.
 const SYNCED_PREF_KEYS = new Set([
-  'theme', 'mode', 'pin-style', 'marker-size', 'route-weight', 'route-pictures', 'tile-filter',
+  'theme', 'mode', 'pin-style', 'marker-size', 'route-weight', 'route-pictures', 'place-cards', 'tile-filter',
   'tile-layer', 'units', 'lang',
   'show-date', 'show-image', 'show-local-name', 'show-note', 'show-rating', 'show-tags',
   'cluster-places', 'tile-picker', 'map-filter', 'map-zoom', 'map-zoom-touch', 'map-expand', 'remember-view',
@@ -134,6 +134,8 @@ export function getRoutePictures() {
   const v = getPref('route-pictures', 'muted');
   return ROUTE_PICTURES.includes(v) ? v : 'muted';
 }
+// Where a phone puts the card of a tapped place, route or area.
+export function getPlaceCards() { return getPref('place-cards', 'bottom') === 'pin' ? 'pin' : 'bottom'; }
 export function getShowTilePicker() { return getPref('tile-picker', 'true') !== 'false'; }
 export function getShowFilterPanel() { return getPref('map-filter', 'true') !== 'false'; }
 // A touch screen zooms with a pinch, so there the buttons are a choice of

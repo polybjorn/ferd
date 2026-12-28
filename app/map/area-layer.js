@@ -7,8 +7,7 @@ import {
 import { placesEnabled } from '../prefs.js';
 import { openEditAreaModal } from '../lazy-open.js';
 import { fetchGpxText, parseGpxTracks } from './route-layer.js';
-import { html } from '../view.js';
-import { AreaPopup, popupElement } from './popups.js';
+import { AreaPopup, cardElement } from './popups.js';
 import { COUNTRY_MAX_ZOOM } from '../countries.js';
 import { syncCountriesOnMap } from './country-layer.js';
 import { goToPlace, goToRoute } from './map-actions.js';
@@ -233,14 +232,12 @@ function openAreaPopup(map, area, latlng) {
     .map(p => ({ label: p.name, done: p.visited, go: () => goToPlace(map, p) })).sort(byLabel);
   const routes = routesInArea(area, manifestRoutes()).then(found => found
     .map(r => ({ label: r.name, done: r.completed, route: true, go: () => goToRoute(map, r.key) })).sort(byLabel));
-  /** @type {any} */
-  let popup = null;
-  const content = popupElement(html`<${AreaPopup} area=${area} visited=${entry ? entry.visited : !!area.visited}
-    places=${places} routes=${routes}
-    onEdit=${() => { map.closePopup(); openEditAreaModal(area); }}
-    close=${() => map.closePopup()}
-    relayout=${() => { if (popup && popup.isOpen()) popup.update(); }} />`);
-  popup = L.popup({ closeButton: false }).setLatLng(latlng).setContent(content).openOn(map);
+  const content = cardElement(AreaPopup, {
+    area, visited: entry ? entry.visited : !!area.visited, places, routes,
+    onEdit: () => { map.closePopup(); openEditAreaModal(area); },
+    close: () => map.closePopup(),
+  });
+  L.popup({ closeButton: false, card: true }).setLatLng(latlng).setContent(content).openOn(map);
 }
 // Smallest first, so a park inside a county stays reachable.
 /** @param {LeafletMap} map @param {any} e */

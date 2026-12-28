@@ -7,7 +7,7 @@ import {
 import {
   BASE_LAYER_NAMES, applyControlVisibility, featureVisible, getClusterPlaces,
   getDefaultShow, getDefaultTileLayer, getRememberView, getShowExpandButton, getShowField,
-  applyLanguage, getLanguage, getRoutePictures, getShowFilterPanel, getShowTilePicker, getShowZoomControls, getUnits, logsAvailable,
+  applyLanguage, getLanguage, getPlaceCards, getRoutePictures, getShowFilterPanel, getShowTilePicker, getShowZoomControls, getUnits, logsAvailable,
   placesAvailable, placesEnabled, refreshTabVisibility, routesAvailable, routesEnabled,
   setFeatureHidden, setFeatureVisible, setPref, zoomControlsKey,
 } from '../prefs.js';
@@ -383,6 +383,7 @@ const ROUTE_PICTURE_PAGES = ['#/routes', '#/history'];
 
 /** @param {{ env: SettingsEnv }} props */
 function AppearancePanel({ env }) {
+  const phone = usePhone();
   return html`
     <${Section} title=${t('settings.appearance.theme')}>
       <${SelectRow} id="s-theme" label=${t('settings.appearance.theme')} options=${THEMES.map(v => [v, THEME_LABELS[v] || v])} initial=${getStoredTheme()}
@@ -398,6 +399,8 @@ function AppearancePanel({ env }) {
           onPick=${(/** @type {string} */ v) => { setPref('marker-size', v); refreshPlaceMarkerIcons(); }} />
       <${ChoiceRow} name="route-weight" label=${t('settings.appearance.routeWeight')} options=${[['thin', t('settings.appearance.thin')], ['default', t('settings.appearance.default')], ['thick', t('settings.appearance.thick')]]} initial=${getTrailWeightKey()}
           onPick=${(/** @type {string} */ v) => { setPref('route-weight', v); refreshTrailWeights(); }} />
+      ${phone && html`<${ChoiceRow} name="place-cards" label=${t('settings.appearance.placeCards')} options=${[['bottom', t('settings.appearance.cardsBottom')], ['pin', t('settings.appearance.cardsPin')]]} initial=${getPlaceCards()}
+          onPick=${(/** @type {string} */ v) => setPref('place-cards', v)} />`}
       ${env.routesAvailable && html`<${SelectRow} id="s-route-pictures" label=${t('settings.appearance.routePictures')} options=${[['color', t('settings.appearance.picturesColor')], ['muted', t('settings.appearance.picturesMuted')], ['line', t('settings.appearance.picturesLine')]]} initial=${getRoutePictures()}
           onPick=${(/** @type {string} */ v) => { setPref('route-pictures', v); if (ROUTE_PICTURE_PAGES.includes((location.hash || '').split('?')[0])) wrappedRouter(); }} />`}
     <//>`;

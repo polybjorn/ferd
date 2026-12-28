@@ -479,17 +479,15 @@ class EditForms(unittest.TestCase):
     self.assertNotIn("style=", fields)
 
 
-class PopupMeta(unittest.TestCase):
-  def test_status_keeps_its_width_beside_the_label(self):
-    # At the text floor a 20 character category outgrows Leaflet's 300px popup.
-    grid = re.search(r"\.popup-meta \{[^}]*grid-template-columns:\s*([^;]+);", FRONTEND).group(1)
-    self.assertEqual(grid, "auto 1fr auto")
-
-  def test_label_wraps_only_past_the_popup_cap(self):
-    # A fixed nowrap pushes the status out, and normal wraps before the popup grows.
-    rule = re.search(r"\.popup-meta > :first-child \{([^}]*)\}", FRONTEND).group(1)
-    self.assertIn("white-space: inherit", rule)
-    self.assertNotIn("min-width", rule)
+class PopupCard(unittest.TestCase):
+  def test_edit_and_the_links_are_a_full_touch_target(self):
+    for name in ("popup-edit", "popup-credit-button"):
+      rule = re.search(r"\n\.popup-card \.%s \{([^}]*)\}" % name, FRONTEND).group(1)
+      self.assertRegex(rule, r"\bheight: var\(--ui-touch-target\)")
+      self.assertRegex(rule, r"\bwidth: var\(--ui-touch-target\)")
+    for name in ("popup-source-link", "popup-more", "popup-area-count"):
+      rule = re.search(r"\n\.popup-card \.%s \{([^}]*)\}" % name, FRONTEND).group(1)
+      self.assertIn("min-height: var(--ui-touch-target)", rule)
 
 
 class PhoneWidth(unittest.TestCase):

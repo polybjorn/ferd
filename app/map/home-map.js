@@ -15,7 +15,7 @@ import {
 import { fadeOutRoute, initAreaLayers, openAreaPopupAt } from './area-layer.js';
 import { html, renderFresh } from '../view.js';
 import { t } from '../i18n.js';
-import { popupElement, RoutePopup } from './popups.js';
+import { cardElement, RoutePopup } from './popups.js';
 import { openPlacePopup, revealPlaceMarker } from './map-actions.js';
 import { applyMapFilters, createPlaceLayerGroup, initUnifiedSearch, placeAllowed, routeAllowed } from './place-layer.js';
 import { focusHash } from '../router.js';
@@ -348,8 +348,8 @@ export function renderUnifiedMap(focus) {
         console.warn('[ferd] gpx parse failed for', desc.gpxUrl, e && e.err);
         try { desc.parent.removeLayer(gpxLayer); } catch (_) {}
       }).bindPopup(
-        () => popupElement(html`<${RoutePopup} route=${desc.route} region=${desc.region} />`),
-        { closeButton: false }
+        () => cardElement(RoutePopup, { route: desc.route, region: desc.region }),
+        { closeButton: false, card: true }
       );
       routeLayers.push({ route: desc.route, region: desc.region.name, layer: gpxLayer, completed: desc.route.completed });
       loadedRouteKeys.add(desc.route.key);

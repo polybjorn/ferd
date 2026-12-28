@@ -1075,14 +1075,6 @@ body.hide-map-filter .map-phone-buttons { order: 1; }
   .leaflet-container { --map-btn-size: var(--ui-touch-target); }
   .leaflet-control-layers .leaflet-control-layers-list label > span { min-height: var(--ui-touch-target); }
   .index-controls input[type="text"], .filter-dropdown .filter-btn { min-block-size: var(--ui-touch-target); }
-  /* Edit stays a small link, so the popup keeps its height, and takes a
-     full-height hit area over the empty footer around it. */
-  .leaflet-popup-content .popup-edit { position: relative; }
-  .leaflet-popup-content .popup-edit::after {
-    content: '';
-    position: absolute;
-    inset: calc((100% - var(--ui-touch-target)) / 2) calc(var(--ui-space-3) * -1);
-  }
   .map-search-list .map-search-result { min-block-size: var(--ui-touch-target); box-sizing: border-box; }
   :is(.ui-dialog, .map-panel) button.filter-link, .filter-row { min-block-size: var(--ui-touch-target); }
   /* Clear stays one line of small text, so the row keeps its height, and
@@ -1384,94 +1376,130 @@ body.signin-only #app {
 .popup-below .leaflet-popup-tip-container { bottom: 100%; margin-bottom: -1px; rotate: 180deg; }
 .leaflet-popup-content { font-size: var(--ui-text-sm); font-weight: 300; margin: 10px 14px; position: relative; min-width: 220px; }
 .leaflet-popup-content a { color: var(--accent); }
-.leaflet-popup-content .popup-name {
-  font-weight: 400;
-  font-size: var(--ui-text-sm);
-  margin-bottom: var(--ui-space-1);
-  padding-right: 1.6rem;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  column-gap: var(--ui-space-2);
-}
-.leaflet-popup-content a.popup-name-link { color: var(--text); text-decoration: none; }
-.leaflet-popup-content a.popup-name-link:hover { color: var(--accent); }
-.leaflet-popup-content .popup-source-link {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 1.1rem;
-  height: 1.1rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: inherit;
-  cursor: pointer;
-  opacity: 0.55;
-  text-decoration: none;
-  transition: opacity var(--ui-duration-fast) ease, color var(--ui-duration-fast) ease;
-}
-.leaflet-popup-content .popup-source-link:hover { opacity: 1; color: var(--accent); }
-.leaflet-popup-content .popup-source-link svg { width: 0.95rem; height: 0.95rem; display: block; }
-.leaflet-popup-content .popup-local { font-size: var(--ui-text-xs); color: var(--muted); font-weight: 300; font-style: italic; white-space: nowrap; }
-.leaflet-popup-content .popup-category { color: var(--muted); display: inline-flex; align-items: center; gap: var(--ui-space-1); }
-.leaflet-popup-content .popup-category-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--c, var(--muted)); }
-[data-mode="light"] .leaflet-popup-content .popup-category-dot { background: var(--cl, var(--muted)); }
-.leaflet-popup-content .popup-image {
-  display: block; width: 100%; max-width: 280px; aspect-ratio: 16 / 10;
-  object-fit: cover; border-radius: var(--radius); margin: var(--ui-space-2) auto;
-  background: var(--surface2);
-}
-.leaflet-popup-content .popup-credit {
-  color: var(--muted); font-size: var(--ui-text-xs); line-height: 1.3;
-  margin: calc(-1 * var(--ui-space-1)) 0 var(--ui-space-2); overflow-wrap: anywhere;
-}
-.leaflet-popup-content .popup-credit a { color: inherit; text-decoration: none; }
-.leaflet-popup-content .popup-credit a:hover { color: var(--accent); text-decoration: underline; }
-.leaflet-popup-content .popup-note { color: var(--text); font-size: var(--ui-text-xs); margin-top: var(--ui-space-1); }
-.leaflet-popup-content .popup-area-counts {
-  color: var(--text);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: var(--ui-text-xs);
-  gap: var(--ui-space-1) var(--ui-space-3);
-  margin-top: var(--ui-space-1);
-}
-.leaflet-popup-content .popup-area-count,
-.leaflet-popup-content .popup-edit,
-.leaflet-popup-content .popup-area-item {
-  background: none;
-  border: 0;
-  cursor: pointer;
-  font: inherit;
-  padding: 0;
-}
-.leaflet-popup-content .popup-area-count,
-.leaflet-popup-content .popup-edit { color: var(--accent); }
-.leaflet-popup-content .popup-area-count:hover,
-.leaflet-popup-content .popup-area-count[aria-expanded="true"],
-.leaflet-popup-content .popup-edit:hover,
-.leaflet-popup-content .popup-area-item:hover { text-decoration: underline; }
-.leaflet-popup-content .popup-edit { font-size: var(--ui-text-xs); }
-.leaflet-popup-content .popup-area-list {
+
+/* The cards of places, routes and areas (map/popups.js). popups.js measures
+   them, so what a rule here clips, More shows. */
+.popup-has-card .leaflet-popup-content-wrapper { overflow: hidden; padding: 0; }
+.popup-has-card .leaflet-popup-content { line-height: 1.4; margin: 0; min-width: 0; width: min(320px, 100vw - 16px); }
+.popup-card {
+  --card-line: 0.8125rem;
   display: flex;
   flex-direction: column;
-  gap: var(--ui-space-1);
-  margin-top: var(--ui-space-1);
-  max-height: 8.5rem;
-  overflow-y: auto;
+  font-size: var(--card-line);
+  font-weight: 400;
+  max-height: min(60vh, var(--card-max, 60vh));
+  overflow-wrap: anywhere;
 }
-.leaflet-popup-content .popup-area-list[hidden] { display: none; }
-.leaflet-popup-content .popup-area-item {
+.popup-card :is(button, a) { font: inherit; text-decoration: none; }
+.popup-card button { background: none; border: 0; cursor: pointer; padding: 0; }
+.popup-card svg:not(.stars) { flex: none; height: 1rem; width: 1rem; }
+.popup-card [hidden] { display: none; }
+.popup-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.popup-top { display: flex; position: relative; }
+.popup-picture {
+  background: var(--surface2);
+  border-end-end-radius: var(--ui-radius-lg);
+  flex: none;
+  max-width: 44%;
+  overflow: hidden;
+  position: relative;
+}
+.popup-picture::before { aspect-ratio: var(--shape); content: ''; display: block; }
+.popup-image { height: 100%; inset: 0; object-fit: cover; object-position: var(--focus, 50%); position: absolute; width: 100%; }
+.popup-body.open .popup-picture { align-self: flex-start; }
+.popup-card .popup-credit-button {
+  bottom: 0;
+  color: var(--text);
+  display: grid;
+  height: var(--ui-touch-target);
+  left: 0;
+  place-items: center;
+  position: absolute;
+  width: var(--ui-touch-target);
+  z-index: var(--ui-z-raised);
+}
+.popup-credit-button svg { background: var(--surface); border-radius: 50%; box-sizing: content-box; padding: var(--ui-space-1); }
+.popup-credit {
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--ui-text-xs);
+  inset: auto 0 0;
+  padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-2) var(--ui-touch-target);
+  position: absolute;
+  z-index: var(--ui-z-raised);
+}
+.popup-card .popup-credit a { color: inherit; text-decoration: underline; }
+.popup-body.open .popup-credit { padding: var(--ui-space-2) var(--ui-space-3) 0; position: static; }
+.popup-main { flex: 1; min-width: 0; padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-2); }
+.popup-head { align-items: flex-start; display: flex; }
+.popup-name { color: var(--text); flex: 1; font-size: var(--ui-text-md); font-weight: 600; line-height: 1.25; min-width: 0; }
+.popup-body:not(.open) :is(.popup-name, .popup-note) {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+.popup-card .popup-name-link { color: var(--text); display: block; font-size: var(--ui-text-md); font-weight: 600; }
+.popup-card .popup-name-link:hover { color: var(--accent); }
+.popup-card .popup-edit {
+  color: var(--accent);
+  display: grid;
+  flex: none;
+  height: var(--ui-touch-target);
+  margin: calc(-1 * var(--ui-space-3)) calc(-1 * var(--ui-space-3)) calc(-1 * var(--ui-space-3)) 0;
+  place-items: center;
+  width: var(--ui-touch-target);
+}
+.popup-line, .popup-tags { color: var(--muted); margin-top: 2px; }
+.popup-body:not(.open) .popup-line, .popup-body:not(.open) .popup-tag-list { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leaflet-popup-content .popup-category-dot { background: var(--c, var(--muted)); border-radius: 50%; display: inline-block; height: 9px; margin-right: 6px; width: 9px; }
+[data-mode="light"] .leaflet-popup-content .popup-category-dot { background: var(--cl, var(--muted)); }
+.popup-tags { align-items: baseline; display: flex; gap: var(--ui-space-1); }
+.popup-card .popup-tags svg { height: 0.8em; translate: 0 0.1em; width: 0.8em; }
+.popup-tag-list { min-width: 0; }
+.popup-tag-count { flex: none; }
+.popup-status-line { align-items: center; display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); margin-top: var(--ui-space-1); }
+.popup-status { align-items: center; display: inline-flex; gap: var(--ui-space-1); }
+.popup-card .popup-status svg { height: 0.9rem; width: 0.9rem; }
+.popup-low { align-items: center; display: flex; gap: var(--ui-space-3); justify-content: space-between; }
+.popup-note { line-height: 1.35; margin: var(--ui-space-2) var(--ui-space-3); white-space: pre-line; }
+.popup-low .popup-note { flex: 1; margin-block: var(--ui-space-1); margin-inline-end: 0; min-width: 0; }
+.popup-low .popup-note:last-child { margin-block: 0 var(--ui-space-3); margin-inline-end: var(--ui-space-3); }
+.popup-card .popup-source-link {
+  align-items: center;
+  display: flex;
+  flex: none;
+  gap: var(--ui-space-2);
+  margin-inline-start: auto;
+  max-width: 50%;
+  min-height: var(--ui-touch-target);
+  padding: 0 var(--ui-space-3);
+}
+.popup-host { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popup-links { margin-top: var(--ui-space-2); }
+.popup-card .popup-links .popup-source-link { border-top: 1px solid var(--border); max-width: none; padding-block: var(--ui-space-2); }
+.popup-links .popup-host { flex: none; max-width: 100%; white-space: normal; }
+.popup-links .popup-path { color: var(--muted); flex: 1; min-width: 0; }
+.popup-foot { display: flex; flex: none; justify-content: space-between; }
+.popup-body.open + .popup-foot { border-top: 1px solid var(--border); }
+.popup-card .popup-more { align-items: center; color: var(--accent); display: flex; gap: var(--ui-space-1); min-height: var(--ui-touch-target); padding: 0 var(--ui-space-3); }
+.popup-area-counts { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-4); padding: 0 var(--ui-space-3); }
+.popup-area-counts > span { align-items: center; display: flex; min-height: var(--ui-touch-target); }
+.popup-card .popup-area-count { align-items: center; color: var(--accent); display: flex; gap: var(--ui-space-1); min-height: var(--ui-touch-target); }
+.popup-area-list { border-top: 1px solid var(--border); display: flex; flex-direction: column; max-height: 11rem; overflow-y: auto; }
+.popup-card .popup-area-item {
   align-items: center;
   color: var(--text);
   display: flex;
-  font-size: var(--ui-text-xs);
+  flex: none;
   gap: var(--ui-space-2);
-  text-align: left;
+  min-height: 40px;
+  padding: var(--ui-space-1) var(--ui-space-3);
+  text-align: start;
 }
-.leaflet-popup-content .popup-area-item::before {
+@media (hover: hover) { .popup-card :is(.popup-more, .popup-area-count, .popup-area-item, .popup-source-link):hover { text-decoration: underline; } }
+.popup-area-item::before {
   border: 1.5px solid var(--text);
   border-radius: 50%;
   box-sizing: border-box;
@@ -1480,45 +1508,29 @@ body.signin-only #app {
   height: 0.4rem;
   width: 0.4rem;
 }
-.leaflet-popup-content .popup-area-item.done::before { background: var(--text); }
-.leaflet-popup-content .popup-area-item.route::before { border-color: var(--status-planned); }
-.leaflet-popup-content .popup-area-item.route.done::before {
+.popup-area-item.done::before { background: var(--text); }
+.popup-area-item.route::before { border-color: var(--status-planned); }
+.popup-area-item.route.done::before {
   background: var(--status-completed);
   border-color: var(--status-completed);
 }
-.leaflet-popup-content .popup-summary {
-  color: var(--text);
-  font-size: var(--ui-text-xs);
-  margin-top: var(--ui-space-1);
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: var(--ui-space-2);
+/* Docked, a card lies over the map's own buttons and moves with the bottom
+   bar, not with the map. */
+.leaflet-dock-pane { inset: 0; pointer-events: none; z-index: var(--ui-z-dropdown); }
+.leaflet-popup.popup-docked { bottom: calc(var(--ui-bottom-bar-space) + 8px); left: 8px; margin: 0; right: 8px; }
+.popup-docked .leaflet-popup-content-wrapper { pointer-events: auto; }
+.popup-docked .leaflet-popup-content { width: auto; }
+.popup-docked .leaflet-popup-tip-container { display: none; }
+.popup-docked .popup-card { max-height: min(60vh, 100vh - var(--ui-bottom-bar-space) - 72px); }
+body.bar-away .leaflet-popup.popup-docked { transform: translateY(var(--ui-bottom-bar-space)); }
+@media (prefers-reduced-motion: no-preference) {
+  .leaflet-popup.popup-docked { transition: transform var(--ui-duration-base) ease, opacity var(--ui-duration-fast) linear; }
 }
-.leaflet-popup-content .popup-summary > span { justify-self: start; }
-.leaflet-popup-content .popup-summary > span:nth-child(2) { justify-self: center; }
-.leaflet-popup-content .popup-summary > span:last-child { justify-self: end; }
-.leaflet-popup-content .popup-tags { color: var(--text); font-size: var(--ui-text-xs); margin-top: var(--ui-space-1); text-align: center; }
-.leaflet-popup-content .popup-meta {
-  margin-top: var(--ui-space-2);
-  padding-top: var(--ui-space-2);
-  border-top: 1px solid var(--border);
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: var(--ui-space-2);
-  font-size: var(--ui-text-xs);
+@media (min-width: 601px) {
+  .leaflet-popup.popup-docked { bottom: calc(var(--ui-bottom-bar-space) + 5px); left: 5px; right: auto; width: 400px; }
+  .popup-docked .popup-card { max-height: calc(100vh - 72px); }
 }
-.leaflet-popup-content .popup-meta > * { justify-self: start; white-space: nowrap; }
-/* Leaflet measures the popup at its min-content width with nowrap set inline, then lifts
-   the nowrap. Inheriting it widens the popup for a long label up to the 300px cap and
-   wraps only past the cap; min-width: 0 would take the label out of that measure. */
-.leaflet-popup-content .popup-meta > :first-child { white-space: inherit; overflow-wrap: anywhere; }
-.leaflet-popup-content .popup-meta > :nth-child(2) { justify-self: center; }
-.leaflet-popup-content .popup-meta > :last-child { justify-self: end; }
-/* The status keeps the third column when there is no Edit button in the second. */
-.leaflet-popup-content .popup-meta .popup-status { grid-column: 3; }
-.leaflet-popup-content .popup-meta a { color: inherit; cursor: pointer; font-size: var(--ui-text-xs); }
-.leaflet-popup-content .popup-meta a:hover { color: var(--accent); }
+.place-selected { border: 3px solid var(--accent); border-radius: 50%; box-shadow: 0 0 0 2px var(--surface), inset 0 0 0 1px var(--surface); box-sizing: border-box; }
 
 .leaflet-control-layers { background: var(--surface) !important; border: 1px solid var(--border) !important; border-radius: var(--radius) !important; color: var(--text) !important; padding: 0 !important; }
 /* The picker's 1px border sits on its container, outside the toggle. */

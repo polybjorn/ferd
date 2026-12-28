@@ -1,7 +1,6 @@
 import { coveredLeft, displayRegion, manifestRoutes, setMapHash, state } from '../core.js';
 import { dataLayer } from '../store.js';
-import { html } from '../view.js';
-import { PlacePopup, popupElement } from './popups.js';
+import { cardElement, PlacePopup } from './popups.js';
 import { openEditPlaceModal } from '../lazy-open.js';
 import { getMarkerSize, getPinStyle } from '../theme.js';
 import { openConfirmModal } from '../select.js';
@@ -75,8 +74,7 @@ export const MARK_HALO = 2.5;
  * @param {Place} place
  */
 export function placePopupContent(map, place) {
-  return popupElement(html`<${PlacePopup} place=${place}
-    onEdit=${() => { map.closePopup(); openEditPlaceModal(place); }} />`);
+  return cardElement(PlacePopup, { place, onEdit: () => { map.closePopup(); openEditPlaceModal(place); } });
 }
 /**
  * @param {LeafletMap} map
@@ -88,7 +86,8 @@ export function openPlacePopup(map, place) {
   // A flag's pole and a pin's needle hang below the point.
   const below = (style === 'tag' ? size * 1.1 : style === 'pin' ? size : radius) + MARK_HALO;
   const gap = L.Popup.prototype.options.offset[1];
-  return L.popup({ closeButton: false, offset: [0, gap - above], belowY: below - gap })
+  const ring = { radius: radius + MARK_HALO + 3, y: style === 'tag' ? size * 0.55 : 0 };
+  return L.popup({ closeButton: false, card: true, ring, offset: [0, gap - above], belowY: below - gap })
     .setLatLng([place.lat, place.lon])
     .setContent(placePopupContent(map, place))
     .openOn(map);

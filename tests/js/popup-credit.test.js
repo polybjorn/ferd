@@ -1,5 +1,5 @@
 'use strict';
-// The place popup shows an image's credit under it, linked to the Commons
+// The place popup shows an image's credit behind a button, linked to the Commons
 // file page when the image is a Commons upload.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -28,7 +28,7 @@ test('a Commons image credit links to its file page', async () => {
 
 test('a credit for a non-Commons image is plain text', async () => {
   const out = await placePopup({ image: 'https://example.org/rome.jpg', image_credit: 'Jane Doe, CC BY 4.0' });
-  assert.match(out, /<div class="popup-credit">Jane Doe, CC BY 4.0<\/div>/);
+  assert.match(out, /<div class="popup-credit" hidden>Jane Doe, CC BY 4.0<\/div>/);
 });
 
 test('no credit line without a credit or without an image', async () => {
