@@ -3,7 +3,6 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact
 import htm from 'htm';
 import { openModal, phoneQuery } from './modal.js';
 import { t } from './i18n.js';
-import { isDefaultHidden, setDefaultHidden } from './prefs.js';
 
 // The view layer: Preact components written as htm templates, so there is no
 // build step. index.html maps the bare names to vendor/.
@@ -259,38 +258,4 @@ export const STAR_PATH = 'm12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.
 export function Stars({ rating }) {
   return html`<svg class="stars" viewBox="0 0 120 24" role="img" fill="currentColor"><title>${t('lists.stars', { count: rating })}</title>${[0, 1, 2, 3, 4].map(i =>
     html`<path key=${i} class=${i < rating ? '' : 'star-off'} transform=${'translate(' + i * 24 + ')'} d=${STAR_PATH} />`)}</svg>`;
-}
-
-const EYE_SHOWN = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
-const EYE_HIDDEN = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
-
-// The span keeps the SVG from being a direct flex child of the button, where
-// it collapses to no width.
-/** @param {{hidden?: boolean}} props */
-export function EyeIcon({ hidden }) {
-  return html`<span class="eye-wrap">${hidden ? EYE_HIDDEN : EYE_SHOWN}</span>`;
-}
-
-// The eye on a category or region row: whether it starts hidden on the map.
-// It saves on its own, apart from the dialog's Save, and updates the
-// session's set so the next map navigation follows it. `attrs` carries the
-// row's data attribute.
-/** @param {{prefKey: string, id: string, hiddenSet: Set<string>, className: string, attrs?: Record<string, unknown>}} props */
-export function HideToggle({ prefKey, id, hiddenSet, className, attrs }) {
-  const [hidden, setHidden] = useState(() => isDefaultHidden(prefKey, id));
-  const toggle = () => {
-    const now = !hidden;
-    setDefaultHidden(prefKey, id, now);
-    if (now) hiddenSet.add(id); else hiddenSet.delete(id);
-    setHidden(now);
-  };
-  return html`<button type="button" ...${attrs} class=${className + ' ui-button ui-button-icon btn-x' + (hidden ? ' is-hidden' : '')} aria-label=${t('common.defaultVisibility')}
-    title=${hidden ? t('common.hiddenByDefault') : t('common.shownByDefault')} onClick=${toggle}><${EyeIcon} hidden=${hidden} /></button>`;
-}
-
-// The small tag at the end of an editable row: "edited", or a note on its
-// state such as "unused". Empty text hides it through [hidden].
-/** @param {{text?: string, dirty?: boolean, inInput?: boolean}} props */
-export function RowTag({ text, dirty, inInput }) {
-  return html`<span class=${'ui-badge tag-end' + (inInput ? ' tag-inside' : '') + (dirty ? ' tag-dirty' : '')} hidden=${!text}>${text}</span>`;
 }

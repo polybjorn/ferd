@@ -3,34 +3,27 @@ import { dataLayer } from '../store.js';
 import { t, compareNames } from '../i18n.js';
 import { closeTopModal } from '../modal.js';
 import { wrappedRouter } from '../router.js';
-import { DialogHead, ErrorBox, HideToggle, RowTag, html, openViewModal, useState } from '../view.js';
+import { DialogHead, ErrorBox, Field, html, openViewModal, useState } from '../view.js';
+import { EditRow } from './edit-row.js';
 
 /** @typedef {import('../core.js').ManifestRegion} ManifestRegion */
 /** A region as listed for editing: its saved name and how many routes it holds. @typedef {{ original: string, count: number }} RegionRowData */
 /** @typedef {(next: (list: RegionRowData[]) => RegionRowData[]) => void} SetRegionRows */
 
 /**
- * @param {{ index: number, region: RegionRowData, onName: (from: string, name: string) => void,
- *   onRemove: (region: RegionRowData) => void }} props
+ * @param {{ index: number, region: RegionRowData, name: string, open: boolean, onOpen: () => void,
+ *   onName: (name: string) => void, onRemove: () => void }} props
  */
-function RegionRow({ index, region, onName, onRemove }) {
-  const [name, setName] = useState(region.original);
+function RegionRow({ index, region, name, open, onOpen, onName, onRemove }) {
   const dirty = name !== region.original;
-  const empty = region.count === 0;
-  /** @param {Event} e */
-  const input = e => {
-    const value = /** @type {HTMLInputElement} */ (e.currentTarget).value;
-    setName(value);
-    onName(region.original, value);
-  };
-  const tag = dirty ? t('common.edited') : empty ? t('regions.emptyTag') : '';
-  return html`<div style="display:flex;gap:var(--ui-space-2);align-items:center;margin-top:var(--ui-space-2)">
-    <div class="ui-field" style="flex:1"><input type="text" data-i=${index} class=${'rgn-name' + (dirty ? ' dirty' : '')} value=${name} onInput=${input} /></div>
-    <${RowTag} text=${tag} dirty=${dirty} />
-    <${HideToggle} prefKey="default-hidden-regions" id=${region.original} hiddenSet=${state.hiddenRegions} className="rgn-hide" attrs=${{ 'data-name': region.original }} />
-    <button type="button" data-i=${index} class="ui-button ui-button-icon rgn-remove btn-x x-icon" aria-label=${t('common.remove')}
-      title=${t(empty ? 'regions.removeEmpty' : 'regions.removeInUse')} style="flex:0 0 auto" onClick=${() => onRemove(region)}></button>
-  </div>`;
+  const field = 'rgn-name-' + index;
+  return html`<${EditRow} className="rgn-row" id=${region.original} name=${name.trim() || region.original} count=${region.count}
+    countTitle=${t('areas.routesCount', { count: region.count })} dirty=${dirty} open=${open} onOpen=${onOpen}
+    prefKey="default-hidden-regions" hiddenSet=${state.hiddenRegions} removeLabel=${t('regions.remove')} onRemove=${onRemove}>
+    <${Field} id=${field} label=${t('form.name')}>
+      <input type="text" id=${field} class=${'rgn-name' + (dirty ? ' dirty' : '')} value=${name} onInput=${(/** @type {Event} */ e) => onName(/** @type {HTMLInputElement} */ (e.currentTarget).value)} />
+    <//>
+  <//>`;
 }
 
 // Empty regions are deleted on Save; non-empty ones are cleared, which moves
@@ -44,6 +37,7 @@ function RegionsView({ regions }) {
   // Edited names, keyed by the region's saved name.
   const [names, setNames] = /** @type {[Object<string, string>, (next: (n: Object<string, string>) => Object<string, string>) => void]} */ (useState({}));
   const [removed, setRemoved] = /** @type {[RegionRowData[], SetRegionRows]} */ (useState([]));
+  const [open, setOpen] = /** @type {[string | null, (next: string | null) => void]} */ (useState(null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   /** @param {RegionRowData} r */
@@ -82,9 +76,10 @@ function RegionsView({ regions }) {
     <div class="ui-dialog-handle" aria-hidden="true"></div>
     <${DialogHead} title=${t('regions.title')} />
     <div class="ui-dialog-body">
-      <h3 class="settings-h" style="display:flex;align-items:baseline;gap:var(--ui-space-2)">${t('regions.heading')}
-        <span id="rgn-clear-warning" class="action-warning" style="margin-left:auto;text-align:right" hidden=${!lost}>${lost ? t('regions.clearWarning', { count: lost }) : ''}</span></h3>
-      <div id="rgn-rows">${rows.map((r, i) => html`<${RegionRow} key=${r.original} index=${i} region=${r} onName=${(/** @type {string} */ from, /** @type {string} */ v) => setNames(n => ({ ...n, [from]: v }))} onRemove=${remove} />`)}</div>
+      <div id="rgn-rows">${rows.map((r, i) => html`<${RegionRow} key=${r.original} index=${i} region=${r} name=${nameOf(r)}
+        open=${open === r.original} onOpen=${() => setOpen(open === r.original ? null : r.original)}
+        onName=${(/** @type {string} */ v) => setNames(n => ({ ...n, [r.original]: v }))} onRemove=${() => remove(r)} />`)}</div>
+      <p id="rgn-clear-warning" class="action-warning" role="status" hidden=${!lost}>${lost ? t('regions.clearWarning', { count: lost }) : ''}</p>
       <div id="rgn-empty" class="hint" hidden=${rows.length > 0}>${t('regions.empty')}</div>
       <${ErrorBox} id="rgn-error" msg=${error} />
     </div>
@@ -95,5 +90,5 @@ function RegionsView({ regions }) {
 
 export function openManageRegionsModal() {
   const regions = (state.manifest && state.manifest.regions) ? state.manifest.regions : [];
-  openViewModal(html`<${RegionsView} regions=${regions} />`, { phone: 'sheet' });
+  openViewModal(html`<${RegionsView} regions=${regions} />`, { phone: 'sheet' }).classList.add('regions-dialog');
 }

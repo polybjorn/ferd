@@ -65,11 +65,20 @@ async function serverCategories(/** @type {Page} */ page, /** @type {'places' | 
 }
 
 const row = (/** @type {Page} */ page, /** @type {string} */ slug) =>
-  page.locator('.cat-row').filter({ has: page.locator(`[data-slug="${slug}"]`) });
+  page.locator(`.cat-row[data-id="${slug}"]`);
+
+/** Open a row's fields. */
+async function open(/** @type {Page} */ page, /** @type {string} */ slug) {
+  await row(page, slug).locator('.edit-row-open').click();
+  await expect(page.locator('.edit-row-body'), 'one row is open at a time').toHaveCount(1);
+  return row(page, slug);
+}
+
+const remove = async (/** @type {Page} */ page, /** @type {string} */ slug) =>
+  (await open(page, slug)).getByRole('button', { name: 'Remove category' }).click();
 
 /** The labels in the order the dialog shows them. */
-const shown = (/** @type {Page} */ page) =>
-  page.locator('.cat-display').evaluateAll(els => els.map(el => /** @type {HTMLInputElement} */ (el).value));
+const shown = (/** @type {Page} */ page) => page.locator('.cat-row .edit-row-name').allTextContents();
 
 test('a new category is named, checked and saved', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
@@ -103,7 +112,7 @@ test('a new category is named, checked and saved', async ({ page, baseURL }, inf
   await reload(page);
   await openCategories(page);
   expect(await shown(page)).toEqual(['Sea Caves']);
-  await expect(row(page, 'sea-caves').locator('.tag-end')).toHaveText('unused');
+  await expect(row(page, 'sea-caves').locator('.edit-row-count')).toHaveText('Unused');
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
@@ -116,11 +125,11 @@ test('a new name, colour and order survive a reload', async ({ page, baseURL }, 
   await openCategories(page);
   expect(await shown(page)).toEqual(['Huts', 'Lakes', 'Peaks']);
 
-  await row(page, 'huts').locator('.cat-display').fill('Cabins');
-  await expect(row(page, 'huts').locator('.tag-end')).toHaveText('edited');
-  await row(page, 'lakes').locator('.cat-color-dot').click();
-  await row(page, 'lakes').locator('.cat-swatches.open .cat-swatch[data-ci="9"]').click();
-  await expect(row(page, 'lakes').locator('.cat-swatches')).not.toHaveClass(/open/);
+  await (await open(page, 'huts')).locator('.cat-display').fill('Cabins');
+  await expect(row(page, 'huts').locator('.edit-row-count')).toHaveText('Edited');
+  const nine = (await open(page, 'lakes')).locator('.cat-swatch[data-ci="9"]');
+  await nine.click();
+  await expect(nine).toHaveAttribute('aria-pressed', 'true');
 
   // Drag the last row above the first by its handle.
   const handle = row(page, 'peaks').locator('.cat-drag');
@@ -144,7 +153,7 @@ test('a new name, colour and order survive a reload', async ({ page, baseURL }, 
   await reload(page);
   await openCategories(page);
   expect(await shown(page)).toEqual(['Peaks', 'Cabins', 'Lakes']);
-  await expect(row(page, 'lakes').locator('.cat-swatch.active')).toHaveAttribute('data-ci', '9');
+  await expect((await open(page, 'lakes')).locator('.cat-swatch.active')).toHaveAttribute('data-ci', '9');
   await expect(page.locator('#cat-save')).toBeDisabled();
 
   // Colours follow the order shown.
@@ -162,8 +171,8 @@ test('closing the dialog drops the edits', async ({ page, baseURL }, info) => {
   await signUp(page, info);
   await seed(page, { labels: THREE, places: { a0000001: 'huts' } });
   await openCategories(page);
-  await row(page, 'huts').locator('.cat-remove').click();
-  await row(page, 'lakes').locator('.cat-display').fill('Tarns');
+  await remove(page, 'huts');
+  await (await open(page, 'lakes')).locator('.cat-display').fill('Tarns');
   await dialog(page).getByRole('button', { name: 'Close' }).click();
   await expect(page.locator('#cat-rows')).toHaveCount(0);
 
@@ -186,7 +195,7 @@ test('removing a category in use asks first, then clears it from places and area
   });
   await openCategories(page);
 
-  await row(page, 'huts').locator('.cat-remove').click();
+  await remove(page, 'huts');
   await expect(row(page, 'huts')).toHaveCount(0);
   await page.locator('#cat-save').click();
   const confirm = dialog(page);
@@ -221,9 +230,14 @@ test('a category hidden by default stays hidden after a reload', async ({ page, 
   await signUp(page, info);
   await seed(page, { labels: THREE, places: { a0000001: 'huts', a0000002: 'lakes' } });
   await openCategories(page);
-  // The toggle applies at once, with no Save.
-  await row(page, 'huts').locator('.cat-hide').click();
-  await expect(row(page, 'huts').locator('.cat-hide')).toHaveClass(/is-hidden/);
+  // The tick box applies at once, with no Save.
+  const hidden = (/** @type {string} */ slug) => row(page, slug).getByRole('img', { name: 'Hidden by default on the map' });
+  const box = (await open(page, 'huts')).getByRole('checkbox', { name: 'Show on the map by default' });
+  await expect(box).toBeChecked();
+  await expect(hidden('huts')).toHaveCount(0);
+  await box.click();
+  await expect(box).not.toBeChecked();
+  await expect(hidden('huts')).toBeVisible();
   await expect(page.locator('#cat-save')).toBeDisabled();
 
   await reload(page);
@@ -239,8 +253,9 @@ test('a category hidden by default stays hidden after a reload', async ({ page, 
     await expect(page.locator('#panel-status')).toContainText('1 of 2 shown');
   }
   await openCategories(page);
-  await expect(row(page, 'huts').locator('.cat-hide')).toHaveClass(/is-hidden/);
-  await expect(row(page, 'lakes').locator('.cat-hide')).not.toHaveClass(/is-hidden/);
+  await expect(hidden('huts')).toBeVisible();
+  await expect(hidden('lakes')).toHaveCount(0);
+  await expect((await open(page, 'huts')).getByRole('checkbox')).not.toBeChecked();
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
@@ -252,8 +267,8 @@ test('an emptied name falls back to the slug and keeps the colour and order', as
   // Lakes is used by nothing, so its label is all that keeps it in the list.
   await seed(page, { labels: { ...THREE, lakes: { label: 'Tarns', color: 5, order: 1 } }, places: { a0000001: 'huts' } });
   await openCategories(page);
-  await row(page, 'huts').locator('.cat-display').fill('');
-  await row(page, 'lakes').locator('.cat-display').fill('  ');
+  await (await open(page, 'huts')).locator('.cat-display').fill('');
+  await (await open(page, 'lakes')).locator('.cat-display').fill('  ');
   await save(page);
   // Peaks stays as it was, so wait for a value only this save gives.
   await expect.poll(async () => (await serverLabels(page)).lakes?.label).toBe('Lakes');
@@ -272,14 +287,15 @@ test('a category only areas use counts as in use', async ({ page, baseURL }, inf
   await signUp(page, info);
   await seed(page, { labels: THREE, places: { a0000001: 'lakes' }, areas: { b0000001: 'huts', b0000002: 'lakes' } });
   await openCategories(page);
-  await expect(row(page, 'peaks').locator('.tag-end')).toHaveText('unused');
-  await expect(row(page, 'huts').locator('.tag-end')).toBeHidden();
+  await expect(row(page, 'peaks').locator('.edit-row-count')).toHaveText('Unused');
+  await expect(row(page, 'huts').locator('.edit-row-count')).toHaveText('1');
+  await expect(row(page, 'lakes').locator('.edit-row-count')).toHaveText('2');
 
   const warning = page.locator('#cat-clear-warning');
   await expect(warning).toBeHidden();
-  await row(page, 'huts').locator('.cat-remove').click();
+  await remove(page, 'huts');
   await expect(warning).toHaveText('1 item will lose its category');
-  await row(page, 'lakes').locator('.cat-remove').click();
+  await remove(page, 'lakes');
   await expect(warning).toHaveText('3 items will lose their category');
 
   expect(fenced.external).toEqual([]);
@@ -305,7 +321,7 @@ test('accented names make readable slugs, and a name stops at the length the ser
   await name.pressSequentially(long);
   await expect(name).toHaveValue(long.slice(0, 80));
   await name.fill('');
-  const fjos = row(page, 'fjos').locator('.cat-display');
+  const fjos = (await open(page, 'fjos')).locator('.cat-display');
   await fjos.fill('');
   await fjos.pressSequentially(long);
   await expect(fjos).toHaveValue(long.slice(0, 80));

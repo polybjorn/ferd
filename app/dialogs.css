@@ -17,37 +17,17 @@
 }
 .country-add-row { align-items: flex-start; }
 .country-add-row > .ui-field { flex: 1; }
-/* Room for the picker's open list, so opening it does not resize the dialog. */
+/* Room for the picker's open list or a region's fields, so opening either does
+   not resize the dialog. */
 .countries-dialog { min-block-size: min(30rem, 80%); }
+.regions-dialog { min-block-size: min(31rem, 80%); }
 .country-add-row { margin-block: var(--ui-space-2); }
 .session-row { --ui-list-item-fill: var(--surface2); --ui-list-item-border: var(--border); }
-/* Default-visibility eye toggle (Manage categories/regions): shown = text,
-   hidden-by-default = muted; hover is accent, not the destructive red. */
-.cat-hide, .rgn-hide { --ui-text: var(--text); }
-.cat-hide.is-hidden, .rgn-hide.is-hidden { --ui-text: var(--muted); }
-.cat-hide:hover:not(:disabled), .rgn-hide:hover:not(:disabled) { --ui-border: var(--accent); --ui-text: var(--accent); }
-.cat-drag .grip-wrap, .cat-hide .eye-wrap, .rgn-hide .eye-wrap { display: block; line-height: 0; }
-.cat-drag svg, .cat-hide svg, .rgn-hide svg { display: block; width: 1rem; height: 1rem; }
-/* X drawn with two rotated bars (not a font character or SVG) so it centers
-   identically on every OS - the unicode × sits off-center in some system
-   fonts. Button content is empty; `.x-icon` paints the glyph. */
-.btn-x.x-icon { position: relative; }
-.btn-x.x-icon::before, .btn-x.x-icon::after {
-  content: ''; position: absolute; top: 50%; left: 50%;
-  width: 0.85rem; height: 2px; background: currentColor; border-radius: var(--ui-radius-sm);
-}
-.btn-x.x-icon::before { transform: translate(-50%, -50%) rotate(45deg); }
-.btn-x.x-icon::after  { transform: translate(-50%, -50%) rotate(-45deg); }
 .catalog-eye-btn:hover:not(:disabled) { --ui-border: var(--muted); --ui-text: var(--text); }
 .cat-row:not(.dragging) { transition: transform var(--ui-duration-base) ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .cat-row { transition: none !important; }
 }
-.cat-input-wrap > .cat-display { padding-right: var(--ui-space-8); transition: padding-right var(--ui-duration-fast) ease-out; }
-/* While the input is focused, give it full width and snap-hide the badge
-   so the user only sees "edited" after they leave the field. */
-.cat-input-wrap:has(.cat-display:focus) > .cat-display { padding-right: var(--ui-space-3); }
-.cat-input-wrap:has(.cat-display:focus) .tag-inside { display: none; }
 /* Rating stars to press: filled ones use accent, empty are muted outlines.
    Hovering the row previews the rating up to the cursor via .preview. */
 .star-rating {
@@ -161,20 +141,6 @@
 .area-result-detail { display: block; margin-top: 0.1rem; }
 .ui-dialog input[type="file"].file-input-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 .ui-dialog .success-note { font-size: var(--ui-text-sm); color: var(--green, #6db26d); margin-top: var(--ui-space-2); }
-/* The category label input stays outside a .ui-field: its tag sits inside the
-   box, and ui.css's field padding would cover it. */
-.cat-input-wrap > .cat-display {
-  width: 100%;
-  padding-block: var(--ui-space-2);
-  padding-left: var(--ui-space-3);
-  background: var(--surface2);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--ui-text-sm);
-}
-.cat-input-wrap > .cat-display:focus { border-color: var(--accent); }
 /* A browse row is a <label>, and kept the dialog label's spacing and size. */
 .ui-dialog .browse-row { margin: var(--ui-space-3) 0 var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--text); }
 
@@ -335,34 +301,47 @@
   font-size: var(--ui-text-xs);
   line-height: 1.4;
 }
-.cat-color-dot {
-  flex: 0 0 auto; width: 1.5rem; height: 1.5rem; border-radius: 50%;
-  border: 2px solid var(--control-border); padding: 0; cursor: pointer;
-  transition: transform var(--ui-duration-fast) ease-out;
+/* A category or region in its Manage dialog. */
+.edit-row { border-bottom: 1px solid var(--border); }
+.edit-row.dragging { background: var(--surface2); }
+.edit-row-line { display: flex; align-items: center; }
+/* Room for the grip's touch target, which reaches outside the fields' edge
+   so the icon lines up with it. */
+#cat-rows {
+  --grip-size: var(--ui-control-height);
+  margin-block-start: var(--ui-space-2); margin-inline-start: calc(-1 * var(--ui-space-4)); padding-inline-start: var(--ui-space-4);
 }
-.cat-color-dot:hover { transform: scale(1.1); }
-.cat-color-dot.open { box-shadow: 0 0 0 2px var(--text); }
-.cat-swatches {
-  display: grid; grid-template-columns: repeat(10, auto);
-  justify-content: center; gap: var(--ui-space-2);
-  max-height: 0; opacity: 0; overflow: hidden; visibility: hidden;
-  padding: 0;
-  transition: max-height var(--ui-duration-base) ease, opacity var(--ui-duration-fast) ease, padding var(--ui-duration-base) ease, visibility var(--ui-duration-base);
+@media (pointer: coarse) { #cat-rows { --grip-size: var(--ui-touch-target); } }
+.cat-row .edit-row-line { margin-inline-start: calc((1.1rem - var(--grip-size)) / 2); }
+.edit-row-line > .cat-drag { flex: none; cursor: grab; touch-action: none; }
+.edit-row-open {
+  flex: 1; min-width: 0; min-height: 48px; padding: 0;
+  display: flex; align-items: center; gap: var(--ui-space-3);
+  background: none; border: 0; color: var(--text);
+  font: inherit; font-size: 0.95rem; text-align: start; cursor: pointer;
 }
-.cat-swatches.open { max-height: 12rem; opacity: 1; padding: var(--ui-space-2) var(--ui-space-1) var(--ui-space-1); visibility: visible; }
-.cat-swatch {
-  width: 1.75rem; height: 1.75rem; border-radius: 50%; padding: 0;
-  border: 2px solid transparent; cursor: pointer;
+.edit-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edit-row-count { color: var(--muted); font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; }
+.edit-row-count.dirty { color: var(--accent); }
+.edit-row-hidden { color: var(--muted); line-height: 0; }
+.edit-row svg { flex: none; width: 1.1rem; height: 1.1rem; }
+.edit-row-chevron { color: var(--muted); transition: transform var(--ui-duration-base) ease; }
+.edit-row.open .edit-row-chevron { transform: rotate(180deg); }
+.edit-row-body { display: grid; gap: var(--ui-space-2); padding: var(--ui-space-1) 0 var(--ui-space-2); }
+.cat-row .edit-row-body { padding-inline-start: calc((1.1rem + var(--grip-size)) / 2); }
+.edit-row-remove {
+  --ui-muted: var(--danger); --ui-button-hover-color: var(--danger);
+  --ui-button-padding: var(--ui-space-1) 0;
+  justify-self: start;
 }
-.cat-swatch.active { border-color: var(--text); }
-/* Ten swatches overflow a narrow dialog. */
-@media (max-width: 600px) { .cat-swatches { grid-template-columns: repeat(5, auto); } }
-/* On touch devices, bump tap targets to comfortable sizes. */
-@media (pointer: coarse) {
-.cat-color-dot { width: 2rem; height: 2rem; }
-.cat-swatch { width: 2.5rem; height: 2.5rem; }
-.cat-swatches { grid-template-columns: repeat(5, auto); gap: var(--ui-space-2); }
-.cat-swatches.open { max-height: 16rem; }
+#rgn-clear-warning, #cat-clear-warning { margin-top: var(--ui-space-3); }
+.cat-color-dot { flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; }
+.cat-swatches { display: grid; grid-template-columns: repeat(10, 1.75rem); justify-content: space-between; gap: var(--ui-space-2); }
+.cat-swatch { aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
+.cat-swatch.active { border-color: var(--text); box-shadow: inset 0 0 0 2px var(--surface); }
+/* Ten swatches overflow a narrow dialog, and a finger needs larger ones. */
+@media (max-width: 600px), (pointer: coarse) {
+  .cat-swatches { grid-template-columns: repeat(5, 2.5rem); max-width: 18rem; }
 }
 .row-note {
   display: block; max-height: 0; opacity: 0; overflow: hidden; margin-top: 0;

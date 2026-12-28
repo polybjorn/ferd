@@ -52,10 +52,10 @@ const account = (/** @type {string} */ action = '') => async (page, phone) => {
   if (action) await tap(page, `${phone ? '.account-sheet' : '#auth-menu'} [data-action=${action}]`);
 };
 
-/** @returns {Scene} */
-const settings = (/** @type {string} */ name, /** @type {string} */ button = '') => async page => {
+/** @param {string} name @param {...string} buttons pressed in turn @returns {Scene} */
+const settings = (name, ...buttons) => async page => {
   await openSettings(page, name);
-  if (button) await tap(page, button);
+  for (const button of buttons) await tap(page, button);
 };
 
 /** @returns {Scene} */
@@ -117,7 +117,9 @@ const SCENES = {
   'settings, users': settings('users'),
   'settings, new token': settings('security', '#s-token-open'),
   'categories': settings('lists', '#s-manage-cats'),
+  'categories, open row': settings('lists', '#s-manage-cats', '.edit-row-open >> nth=0'),
   'regions': settings('lists', '#s-manage-regions'),
+  'regions, open row': settings('lists', '#s-manage-regions', '.edit-row-open >> nth=0'),
   'about': account('about'),
   'sign out': account('signout'),
   'add place': add('place'),

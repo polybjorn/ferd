@@ -5,8 +5,9 @@ import { refreshPlacesPresentation } from '../map/index.js';
 import { openConfirmModal } from '../select.js';
 import { closeTopModal } from '../modal.js';
 import {
-  DialogHead, ErrorBox, HideToggle, RowTag, html, openViewModal, useRef, useState,
+  DialogHead, ErrorBox, Field, html, openViewModal, useRef, useState,
 } from '../view.js';
+import { EditRow } from './edit-row.js';
 
 // The server refuses a longer label (tools/ferd_api/labels.py).
 const LABEL_MAX = 80;
@@ -35,45 +36,36 @@ function slugifyCategory(s) {
     .slice(0, 64);
 }
 
-/**
- * @param {CategoryRowData} r
- * @param {number} i
- */
-const rowDirty = (r, i) => r.display !== r.original || r.color !== r.originalColor || r.originalOrder !== i;
+// Order is left out: moving or removing one row would mark every row after it.
+const rowDirty = (/** @type {CategoryRowData} */ r) => r.display !== r.original || r.color !== r.originalColor;
 
 /**
  * @param {{
- *   r: CategoryRowData, index: number, open: boolean,
- *   onToggleSwatches: () => void, onColor: (ci: number) => void,
- *   onDisplay: (v: string) => void, onRemove: () => void,
+ *   r: CategoryRowData, index: number, open: boolean, fresh: boolean, onOpen: () => void,
+ *   onChange: (fields: Partial<CategoryRowData>) => void, onRemove: () => void,
  *   onDragStart: (e: PointerEvent, index: number) => void,
  * }} props
  */
-function CategoryRow({ r, index, open, onToggleSwatches, onColor, onDisplay, onRemove, onDragStart }) {
-  const labelDirty = r.display !== r.original;
-  const dirty = rowDirty(r, index);
-  const tag = dirty ? t('common.edited') : r.count === 0 ? t('categories.unused') : '';
-  return html`<div class="cat-row" data-i=${index} style="margin-top:var(--ui-space-2)">
-    <div style="display:flex;gap:var(--ui-space-2);align-items:center">
-      <button type="button" class="ui-button ui-button-icon cat-drag btn-x" data-i=${index} aria-label=${t('categories.drag')} title=${t('categories.drag')}
-        style="flex:0 0 auto;cursor:grab;touch-action:none" onPointerDown=${(/** @type {PointerEvent} */ e) => onDragStart(e, index)}><span class="grip-wrap"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="5" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="9" cy="19" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="15" cy="19" r="1.6"/></svg></span></button>
-      <button type="button" class=${'cat-color-dot' + (open ? ' open' : '')} data-i=${index} title=${t('categories.changeColor')}
-        style=${'background:' + COLORS[r.color % COLORS.length]} onClick=${onToggleSwatches}></button>
-      <span class="cat-input-wrap" style="position:relative;flex:1;min-width:0;display:block">
-        <input type="text" data-i=${index} class=${'cat-display' + (labelDirty ? ' dirty' : '')} value=${r.display} maxlength=${LABEL_MAX}
-          placeholder=${t('categories.labelPlaceholder')} title=${t('categories.slugTitle', { slug: r.slug })} style="width:100%"
-          onInput=${(/** @type {Event} */ e) => onDisplay(/** @type {HTMLInputElement} */ (e.currentTarget).value)} />
-        <${RowTag} text=${tag} dirty=${dirty} inInput />
-      </span>
-      <${HideToggle} prefKey="default-hidden-categories" id=${r.slug} hiddenSet=${state.hiddenCategories} className="cat-hide" attrs=${{ 'data-slug': r.slug }} />
-      <button type="button" data-i=${index} class="ui-button ui-button-icon cat-remove btn-x x-icon" aria-label=${t('common.remove')} title=${t('common.remove')}
-        style="flex:0 0 auto" onClick=${onRemove}></button>
+function CategoryRow({ r, index, open, fresh, onOpen, onChange, onRemove, onDragStart }) {
+  const fallback = categoryFallbackLabel(r.slug);
+  const lead = html`<button type="button" class="ui-button ui-button-icon ui-button-quiet cat-drag" aria-label=${t('categories.drag')} title=${t('categories.drag')}
+    onPointerDown=${(/** @type {PointerEvent} */ e) => onDragStart(e, index)}><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="5" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="9" cy="19" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="15" cy="19" r="1.6"/></svg></button>`;
+  return html`<${EditRow} className="cat-row" id=${r.slug} name=${r.display.trim() || fallback} count=${r.count}
+    countTitle=${t('categories.inUse', { count: r.count })} dirty=${rowDirty(r)} open=${open} fresh=${fresh} onOpen=${onOpen}
+    prefKey="default-hidden-categories" hiddenSet=${state.hiddenCategories} removeLabel=${t('categories.remove')} onRemove=${onRemove}
+    lead=${lead} dot=${html`<span class="cat-color-dot" style=${'background:' + COLORS[r.color % COLORS.length]}></span>`}>
+    <${Field} id=${'cat-name-' + r.slug} label=${t('form.name')}>
+      <input type="text" id=${'cat-name-' + r.slug} class=${'cat-display' + (r.display === r.original ? '' : ' dirty')} value=${r.display} maxlength=${LABEL_MAX}
+        placeholder=${fallback} title=${t('categories.slugTitle', { slug: r.slug })}
+        onInput=${(/** @type {Event} */ e) => onChange({ display: /** @type {HTMLInputElement} */ (e.currentTarget).value })} />
+    <//>
+    <div class="ui-field"><span class="ui-field-label">${t('categories.colorLabel')}</span>
+      <div class="cat-swatches" role="group" aria-label=${t('categories.colorLabel')}>
+        ${COLORS.map((c, ci) => html`<button type="button" key=${ci} class=${'cat-swatch' + (ci === r.color ? ' active' : '')} data-ci=${ci} aria-pressed=${ci === r.color}
+          style=${'background:' + c} aria-label=${t('categories.color', { n: ci + 1 })} onClick=${() => onChange({ color: ci })}></button>`)}
+      </div>
     </div>
-    <div class=${'cat-swatches' + (open ? ' open' : '')}>
-      ${COLORS.map((c, ci) => html`<button type="button" key=${ci} class=${'cat-swatch' + (ci === r.color ? ' active' : '')} data-i=${index} data-ci=${ci}
-        style=${'background:' + c} title=${t('categories.color', { n: ci + 1 })} onClick=${() => onColor(ci)}></button>`)}
-    </div>
-  </div>`;
+  <//>`;
 }
 
 // Drags a row by DOM transforms while the pointer is down, and hands the
@@ -174,14 +166,14 @@ function CategoriesView({ initial, inUse }) {
   /** @type {[string[], (next: string[] | ((list: string[]) => string[])) => void]} */
   const [cleared, setCleared] = useState([]);
   /** @type {[string | null, (next: string | null) => void]} */
-  const [openSwatch, setOpenSwatch] = useState(null);
+  const [openSlug, setOpenSlug] = useState(null);
   const [newText, setNewText] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const listRef = useRef(/** @type {HTMLElement | null} */ (null));
   const newSlug = slugifyCategory(newText);
   const changed = cleared.length > 0 || rows.length !== initialKeys.size ||
-    rows.some((r, i) => !initialKeys.has(r.slug) || rowDirty(r, i));
+    rows.some((r, i) => !initialKeys.has(r.slug) || r.originalOrder !== i || rowDirty(r));
   const lost = cleared.length ? categorized().filter(p => cleared.includes(/** @type {string} */ (p.category))).length : 0;
   /** @type {(slug: string, fields: Partial<CategoryRowData>) => void} */
   const patch = (slug, fields) => setRows(list => list.map(r => (r.slug === slug ? { ...r, ...fields } : r)));
@@ -205,7 +197,6 @@ function CategoriesView({ initial, inUse }) {
   // which category gets which palette slot.
   const resetColors = () => {
     setRows(list => list.map((r, i) => ({ ...r, color: i % COLORS.length })));
-    setOpenSwatch(null);
   };
   /** @type {(from: number, to: number) => void} */
   const reorder = (from, to) => {
@@ -250,24 +241,21 @@ function CategoriesView({ initial, inUse }) {
   return html`
     <${DialogHead} title=${t('categories.title')} />
     <div class="ui-dialog-body">
-      <h3 class="settings-h">${t('categories.add')}</h3>
-      <div class="row" style="margin-top:var(--ui-space-1)">
-        <div class="ui-field"><input type="text" id="cat-new-display" maxlength=${LABEL_MAX} placeholder=${t('categories.newPlaceholder')} value=${newText} onInput=${(/** @type {Event} */ e) => setNewText(/** @type {HTMLInputElement} */ (e.currentTarget).value)} /></div>
+      <div class="row">
+        <div class="ui-field"><input type="text" id="cat-new-display" maxlength=${LABEL_MAX} aria-label=${t('categories.newPlaceholder')} placeholder=${t('categories.newPlaceholder')} value=${newText} onInput=${(/** @type {Event} */ e) => setNewText(/** @type {HTMLInputElement} */ (e.currentTarget).value)} /></div>
         <button type="button" class="ui-button ui-button-primary" id="cat-add" style="flex:0 0 auto" onClick=${add}>${t('categories.add')}</button>
       </div>
       <div class="hint" id="cat-new-slug-preview" hidden=${!newSlug}>${newSlug && tx('categories.slugPreview', { slug: html`<code>${newSlug}</code>` })}</div>
       <${ErrorBox} id="cat-error" msg=${error} />
-      <h3 class="settings-h" style="margin-top:var(--ui-space-5);display:flex;align-items:baseline;gap:var(--ui-space-2)">${t('categories.heading')}
-        <span id="cat-clear-warning" class="action-warning" style="margin-left:auto;text-align:right" hidden=${!lost}>${lost ? t('categories.clearWarning', { count: lost }) : ''}</span></h3>
       <div id="cat-rows" ref=${listRef}>
-        ${rows.length ? rows.map((r, i) => html`<${CategoryRow} key=${r.slug} r=${r} index=${i} open=${openSwatch === r.slug}
-          onToggleSwatches=${() => setOpenSwatch(openSwatch === r.slug ? null : r.slug)}
-          onColor=${(/** @type {number} */ ci) => { patch(r.slug, { color: ci }); setOpenSwatch(null); }}
-          onDisplay=${(/** @type {string} */ v) => patch(r.slug, { display: v })}
+        ${rows.length ? rows.map((r, i) => html`<${CategoryRow} key=${r.slug} r=${r} index=${i} open=${openSlug === r.slug} fresh=${!initialKeys.has(r.slug)}
+          onOpen=${() => setOpenSlug(openSlug === r.slug ? null : r.slug)}
+          onChange=${(/** @type {Partial<CategoryRowData>} */ fields) => patch(r.slug, fields)}
           onRemove=${() => remove(r.slug)}
-          onDragStart=${(/** @type {PointerEvent} */ e, /** @type {number} */ idx) => dragRow(e, idx, /** @type {HTMLElement} */ (listRef.current), () => setOpenSwatch(null), reorder)} />`)
+          onDragStart=${(/** @type {PointerEvent} */ e, /** @type {number} */ idx) => dragRow(e, idx, /** @type {HTMLElement} */ (listRef.current), () => setOpenSlug(null), reorder)} />`)
           : html`<div class="hint">${t('categories.empty')}</div>`}
       </div>
+      <p id="cat-clear-warning" class="action-warning" role="status" hidden=${!lost}>${lost ? t('categories.clearWarning', { count: lost }) : ''}</p>
     </div>
     <div class="ui-dialog-actions">
       <button type="button" class="ui-button ui-button-quiet" id="cat-reset-colors" onClick=${resetColors}>${t('categories.resetColors')}</button>

@@ -205,7 +205,8 @@ test('the dialogs behind Lists are sheets on a phone, and Save waits for a chang
     if (id === '#s-manage-regions') {
       const save = page.locator('#rgn-save');
       await expect(save).toBeDisabled();
-      const name = page.locator('.rgn-name').first();
+      await page.locator('.rgn-row .edit-row-open').first().click();
+      const name = page.locator('.rgn-name');
       const old = await name.inputValue();
       await name.fill(old + ' x');
       await expect(save).toBeEnabled();

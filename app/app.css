@@ -24,7 +24,7 @@ button { min-height: 24px; }
 }
 /* An accent ring vanishes on an accent fill, and a swatch can be any colour. */
 button.nav-action-btn:focus-visible { outline-color: currentColor; }
-button:is(.cat-swatch, .cat-color-dot):focus-visible { outline-offset: 2px; }
+button.cat-swatch:focus-visible { outline-offset: 2px; }
 /* These clip what sticks out, and a checkbox ring sits outside the box. */
 .catalog-list, #cat-list { margin-inline: -4px; padding-inline: 4px; }
 
@@ -1686,44 +1686,10 @@ body.force-show-map-filter .map-panel {
   pointer-events: auto !important;
 }
 
-/* .btn-x and .catalog-eye-btn sit on ui-button ui-button-icon, which draws
-   the square and outranks this layer, so their colours are set through its
-   tokens. The hover colour says what the button does. */
-.btn-x, .catalog-eye-btn { --ui-text: var(--muted); }
-.btn-x:hover:not(:disabled) { --ui-border: var(--danger); --ui-text: var(--danger); }
+/* It sits on ui-button ui-button-icon, which draws the square and outranks
+   this layer, so its colour is set through a token. */
+.catalog-eye-btn { --ui-text: var(--muted); }
 .ui-dialog input.dirty { --ui-border: var(--accent); border-color: var(--accent); }
-.tag-end {
-  flex: 0 0 5rem;
-  justify-content: flex-end;
-}
-/* The ui layer owns the badge colour, so a dirty tag moves its token. */
-.tag-dirty {
-  --ui-muted: var(--accent);
-  animation: rowTagIn var(--ui-duration-base) ease-out;
-}
-.tag-inside {
-  position: absolute;
-  right: 0.5rem;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-  flex: none;
-  background: var(--surface2);
-  padding: 0 var(--ui-space-1);
-}
-/* The base .tag-dirty animation uses translateX(6px) which would wipe
-   the translateY(-50%) that vertical-centers the in-input badge, causing
-   it to flash from the lower-right corner. Use a paired-axis keyframe. */
-.tag-inside.tag-dirty { animation: rowTagInInside var(--ui-duration-base) ease-out; }
-@keyframes rowTagInInside {
-  from { opacity: 0; transform: translate(6px, -50%); }
-  to   { opacity: 1; transform: translate(0, -50%); }
-}
-@keyframes rowTagIn {
-  from { opacity: 0; transform: translateX(6px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-
 /* Modal: a ui.css dialog. The shell, head, body and action row come
    from ui.css; these rules size particular modals and fit Ferd's own
    content into them. */
@@ -1745,12 +1711,12 @@ body.force-show-map-filter .map-panel {
 
 /* Tall modals keep 3rem clear above and below. The insets size the dialog
    to the visible screen, where 100vh would count the space behind a phone
-   browser's toolbar. Settings, Add and the catalog lists fit their content
+   browser's toolbar. Settings, Add and the lists fit their content
    up to that height, held at the top edge so the tabs and filter box stay
-   put when a tab or a filter result is shorter. */
+   put when a tab, a filter result or an open row changes the height. */
 .ui-dialog:not(.ui-dialog-fullscreen, .ui-dialog-sheet):is(:has([data-panel]), :has(#add-body), :has(#cat-rows),
           :has(#rgn-rows), :has(#cat-list), :has(#cat-mgr-list), :has(#catalog-bulk-list)) { inset-block: 3rem; }
-.ui-dialog:not(.ui-dialog-fullscreen):is(:has([data-panel]), :has(#add-body), :has(#cat-list), :has(#cat-mgr-list)) {
+.ui-dialog:not(.ui-dialog-fullscreen, .ui-dialog-sheet):is(:has([data-panel]), :has(#add-body), :has(#cat-rows), :has(#rgn-rows), :has(#cat-list), :has(#cat-mgr-list)) {
   inset-block: 3rem auto;
   --ui-dialog-max-height: calc(100% - 6rem);
 }

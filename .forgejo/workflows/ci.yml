@@ -137,7 +137,7 @@ jobs:
             --audit-files index.html webview-notice.css app/*.css app/*/*.css \
             --audit-max font-size=1 spacing=18 radius=0 transition=0 z-index=1 \
             --one-off-files index.html app/*.css app/*/*.css app/*.js app/*/*.js \
-            --one-off-max inline-style=62 important=70 colour=6
+            --one-off-max inline-style=29 important=68 colour=6
 
   # The unit tests on the oldest Python the docs promise (docs/python.md) and
   # on the newest, which the Docker image ships. The test job above runs

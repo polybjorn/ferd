@@ -228,7 +228,7 @@ class ControlEdges(unittest.TestCase):
   """--border is for panels and dividers: under 3:1, it cannot mark out a control."""
 
   CONTROLS = (".filter-ms-btn", ".select-option-multi::before",
-              ".public-maps-item", ".row-src", ".cat-color-dot")
+              ".public-maps-item", ".row-src")
 
   def rules(self):
     found = []
@@ -285,7 +285,7 @@ class TargetsAndFocus(unittest.TestCase):
     self.assertIn("button.nav-action-btn", selectors)
 
   def test_a_swatch_ring_sits_outside_its_colour(self):
-    body = self.body('button:is(.cat-swatch, .cat-color-dot):focus-visible')
+    body = self.body('button.cat-swatch:focus-visible')
     self.assertIn("outline-offset: 2px", body)
 
   def test_clipping_panels_leave_room_for_a_ring(self):
@@ -304,11 +304,6 @@ class TargetsAndFocus(unittest.TestCase):
 
   def test_the_credit_collapses_only_on_a_phone(self):
     self.assertRegex(FRONTEND, r"max-width: 600px\) \{\s+\.credit-collapsed \.leaflet-control-attribution \{ display: none; \}")
-
-  def test_a_closed_section_takes_no_keyboard_stop(self):
-    for closed, opened in ((".cat-swatches", ".cat-swatches.open"),):
-      self.assertIn("visibility: hidden", self.body(closed))
-      self.assertIn("visibility: visible", self.body(opened))
 
   def test_buttons_reach_the_minimum_height(self):
     self.assertIn("min-height: 24px", self.body("button"))
@@ -566,7 +561,7 @@ class ModuleLists(unittest.TestCase):
   # Loaded by a dynamic import(), so a preload would fetch it on the first load.
   LAZY = {
     "add/add.js", "add/browse.js", "add/browse-routes.js", "add/browse-areas.js", "add/browse-catalog.js", "add/pane-foot.js", "areas/add-area.js", "places/add-place.js", "routes/add-route.js",
-    "backup.js", "settings/account.js", "settings/catalog.js", "settings/categories.js", "settings/countries.js",
+    "backup.js", "settings/account.js", "settings/catalog.js", "settings/categories.js", "settings/countries.js", "settings/edit-row.js",
     "settings/logs.js", "settings/regions.js", "settings/settings.js", "map/route-detail.js",
     "areas/areas-page.js", "history.js", "list-controls.js", "places/places-page.js",
     "routes/routes-page.js", "you.js",
