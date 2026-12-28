@@ -30,6 +30,8 @@ export function serverBase() {
   try { return (localStorage.getItem(SERVER_KEY) || '').replace(/\/+$/, ''); }
   catch { return ''; }
 }
+/** The server's address as shown to the user, without the scheme. */
+export function serverHost() { return serverBase().replace(/^https?:\/\//, ''); }
 /** @param {string} base empty to use the page's own origin */
 export function setServerBase(base) {
   try {

@@ -1,5 +1,5 @@
 import { state } from './core.js';
-import { fetchJson, isCrossOrigin, serverBase, setBearerToken, setServerBase } from './server.js';
+import { fetchJson, isCrossOrigin, serverBase, serverHost, setBearerToken, setServerBase } from './server.js';
 import { loadSyncedPrefs } from './prefs.js';
 import { api, apiUrl, enterLocalMode, refreshAuthState } from './auth.js';
 import { closeModal, keyboardCovers } from './modal.js';
@@ -95,24 +95,18 @@ function SignInForm({ inDialog, onSuccess }) {
         <div class="ui-dialog-actions">${submitButton}</div>
       </form>`;
   }
-  // In cross-origin mode (native/bundled shell) let the user retarget the
-  // server from the sign-in screen: Change server sits left of Sign in, and
-  // the host on its own centered row below, so it reads as a status footnote.
-  const cross = isCrossOrigin();
   // The tabs name the form when they show, so a heading would repeat them.
   return html`${tabs || html`<h2>${title}</h2>`}
     <form id="auth-form" onSubmit=${submit}>
-      ${fields}
-      <div class="form-actions">
-        <${LocalMapButton} id="signin-local" />
-        ${submitButton}
-      </div>
-      ${cross && html`<div class="signin-server">
-        <span class="signin-server-host" title=${serverBase()}>${serverBase().replace(/^https?:\/\//, '')}</span>
-        <button type="button" id="signin-change-server" class="signin-link"
-          onClick=${() => { document.body.classList.remove('signin-only'); renderServerPicker({}); }}>${t('signIn.changeServer')}</button>
+      ${isCrossOrigin() && html`<div class="signin-server">
+        <span class="signin-server-host" title=${serverBase()}>${serverHost()}</span>
+        <button type="button" id="signin-change-server" class="signin-link" aria-label=${t('signIn.changeServer')}
+          onClick=${() => renderServerPicker({ onBack: renderSignInPage })}>${t('signIn.change')}</button>
       </div>`}
-    </form>`;
+      ${fields}
+      <div class="form-actions">${submitButton}</div>
+    </form>
+    <${LocalOption} id="signin-local" />`;
 }
 
 export function openSignInModal() {
@@ -136,8 +130,11 @@ function normalizeServerUrl(raw) {
 }
 
 /** @param {{ id: string }} props */
-function LocalMapButton({ id }) {
-  return html`<button type="button" class="ui-button" id=${id} onClick=${enterLocalMode}>${t('auth.localMap')}</button>`;
+function LocalOption({ id }) {
+  return html`<div class="signin-local">
+    <button type="button" class="ui-button" id=${id} onClick=${enterLocalMode}>${t('signIn.noServer')}</button>
+    <p class="ui-hint">${t('signIn.noServerHint')}</p>
+  </div>`;
 }
 
 /** @param {{ brand: string, children?: any }} props */
@@ -175,8 +172,10 @@ function SignInShell({ brand, children }) {
   </div>`;
 }
 
-/** @param {{ error: string }} props */
-function ServerPicker({ error: initialError }) {
+const BACK = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
+
+/** @param {{ error: string, onBack?: () => void }} props */
+function ServerPicker({ error: initialError, onBack }) {
   const current = serverBase();
   const [url, setUrl] = useState(current);
   const [error, setError] = useState(initialError);
@@ -202,22 +201,26 @@ function ServerPicker({ error: initialError }) {
     });
   };
 
-  return html`<h2>${t('server.title')}</h2>
+  return html`${onBack
+      ? html`<div class="signin-head">
+          <button type="button" class="ui-button ui-button-quiet" id="srv-back" aria-label=${t('nav.back')} onClick=${onBack}>${BACK}</button>
+          <h2>${t('signIn.changeServer')}</h2>
+        </div>`
+      : html`<h2>${t('server.title')}</h2>`}
     <div class="ui-section">
       <${Field} id="srv-url" label=${t('server.address')}>
         <input type="url" id="srv-url" inputmode="url" autocomplete="url" placeholder=${t('server.addressPlaceholder')} ref=${inputRef}
           value=${url} onInput=${(/** @type {Event} */ e) => setUrl(valueOf(e))}
           onKeyDown=${(/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') connect(); }} />
-        <p class="ui-hint">${t('server.addressHint')}</p>
         <p class="srv-warn" id="srv-warn" hidden=${!insecure}>${t('server.insecure')}</p>
       <//>
     </div>
     <${ErrorBox} id="srv-error" msg=${error} />
     <div class="form-actions">
-      <${LocalMapButton} id="srv-local" />
       <button type="button" class="ui-button ui-button-primary" id="srv-connect" disabled=${busy} onClick=${connect}>
         ${busy ? t('server.connecting') : t('server.connect')}</button>
-    </div>`;
+    </div>
+    ${!onBack && html`<${LocalOption} id="srv-local" />`}`;
 }
 
 // A key per render, so a page shown again starts from fresh state rather
@@ -226,12 +229,13 @@ let mounts = 0;
 
 // First-run / reconnect screen for picking which Ferd server to talk to.
 // Shown when there's no same-origin API (bundled/native shell) or the
-// configured server is unreachable. opts.error preseeds an error message.
-/** @param {{ error?: string }} [opts] */
+// configured server is unreachable. opts.error preseeds an error message;
+// opts.onBack makes it Change server, with a way back.
+/** @param {{ error?: string, onBack?: () => void }} [opts] */
 export function renderServerPicker(opts) {
   document.body.classList.add('signin-only');
   mountPage(html`<${SignInShell} brand="Ferd" key=${++mounts}>
-    <${ServerPicker} error=${(opts && opts.error) || ''} />
+    <${ServerPicker} error=${(opts && opts.error) || ''} onBack=${opts && opts.onBack} />
   <//>`);
 }
 
@@ -254,7 +258,7 @@ function PublicMaps() {
       <div class=${'ui-collapse' + (open ? ' open' : '')} id="signin-public-collapsible">
         <div class="ui-collapse-body"><div class="collapse-inner">
           <div class="public-maps-list">
-            ${names.map((/** @type {string} */ u) => html`<a class="ui-list-item public-maps-item" href=${'/u/' + encodeURIComponent(u) + '/'}>${u}</a>`)}
+            ${names.map((/** @type {string} */ u) => html`<a class="ui-list-item public-maps-item" href=${serverBase() + '/u/' + encodeURIComponent(u) + '/'}>${u}</a>`)}
           </div>
         </div></div>
       </div>`}

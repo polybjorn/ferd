@@ -228,7 +228,7 @@ function startup() {
       if (ok) return bootApp();
       return hasOfflineCache().then(function(cached) {
         if (cached) return bootApp();
-        return renderServerPicker({ error: "Can't reach " + base + ". Check the address or your connection." });
+        return renderServerPicker({ error: t('server.cantReach', { server: base }) });
       });
     });
   }

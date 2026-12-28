@@ -1,0 +1,4 @@
+- Change server on the sign-in screen has a way back.
+- Public maps listed on the Android app's sign-in screen open on the server they belong to.
+- The message for a server that cannot be reached follows the chosen language.
+- Signing out no longer waits for a server that does not answer.

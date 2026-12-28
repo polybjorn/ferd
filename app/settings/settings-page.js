@@ -1,5 +1,5 @@
 import { setActiveTab, setCrumb, state } from '../core.js';
-import { hasServer } from '../server.js';
+import { hasServer, isCrossOrigin, serverHost } from '../server.js';
 import { catalogCache, places } from '../store.js';
 import { logsEnabled } from '../prefs.js';
 import { cleanupMap } from '../map/index.js';
@@ -26,14 +26,14 @@ const CHEVRON = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 // Closing a dialog returns focus to what had it. Safari does not focus a
 // pressed button, so the row takes it itself.
-/** @param {{ label: string, about?: string, dot?: boolean, onPick: () => void } & Record<string, any>} props */
-function ListRow({ label, about, dot, onPick, ...rest }) {
+/** @param {{ label: string, about?: string, dot?: boolean, leads?: boolean, onPick: () => void } & Record<string, any>} props */
+function ListRow({ label, about, dot, leads = true, onPick, ...rest }) {
   const press = (/** @type {MouseEvent} */ e) => {
     /** @type {HTMLElement} */ (e.currentTarget).focus();
     onPick();
   };
   return html`<button type="button" ...${rest} onClick=${press}>
-    <span class="settings-row-text"><span class=${dot ? 'has-dot' : undefined}>${label}</span>${about && html`<small>${about}</small>`}</span>${CHEVRON}
+    <span class="settings-row-text"><span class=${dot ? 'has-dot' : undefined}>${label}</span>${about && html`<small>${about}</small>`}</span>${leads && CHEVRON}
   </button>`;
 }
 
@@ -67,6 +67,9 @@ function SettingsPage() {
       <hr />
       ${logsEnabled() && action('logs', t('auth.logs'))}
       ${action('about', t('auth.about'), t('settings.about.app'))}
-      ${local ? action('connect', t('auth.connect')) : action('signout', t('auth.signOut'), t('auth.signedInAs', { name: state.auth.username }))}
+      <div class="settings-end">
+        ${local && action('connect', t('auth.connect'), t('auth.connectAbout'))}
+        ${!local && html`<${ListRow} key="signout" data-action="signout" label=${t('auth.signOut')} about=${isCrossOrigin() ? serverHost() : undefined} leads=${false} onPick=${() => runMenuAction('signout')} />`}
+      </div>
     </nav>`;
 }

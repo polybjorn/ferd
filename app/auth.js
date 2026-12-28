@@ -127,7 +127,8 @@ function confirmSignOut() {
   }).then(ok => {
     if (!ok) return;
     const done = function() { setBearerToken(''); clearRecentPicks(); location.reload(); };
-    api('POST', '/logout').then(done, done);
+    // A server that never answers must not keep anyone signed in.
+    Promise.race([api('POST', '/logout'), new Promise(late => setTimeout(late, 4000))]).then(done, done);
   });
 }
 

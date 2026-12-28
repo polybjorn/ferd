@@ -1,0 +1,2 @@
+- The sign-in screen names the server above the username, and using Ferd without a server is a separate choice below the form.
+- Settings ends with a section of its own for connecting to a server or signing out. In the Android app, Sign out names the server.
