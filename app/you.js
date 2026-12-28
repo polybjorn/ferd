@@ -19,7 +19,7 @@ export function renderYouPage() {
   setActiveTab(signedIn && historyEnabled() ? 'history' : 'you');
   setCrumb(t('you.title'));
   cleanupMap();
-  mountPage(html`<${YouPage} />`);
+  mountPage(html`<${YouPage} />`, 'you');
 }
 
 const ICON = /** @param {any} paths */ paths => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
