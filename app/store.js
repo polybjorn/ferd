@@ -878,7 +878,9 @@ function _gpxUploadRequest(a) {
   const region = a.region || '';
   let qs = (region ? '?region=' + encodeURIComponent(region) + '&' : '?') + 'name=' + encodeURIComponent(a.name);
   if (a.stripPii) qs += '&strip_pii=true';
-  const body = a.file != null ? a.file : new Blob([a.text], { type: 'application/gpx+xml' });
+  // Text goes as a string: WebKit can send a Blob body empty when the request
+  // is intercepted, as the browser tests do.
+  const body = a.file != null ? a.file : a.text;
   return fetch(apiUrl('/gpx') + qs, applyAuth({ method: 'POST', headers: { 'Content-Type': 'application/gpx+xml' }, body })).then(async r => {
     const data = await r.json().catch(() => /** @type {any} */ (null));
     if (!r.ok) { const e = /** @type {import('./auth.js').ApiError} */ (new Error(apiError(data, r.status))); e.status = r.status; throw e; }
