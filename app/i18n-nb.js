@@ -137,7 +137,7 @@ export const TABLE = {
   'settings.appearance.pinFlag': 'Flagg',
   'settings.appearance.pinPin': 'Nål',
   'settings.appearance.pinRing': 'Ring',
-  'settings.appearance.markerSize': 'Markørstørrelse',
+  'settings.appearance.markerSize': 'Markør\u00adstørrelse',
   'settings.appearance.small': 'Liten',
   'settings.appearance.default': 'Standard',
   'settings.appearance.large': 'Stor',

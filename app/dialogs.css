@@ -246,21 +246,20 @@
 @media (hover: hover) { .settings-nav button:hover { background: var(--surface2); } }
 .settings-nav button[aria-current] { font-weight: 500; }
 .settings-nav svg { color: var(--muted); }
-.settings-sec-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); min-height: 36px; margin-top: var(--ui-space-3); }
-.settings-sec:first-child > .settings-sec-head { margin-top: 0; }
+/* A line always starts a new section, so rows inside one have none. */
+.settings-sec + .settings-sec { margin-top: var(--ui-space-4); padding-top: var(--ui-space-3); border-top: 1px solid var(--border); }
+.settings-sec-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); min-height: 36px; }
 .ui-dialog .settings-sec-head h3 { margin: 0; color: var(--text); font-size: 0.95rem; font-weight: 600; }
-.settings-sec > .ui-toggle-row { --ui-text-sm: 0.95rem; --ui-toggle-row-size: 37px; }
+.settings-sec > .ui-toggle-row { --ui-text-sm: 0.95rem; --ui-toggle-row-size: 48px; }
 .settings-checks { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--ui-space-2); }
 .check-row { display: flex; align-items: center; gap: var(--ui-space-2); min-height: 36px; font-size: 0.95rem; cursor: pointer; }
-.settings-row { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 44px; padding: var(--ui-space-1) 0; font-size: 0.95rem; }
-.settings-sec > :is(.settings-row, .ui-toggle-row) ~ :is(.settings-row, .ui-toggle-row),
-:is(.session-row, .account-row) + * > .settings-row { border-top: 1px solid var(--border); }
+.settings-row { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 48px; padding: var(--ui-space-1) 0; font-size: 0.95rem; }
 .settings-row-text { flex: 1; min-width: 0; }
 .settings-row-text > * { display: block; overflow: hidden; text-overflow: ellipsis; }
 .settings-row-text > small, .settings-note { color: var(--muted); font-size: var(--ui-text-sm); }
-.settings-row > .ui-field { flex: none; width: 180px; }
+.settings-row:not(.settings-row-wrap) > :is(.ui-field, .ui-choice-segmented) { --ui-choice-flex: 1 1 0; flex: none; width: 268px; }
 .settings-row > .ui-button { flex: none; }
-.settings-row > .ui-choice-segmented { --ui-choice-flex: none; flex: none; }
+.settings-row-wrap > .ui-choice-segmented { --ui-choice-flex: none; flex: none; }
 .settings-row-wrap { flex-wrap: wrap; justify-content: space-between; }
 .settings-row-wrap > .settings-form-end { margin-left: auto; }
 .settings-list { margin: 0; padding: 0; list-style: none; }
@@ -277,9 +276,9 @@
 @media (max-width: 600px) {
   .settings-nav { flex: 1; padding: var(--ui-space-2); border-right: 0; }
   .settings-nav button { min-height: 60px; }
-  .settings-sec > .ui-toggle-row { --ui-toggle-row-size: 46px; }
+  .settings-sec > .ui-toggle-row { --ui-toggle-row-size: 56px; }
   .check-row { min-height: 46px; }
-  .settings-row { min-height: 52px; }
+  .settings-row { min-height: 56px; }
   .settings-row > .ui-button, .settings-form-end > .ui-button { --ui-button-size: 44px; }
   .settings-row-wrap > .ui-choice-segmented { --ui-choice-flex: 1 1 auto; flex: 1 1 100%; }
   .settings-stats { column-gap: var(--ui-space-3); }
