@@ -109,13 +109,27 @@ test('a double-tap zoom keeps the moved-away bottom bar away', async ({ page, ba
   const box = await map.boundingBox();
   if (!box) throw new Error('the map has no box');
   const x = box.x + 80, y = box.y + box.height / 3;
-  await page.touchscreen.tap(x, y);
-  await page.waitForTimeout(90);
-  await page.touchscreen.tap(x, y);
+  // The touches carry their own times and the page's timers run only when told
+  // to, so a busy machine cannot stretch the pair into two single taps. The
+  // second press lands within DOUBLE_TAP_MS (300, app/bar-motion.js) of the
+  // first tap and lifts after it, as a slow finger's does.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1000);
+  const cdp = await page.context().newCDPSession(page);
+  const start = Date.now() / 1000;
+  const touch = (/** @type {'touchStart' | 'touchEnd'} */ type, /** @type {number} */ ms) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [{ x, y }] : [], timestamp: start + ms / 1000 });
+  await touch('touchStart', 0);
+  await touch('touchEnd', 20);
+  await page.clock.runFor(230);
+  await touch('touchStart', 250);
+  await page.clock.runFor(100);
+  await touch('touchEnd', 350);
+  await page.clock.resume();
   const barLog = () => page.evaluate(() => /** @type {string[]} */ (/** @type {any} */ (window).barLog));
   await expect.poll(barLog).toContain('zoom');
-  // A tap of the pair read as single would show the bar DOUBLE_TAP_MS (300,
-  // app/bar-motion.js) after it, so look again once that has passed.
+  // A tap of the pair read as single would show the bar DOUBLE_TAP_MS after it,
+  // so look again once that has passed.
   await expect(page.locator('#map .leaflet-zoom-anim')).toHaveCount(0);
   await page.waitForTimeout(500);
   expect(await barLog()).not.toContain('shown');

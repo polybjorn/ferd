@@ -20,6 +20,11 @@ function setAway(away) {
   body.classList.toggle('bar-away', away);
 }
 
+/** @param {Event} e */
+function onControl(e) {
+  return e.target instanceof Element && !!e.target.closest('.leaflet-control, .leaflet-popup');
+}
+
 /** @param {import('./map/route-layer.js').LeafletMap} map */
 export function tuckBarWhileMoving(map) {
   let moved = false;
@@ -33,8 +38,11 @@ export function tuckBarWhileMoving(map) {
   const el = map.getContainer();
   // Capture runs this before the credit's own listener on the same element
   // closes it.
-  el.addEventListener('pointerdown', () => {
+  el.addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => {
     moved = false;
+    // The second press of a double tap has to land in time, not lift, so its
+    // click can come after the wait has run out.
+    if (!onControl(e)) clearTimeout(reveal);
     popupAtPress = popupOpen;
     openAtPress = el.classList.contains('credit-opened') || !!el.querySelector('.leaflet-control-layers-expanded');
   }, { passive: true, capture: true });
@@ -44,7 +52,7 @@ export function tuckBarWhileMoving(map) {
   el.addEventListener('click', (/** @type {MouseEvent} */ e) => {
     if (moved) return;
     // A tap on a control was aimed at that control, and leaves the bar as it is.
-    if (e.target instanceof Element && e.target.closest('.leaflet-control, .leaflet-popup')) return;
+    if (onControl(e)) return;
     // A map tap closes an open tile picker or a credit opened from its button,
     // which is all that tap was for.
     if (openAtPress) return;
