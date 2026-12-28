@@ -572,6 +572,7 @@ class ModuleLists(unittest.TestCase):
     "routes/routes-page.js", "you.js",
     "areas/area-payload.js", "areas/edit-area.js", "context-menu.js", "form-fields.js",
     "places/edit-place.js", "places/place-payload.js", "routes/route-meta.js", "routes/route-payload.js",
+    "routes/route-picture.js",
   }
 
   # Fetched by app/map/load.js once the viewer is past the sign-in check.

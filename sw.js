@@ -92,6 +92,7 @@ const SHELL_ASSETS = [
   '/app/routes/add-route.js',
   '/app/routes/route-meta.js',
   '/app/routes/route-payload.js',
+  '/app/routes/route-picture.js',
   '/app/select.js',
   '/app/server.js',
   '/app/settings/account.js',

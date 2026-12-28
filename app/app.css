@@ -65,6 +65,8 @@ button:is(.cat-swatch, .cat-color-dot):focus-visible { outline-offset: 2px; }
   --map-land-topo: #e6d3a3;
   --map-land-osm:  #d9e3c8;
   --map-land-dark: #232c15;
+  /* A route's line over the color map in its list picture. */
+  --map-route-line: #1f4fa3;
   /* The halo round every place mark, white on all three base maps, with a
      dark hairline that keeps it apart from snow and pale ground. */
   --map-mark-halo: #ffffff;

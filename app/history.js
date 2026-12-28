@@ -1,9 +1,10 @@
-import { GPX_NS, state } from './core.js';
-import { gpxUrlFor, isReadOnly } from './server.js';
+import { state } from './core.js';
+import { isReadOnly } from './server.js';
 import { places, routes } from './store.js';
-import { deletePlaceItem, deleteRouteItem, fetchGpxText, liftPlace } from './map/index.js';
+import { deletePlaceItem, deleteRouteItem, liftPlace } from './map/index.js';
 import { getPref, getShowField, placesEnabled, routesEnabled } from './prefs.js';
 import { openEditTrailMetadataModal } from './routes/route-meta.js';
+import { RoutePictureCredit, RouteThumb } from './routes/route-picture.js';
 import { openEditPlaceModal } from './places/edit-place.js';
 import { nameCollator, findCatalogUpdate, openCatalogUpdateModal } from './places-list.js';
 import { focusHash } from './router.js';
@@ -11,9 +12,8 @@ import { enterList, openEntry } from './list-column.js';
 import { attachContextMenu } from './context-menu.js';
 import { openAddModal } from './lazy-open.js';
 import { EmptyList, FilterSelect, GroupHeading, IndexControls, useFilters, useNavAdd, withCurrent } from './list-controls.js';
-import { Fragment, Stars, html, mountPage, useEffect, useRef, useState } from './view.js';
+import { Fragment, Stars, html, mountPage, useEffect, useRef } from './view.js';
 import { language, t } from './i18n.js';
-import { parseXml } from './trusted-types.js';
 
 const FOCUS_RE = /^(top|bottom|center|left|right|\d{1,3}%\s+\d{1,3}%)$/;
 const RATINGS = ['unrated', '1', '2', '3', '4', '5'];
@@ -158,8 +158,8 @@ function HistoryCard({ e, view, show }) {
       decoding="async" fetchpriority="low" referrerpolicy="no-referrer"
       onError=${(/** @type {Event} */ ev) => { /** @type {HTMLElement} */ (ev.currentTarget).style.display = 'none'; }} />`;
   } else if (route) {
-    // Routes have no photo; draw the GPX track silhouette, like the Routes list.
-    media = html`<${RouteThumb} className="history-image" file=${route.file} />`;
+    // Routes have no photo; draw the GPX track, like the Routes list.
+    media = html`<${RouteThumb} className="history-image" file=${route.file} view=${view} />`;
   } else {
     // Reserves the thumbnail's width (compact only) so the text lines up
     // with entries that have one.
@@ -245,6 +245,7 @@ export function HistoryPage() {
               ${g.items.map(e => html`<${HistoryCard} key=${e.key} e=${e} view=${view} show=${show} />`)}
             </div>
           </div>`)}
+          ${view !== 'grid' && shown.some(e => e.route) && html`<${RoutePictureCredit} />`}
         </div>`
       : html`<div class="history-list"><${EmptyList} text=${t('history.noMatches')} action=${t('lists.clearFilters')} onAction=${(!!f.search || filterCount > 0) && clear} /></div>`}`;
 }
@@ -264,113 +265,4 @@ export function listView(kind) {
   const opts = listViewOptions();
   const v = getPref(kind + '-view', opts[0][0]);
   return opts.some(o => o[0] === v) ? v : opts[0][0];
-}
-
-// Split a GPX into separate point arrays, one per track segment (and per
-// track when a track has no <trkseg>). Keeping segments apart stops the
-// silhouette from drawing a straight line between disjoint paths.
-/** @param {string} text */
-function gpxSegments(text) {
-  const doc = parseXml(text, 'text/xml');
-  const tags = function(/** @type {Document | Element} */ parent, /** @type {string} */ name) {
-    let els = parent.getElementsByTagNameNS(GPX_NS, name);
-    if (!els.length) els = parent.getElementsByTagName(name);
-    return els;
-  };
-  const readPts = function(/** @type {Element} */ parent) {
-    const arr = [];
-    const pts = tags(parent, 'trkpt');
-    for (let i = 0; i < pts.length; i++) {
-      const lat = parseFloat(pts[i].getAttribute('lat') || '');
-      const lon = parseFloat(pts[i].getAttribute('lon') || '');
-      if (Number.isFinite(lat) && Number.isFinite(lon)) arr.push({ lat, lon });
-    }
-    return arr;
-  };
-  const segments = [];
-  const trks = tags(doc, 'trk');
-  for (let i = 0; i < trks.length; i++) {
-    const segs = tags(trks[i], 'trkseg');
-    if (segs.length) {
-      for (let j = 0; j < segs.length; j++) {
-        const arr = readPts(segs[j]);
-        if (arr.length) segments.push(arr);
-      }
-    } else {
-      const arr = readPts(trks[i]);
-      if (arr.length) segments.push(arr);
-    }
-  }
-  return segments;
-}
-
-/** A GPX track's length in metres, along the ground. @param {string} text */
-export function trackLength(text) {
-  const rad = Math.PI / 180;
-  let sum = 0;
-  for (const pts of gpxSegments(text)) {
-    for (let i = 1; i < pts.length; i++) {
-      const [a, b] = [pts[i - 1], pts[i]];
-      const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2
-        + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2;
-      sum += 2 * 6371000 * Math.asin(Math.sqrt(h));
-    }
-  }
-  return sum;
-}
-
-/**
- * A track's outline as an SVG path, its longer side 1000 units, or null for a
- * track with nothing to draw. Each segment is its own subpath.
- * @param {string} text
- */
-function trackOutline(text) {
-  const segments = gpxSegments(text);
-  const all = segments.flat();
-  if (all.length < 2) return null;
-  let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
-  for (const p of all) {
-    if (p.lat < minLat) minLat = p.lat;
-    if (p.lat > maxLat) maxLat = p.lat;
-    if (p.lon < minLon) minLon = p.lon;
-    if (p.lon > maxLon) maxLon = p.lon;
-  }
-  // Correct for longitude convergence so the shape isn't stretched E-W.
-  const lonScale = Math.cos((minLat + maxLat) / 2 * Math.PI / 180);
-  const scale = 1000 / Math.max(maxLat - minLat, (maxLon - minLon) * lonScale, 1e-6);
-  let d = '';
-  for (const seg of segments) {
-    let lastX = NaN, lastY = NaN;
-    seg.forEach((p, i) => {
-      const x = (p.lon - minLon) * lonScale * scale, y = (maxLat - p.lat) * scale;
-      // Points under a unit apart are finer than a card can show, and a
-      // recorded track has thousands of them.
-      if (i > 0 && i < seg.length - 1 && Math.hypot(x - lastX, y - lastY) < 1) return;
-      d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
-      lastX = x; lastY = y;
-    });
-  }
-  const width = Math.max((maxLon - minLon) * lonScale * scale, 1);
-  const height = Math.max((maxLat - minLat) * scale, 1);
-  return { d, viewBox: `0 0 ${width.toFixed(1)} ${height.toFixed(1)}` };
-}
-
-/**
- * A route's track shape, in place of a photo. An SVG, so the line keeps its
- * width whatever size the view gives the picture.
- * @param {{ file: string, className: string }} props
- */
-export function RouteThumb({ file, className }) {
-  const [outline, setOutline] = useState(/** @type {ReturnType<typeof trackOutline>} */ (null));
-  useEffect(() => {
-    if (!file) return undefined;
-    let live = true;
-    fetchGpxText(gpxUrlFor(file)).then((/** @type {string} */ text) => {
-      if (live) setOutline(trackOutline(text));
-    }).catch(() => { /* leave the empty box */ });
-    return () => { live = false; };
-  }, [file]);
-  return html`<svg class=${className + ' route-thumb'} viewBox=${outline ? outline.viewBox : undefined} aria-hidden="true">
-    ${outline && html`<path d=${outline.d} />`}
-  </svg>`;
 }

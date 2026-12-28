@@ -6,7 +6,8 @@ import { deleteRouteItem, fetchGpxText, routeAllowed } from '../map/index.js';
 import { setPref } from '../prefs.js';
 import { openEditTrailMetadataModal } from './route-meta.js';
 import { groupAndSort, letterBucket } from '../places-list.js';
-import { RouteThumb, listView, trackLength } from '../history.js';
+import { RoutePictureCredit, RouteThumb, trackLength } from './route-picture.js';
+import { listView } from '../history.js';
 import { enterList, listColumnOpen, openEntry } from '../list-column.js';
 import { attachContextMenu } from '../context-menu.js';
 import { openAddModal } from '../lazy-open.js';
@@ -73,7 +74,7 @@ function RouteCard({ route, region, view }) {
     <${Tick} on=${!!route.completed} label=${t('routes.completed')} />`;
   return html`<div class="route-card" ref=${ref} data-route-key=${route.key}
     onClick=${() => { location.hash = '#/routes/route/' + encodeURIComponent(route.key); }}>
-    ${view === 'grid' ? row : html`<${RouteThumb} className="card-media" file=${route.file} />
+    ${view === 'grid' ? row : html`<${RouteThumb} className="card-media" file=${route.file} view=${view} />
       <div class="card-body">${row}</div>`}
   </div>`;
 }
@@ -200,5 +201,6 @@ function RoutesPage() {
           </div>
         </div>`;
       })}
+      ${view !== 'grid' && filtered.length > 0 && html`<${RoutePictureCredit} />`}
     </div>`;
 }

@@ -71,7 +71,7 @@ export function getPref(key, def) {
 // browser or a new install inherits them after sign-in instead of starting
 // at defaults. Per-device state (last-view, hidden-features) stays local.
 const SYNCED_PREF_KEYS = new Set([
-  'theme', 'mode', 'pin-style', 'marker-size', 'route-weight', 'tile-filter',
+  'theme', 'mode', 'pin-style', 'marker-size', 'route-weight', 'route-pictures', 'tile-filter',
   'tile-layer', 'units', 'lang', 'show-local-name',
   'cluster-places', 'tile-picker', 'map-filter', 'map-zoom', 'map-zoom-touch', 'map-expand', 'remember-view',
   'places-group-by', 'trails-group-by', 'history-view',
@@ -125,6 +125,13 @@ export const BASE_LAYER_NAMES = ['OpenTopoMap', 'OpenStreetMap', 'Dark'];
 export function getDefaultTileLayer() {
   const v = getPref('tile-layer', BASE_LAYER_NAMES[0]);
   return BASE_LAYER_NAMES.includes(v) ? v : BASE_LAYER_NAMES[0];
+}
+// What a route's picture in the lists is drawn on. 'line' has no map, so it
+// asks the tile server for nothing.
+const ROUTE_PICTURES = ['color', 'muted', 'line'];
+export function getRoutePictures() {
+  const v = getPref('route-pictures', 'muted');
+  return ROUTE_PICTURES.includes(v) ? v : 'muted';
 }
 export function getShowTilePicker() { return getPref('tile-picker', 'true') !== 'false'; }
 export function getShowFilterPanel() { return getPref('map-filter', 'true') !== 'false'; }

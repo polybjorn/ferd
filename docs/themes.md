@@ -26,7 +26,7 @@ Each theme runs in Light, Dark, or System mode. Theme and mode are picked from S
 ### What the theme does NOT control
 
 - **Category colors on pins and popups.** These come from a fixed palette (`COLORS` in `app/core.js`); each category is assigned a slot the first time it's seen and remembers its color across edits. The palette stays the same across themes, so a category always shows the same color. In light mode, popup text uses a darker parallel palette (`COLORS_LIGHT`) for legibility; pins keep the original colors.
-- **Map tiles.** Tile layers are independent. If a light tile layer feels harsh on a dark theme, use the "Tile style" setting (Settings -> Map) to desaturate or mute it.
+- **Map tiles.** Tile layers are independent. If a light tile layer feels harsh on a dark theme, use the "Tile style" setting (Settings -> Map) to desaturate or mute it. The route pictures in the lists have a choice of their own, "Route pictures" (Settings -> Appearance), and their muted map does follow light and dark mode.
 
 ## For contributors
 

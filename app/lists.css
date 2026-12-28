@@ -266,12 +266,29 @@
   .history-image, .history-image-spacer { width: 88px; }
 }
 .route-card { align-items: center; }
-/* Visible, so the line's round ends reach into the padding. */
-.route-thumb { padding: var(--ui-space-2); overflow: visible; }
+/* Widths are in screen pixels at every picture size, set per view. */
+.route-thumb {
+  --route-line: var(--accent); --route-width: 2px;
+  position: relative; overflow: hidden;
+}
+.route-thumb[data-view="gallery"]:not([data-pictures="line"]) { --route-width: 3px; }
+.route-thumb[data-pictures="color"] { --route-line: var(--map-route-line); --route-edge: var(--map-mark-halo); }
+.route-thumb[data-pictures="muted"] { --route-edge: var(--bg); }
+.route-thumb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .route-thumb path {
-  fill: none; stroke: var(--accent); stroke-width: 2px;
+  fill: none; stroke: var(--route-line); stroke-width: var(--route-width);
   stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke;
 }
+.route-thumb .route-casing { stroke: var(--route-edge); stroke-width: calc(var(--route-width) * 2); }
+.route-thumb .route-dot-edge { stroke: var(--route-edge); stroke-width: calc(var(--route-width) * 4); }
+.route-thumb .route-dot { stroke-width: calc(var(--route-width) * 3); }
+.route-thumb .route-start { stroke: var(--green); }
+.route-thumb .route-end { stroke: var(--danger); }
+.route-tiles { position: absolute; inset: 0; }
+.route-tiles img { position: absolute; max-width: none; }
+.route-thumb[data-pictures="muted"] .route-tiles { filter: grayscale(1) invert(1) contrast(0.75) brightness(0.72); opacity: 0.62; }
+[data-mode="light"] .route-thumb[data-pictures="muted"] .route-tiles { filter: grayscale(0.75) contrast(0.8) brightness(1.08); opacity: 0.6; }
+.route-credit { margin: var(--ui-space-4) auto 0; font-size: var(--ui-text-xs); color: var(--muted); text-align: center; }
 .route-card .name { flex: 1; min-width: 0; font-size: var(--ui-text-sm); }
 /* The photo views: one column of cards, opted into per list via a class on
    the container. */

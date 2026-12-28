@@ -1,7 +1,7 @@
 // Import a GPX route through the Add dialog, open its detail page from the
 // Routes list, and check the elevation graph draws.
 const { test, expect } = require('@playwright/test');
-const { fence, isPhone, signUp, dialog } = require('./helpers');
+const { fence, isPhone, signUp, dialog, openSettings } = require('./helpers');
 
 /**
  * A short climb, as one track per entry in `tracks` (each a track name), and
@@ -114,20 +114,65 @@ test('a route picture keeps its line width when the view changes', async ({ page
     await page.locator('#view-btn').click();
     await page.locator(`#view-popover [data-view="${view}"]`).click();
   };
+  const line = thumb.locator('.route-line');
   await pick('compact');
-  await expect(thumb.locator('path')).toHaveAttribute('d', /^M[\d.]+ [\d.]+L/);
+  await expect(line).toHaveAttribute('d', /^M[\d.]+ [\d.]+L/);
+  await expect(line).toHaveCSS('stroke-width', '2px');
   const small = await thumb.boundingBox();
 
   // With the file out of reach, nothing can be redrawn after the switch.
   await page.route('**/gpx/**', r => r.abort());
   await pick('gallery');
   await expect.poll(async () => (await thumb.boundingBox())?.width).toBeGreaterThan((small?.width || 0) * 2);
-  await expect(thumb.locator('path')).toHaveAttribute('d', /^M[\d.]+ [\d.]+L/);
-  await expect(thumb.locator('path')).toHaveCSS('vector-effect', 'non-scaling-stroke');
-  await expect(thumb.locator('path')).toHaveCSS('stroke-width', '2px');
+  await expect(line).toHaveAttribute('d', /^M[\d.]+ [\d.]+L/);
+  await expect(line).toHaveCSS('vector-effect', 'non-scaling-stroke');
+  await expect(line).toHaveCSS('stroke-width', '3px');
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors.filter(e => !/gpx|Failed to load|ERR_FAILED/i.test(e))).toEqual([]);
+});
+
+test('route pictures show a map, and Line only asks for no tiles', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  const name = 'E2E picture';
+  await signUp(page, info);
+  await importAndOpen(page, info, name, gpx([name]));
+  await page.goBack();
+  const thumb = page.locator('.route-card').filter({ hasText: name }).locator('.route-thumb');
+  const pick = async (/** @type {string} */ style) => {
+    await openSettings(page, 'appearance');
+    // The app draws its own list over the select where there is a mouse.
+    await page.locator('#s-route-pictures').selectOption(style, { force: true });
+    // On a phone Settings opens over the You page, not over the list.
+    if (!isPhone(info)) await expect(thumb).toHaveAttribute('data-pictures', style);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.ui-dialog[open]')).toHaveCount(0);
+    if (isPhone(info)) await page.evaluate(() => { location.hash = '#/routes'; });
+    await expect(thumb).toHaveAttribute('data-pictures', style);
+  };
+  await page.locator('#view-btn').click();
+  await page.locator('#view-popover [data-view="gallery"]').click();
+
+  await expect(thumb).toHaveAttribute('data-pictures', 'muted');
+  const tiles = thumb.locator('.route-tiles img');
+  await expect(tiles.first()).toHaveAttribute('src', /^https:\/\/[abc]\.tile\.opentopomap\.org\//);
+  expect(await tiles.count()).toBeLessThanOrEqual(16);
+  await expect(page.locator('.route-credit')).toContainText('OpenTopoMap');
+
+  await pick('color');
+  await expect(tiles.first()).toBeVisible();
+  await pick('line');
+  await expect(tiles).toHaveCount(0);
+  await expect(page.locator('.route-credit')).toHaveCount(0);
+
+  // A fresh start on the list, with no map open behind it, as on a phone.
+  await page.reload();
+  await expect(thumb.locator('.route-line')).toHaveAttribute('d', /^M/);
+  await expect(thumb.locator('path')).toHaveCount(1);
+  await expect(tiles).toHaveCount(0);
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
 });
 
 // The chart's modules arrive after the page is left, and must find nothing to do.
