@@ -150,11 +150,13 @@ export function openCatalogPicker() {
   }).catch((/** @type {Error} */ err) => warn(t('catalog.pickerLoadFailed', { message: err.message })));
 }
 
+// CLEAN-PLACE-BEGIN
 // state.places carries runtime annotations (`_slug`, a normalised empty
 // `category`) that are not part of the server's place schema, so only the
-// documented fields are sent.
+// documented fields are sent. An empty one, such as a cleared image, would
+// be offered to importers as a value.
 /** @type {(keyof Place)[]} */
-const ALLOWED = ['name', 'lat', 'lon', 'category', 'country', 'visited', 'note', 'sources', 'local_name', 'date_visited', 'rating'];
+const ALLOWED = ['name', 'lat', 'lon', 'category', 'country', 'visited', 'note', 'image', 'image_focus', 'image_credit', 'sources', 'tags', 'local_name', 'date_visited', 'rating'];
 /**
  * @param {Place} p
  * @returns {Record<string, unknown>}
@@ -163,11 +165,11 @@ function cleanPlace(p) {
   /** @type {Record<string, unknown>} */
   const out = {};
   for (const k of ALLOWED) {
-    if (p[k] === '' && k === 'category') continue;
-    if (p[k] !== undefined && p[k] !== null) out[k] = p[k];
+    if (p[k] !== undefined && p[k] !== null && p[k] !== '') out[k] = p[k];
   }
   return out;
 }
+// CLEAN-PLACE-END
 
 /** @param {{ p: Place, shown: boolean, checked: boolean, onPick: (on: boolean) => void }} props */
 function PickRow({ p, shown, checked, onPick }) {

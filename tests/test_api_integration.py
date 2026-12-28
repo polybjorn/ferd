@@ -1655,6 +1655,18 @@ class TestAdmin(unittest.TestCase):
     self.assertEqual(add("Plain", other), 1)
     self.assertEqual(add("Plain two", other, "Q3"), 0, "shared source, stored entry has no ID")
 
+  def test_catalog_add_keeps_image_and_tags(self):
+    self.addCleanup(self.c.request, "POST", "/api/admin/catalog/clear", {})
+    entry = {
+      "name": "Pictured", "lat": 40.6, "lon": 22.9, "tags": ["unesco"], "image": "https://example.org/a.jpg",
+      "image_focus": "top", "image_credit": "Jane Doe, CC BY-SA 4.0",
+    }
+    status, body = self.c.request("POST", "/api/admin/catalog/add", {"entries": [entry]})
+    self.assertEqual((status, body["added"]), (200, 1), body)
+    _, catalog = self.c.request("GET", "/api/catalog")
+    stored = next(e for e in catalog if e["name"] == "Pictured")
+    self.assertEqual({k: stored.get(k) for k in entry}, entry)
+
   def test_users_list_shape(self):
     status, body = self.c.request("GET", "/api/admin/users")
     self.assertEqual(status, 200)
