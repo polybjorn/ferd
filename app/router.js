@@ -1,8 +1,9 @@
-import { state } from './core.js';
+import { setActiveTab, setCrumb, state } from './core.js';
 import { historyEnabled, listsHash, placesEnabled, routesEnabled } from './prefs.js';
-import { homeMapMounted, renderUnifiedMap, showTrailDetail } from './map/index.js';
+import { cleanupMap, homeMapMounted, renderUnifiedMap, showTrailDetail } from './map/index.js';
 import { DIALOG_STYLES, LIST_STYLES, withStyles } from './lazy-open.js';
-import { unmountPage } from './view.js';
+import { AppError, html, mountPage, unmountPage } from './view.js';
+import { synced } from './store.js';
 import { closeListColumn, dropListColumn, listColumnOpen, prepareListColumn } from './list-column.js';
 import { t } from './i18n.js';
 
@@ -65,6 +66,16 @@ export function router() {
   const hash = location.hash || '#/';
   const base = hash.split('?')[0];
   const onMap = base === '#/' || base === '#' || base === '#/map';
+  // A later sync may have brought the data since.
+  if (state.dataMissing && synced()) state.dataMissing = false;
+  if (state.dataMissing && !['#/settings', '#/you'].includes(base)) {
+    dropListColumn();
+    cleanupMap();
+    setActiveTab(onMap ? 'map' : base.split('/')[1], 'error');
+    setCrumb('');
+    mountPage(html`<${AppError} msg=${t('app.loadFailed')} />`);
+    return;
+  }
   if (onMap && state._navByHash && listColumnOpen() && homeMapMounted() && !parseFocus(hash)) { closeListColumn(); return; }
   if (!['#/places', '#/routes', '#/areas', '#/history'].includes(base)) dropListColumn();
   if (base.startsWith('#/place/') || base.startsWith('#/route/')) return renderUnifiedMap(parseFocus(hash));

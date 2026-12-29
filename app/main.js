@@ -83,8 +83,10 @@ export function loadDataAndRender() {
         mountPage(html`<${AppError} msg=${t(loaded === null ? 'app.unreachable' : 'app.notPublished')} />`);
         return;
       }
+      // Shown before the map's code is in, which may be out of reach too. The
+      // router then takes over, so Settings and Sign out still open.
+      state.dataMissing = true;
       mountPage(html`<${AppError} msg=${t('app.loadFailed')} />`);
-      return;
     }
     return map.then(({ router }) => showApp(router.wrappedRouter), () => {
       document.body.classList.remove('app-booting', 'signin-only');
