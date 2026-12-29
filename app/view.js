@@ -49,6 +49,11 @@ let pageMounted = false;
 const kept = new Map();
 /** @type {{ host: HTMLElement, scroll: number } | null} */
 let shown = null;
+/** The name of the kept page on screen, '' when another kind of page is. */
+export function keptPageShown() {
+  for (const [name, page] of kept) if (page === shown) return name;
+  return '';
+}
 let visits = 0;
 // Counts mounts, so an effect a kept page must redo on each visit (its Add in
 // the nav, which the router clears) can depend on it. Handed down as context
@@ -83,6 +88,8 @@ export function mountPage(view, keep) {
     page = { host: document.createElement('div'), scroll: 0 };
     page.host.className = 'page-host';
     kept.set(keep, page);
+    // Straight from another list it is a change of tab, with no entrance.
+    if (shown) page.host.dataset.returned = '';
   } else if (page !== shown) {
     page.host.dataset.returned = '';
   }

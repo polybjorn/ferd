@@ -43,6 +43,30 @@ test('a fast hash change mounts only the newest list page', async ({ page, baseU
   await expect(page.locator(PAGES['#/places'])).toHaveCount(0);
 });
 
+test('the first visit to another list keeps the tabs on screen and fades nothing in', async ({ page, baseURL }, info) => {
+  test.skip(!isPhone(info), 'the tabs are on a phone');
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  /** @type {(() => void) | undefined} */
+  let release;
+  const held = new Promise(resolve => { release = () => resolve(undefined); });
+  await page.route('**/app/routes/routes-page.js', async route => { await held; await route.fallback(); });
+  await signIn(page, '#/places');
+  await expect(page.locator('.place-card').first()).toBeVisible();
+
+  await page.locator('.list-tab[href="#/routes"]').click();
+  await page.waitForTimeout(200);
+  await expect(page.locator('.list-tabs'), 'the list left stays until the next is ready').toBeVisible();
+  await expect(page.locator('.place-card').first()).toBeVisible();
+
+  /** @type {() => void} */ (release)();
+  await expect(page.locator(PAGES['#/routes'])).toBeVisible();
+  await expect(page.locator('.place-card')).toHaveCount(0);
+  const entrances = await page.locator('#app .fade-in').evaluateAll(els => els.map(el => getComputedStyle(el).animationName));
+  expect(entrances.length).toBeGreaterThan(0);
+  expect(entrances.filter(name => name !== 'none')).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
 test('a list page left for another and the map comes back as it was left', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   // The demo's places outgrow a short window, so there is a scroll to keep.

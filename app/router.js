@@ -1,8 +1,8 @@
 import { setActiveTab, setCrumb, state } from './core.js';
-import { historyEnabled, listsHash, placesEnabled, routesEnabled } from './prefs.js';
+import { historyEnabled, listKinds, listsHash, placesEnabled, routesEnabled } from './prefs.js';
 import { cleanupMap, homeMapMounted, renderUnifiedMap, showTrailDetail } from './map/index.js';
 import { DIALOG_STYLES, LIST_STYLES, withStyles } from './lazy-open.js';
-import { AppError, html, mountPage, unmountPage } from './view.js';
+import { AppError, html, keptPageShown, mountPage, unmountPage } from './view.js';
 import { synced } from './store.js';
 import { closeListColumn, dropListColumn, listColumnOpen, prepareListColumn } from './list-column.js';
 import { t } from './i18n.js';
@@ -47,24 +47,51 @@ export function parseFocus(hash) {
 // the late page would mount over the one the user is on.
 let navSeq = 0;
 
+/** @type {Record<string, () => Promise<any>>} */
+const PAGES = {
+  places: () => withStyles(import('./places/places-page.js'), LIST_STYLES, DIALOG_STYLES),
+  routes: () => withStyles(import('./routes/routes-page.js'), LIST_STYLES, DIALOG_STYLES),
+  areas: () => withStyles(import('./areas/areas-page.js'), LIST_STYLES, DIALOG_STYLES),
+  history: () => withStyles(import('./history.js'), LIST_STYLES, DIALOG_STYLES),
+  settings: () => withStyles(import('./settings/settings-page.js'), LIST_STYLES, DIALOG_STYLES),
+};
+
+const LISTS = ['places', 'routes', 'areas', 'history'];
+
+// Whoever opened one list is a tap from the others, so their code is fetched
+// while the first is read.
+let listsFetched = false;
+function fetchLists() {
+  if (listsFetched) return;
+  listsFetched = true;
+  setTimeout(() => { for (const kind of listKinds()) PAGES[kind]().catch(() => {}); }, 300);
+}
+
 /**
  * Mounts a list page once its module is in, unless another navigation began meanwhile.
- * @param {() => Promise<any>} load @param {number} seq
+ * @param {string} name @param {number} seq
  * @param {(mod: any) => any} mount
  */
-async function mountLazy(load, seq, mount) {
-  const mod = await load();
+async function mountLazy(name, seq, mount) {
+  const mod = await PAGES[name]();
   if (seq !== navSeq) return;
-  return mount(mod);
+  document.getElementById('nav-actions')?.replaceChildren();
+  mount(mod);
+  if (LISTS.includes(name)) fetchLists();
 }
 
 export function router() {
   const seq = ++navSeq;
-  unmountPage();
-  const navActions = document.getElementById('nav-actions');
-  if (navActions) navActions.replaceChildren();
   const hash = location.hash || '#/';
   const base = hash.split('?')[0];
+  // From one list to another, the first stays until the code of the next is in
+  // and mountPage swaps them: taken out here, it would leave the screen blank
+  // for as long as that takes.
+  const shown = keptPageShown(), next = base.slice(2);
+  if (shown === next || !LISTS.includes(shown) || !LISTS.includes(next)) {
+    unmountPage();
+    document.getElementById('nav-actions')?.replaceChildren();
+  }
   const onMap = base === '#/' || base === '#' || base === '#/map';
   // A later sync may have brought the data since.
   if (state.dataMissing && synced()) state.dataMissing = false;
@@ -77,7 +104,7 @@ export function router() {
     return;
   }
   if (onMap && state._navByHash && listColumnOpen() && homeMapMounted() && !parseFocus(hash)) { closeListColumn(); return; }
-  if (!['#/places', '#/routes', '#/areas', '#/history'].includes(base)) dropListColumn();
+  if (!LISTS.includes(next)) dropListColumn();
   if (base.startsWith('#/place/') || base.startsWith('#/route/')) return renderUnifiedMap(parseFocus(hash));
   if (onMap) return renderUnifiedMap(parseFocus(hash));
   // Replaced rather than pushed, so Back skips the step to the tab.
@@ -85,12 +112,12 @@ export function router() {
   if (base === '#/places') {
     if (!placesEnabled()) { location.hash = '#/'; return; }
     prepareListColumn('places', t('lists.places'));
-    return mountLazy(() => withStyles(import('./places/places-page.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderPlacesIndex());
+    return mountLazy('places', seq, m => m.renderPlacesIndex());
   }
   if (base === '#/routes') {
     if (!routesEnabled()) { location.hash = '#/'; return; }
     prepareListColumn('routes', t('lists.routes'));
-    return mountLazy(() => withStyles(import('./routes/routes-page.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderTrailsIndex());
+    return mountLazy('routes', seq, m => m.renderTrailsIndex());
   }
   if (base.startsWith('#/routes/route/')) {
     if (!routesEnabled()) { location.hash = '#/'; return; }
@@ -100,15 +127,15 @@ export function router() {
   if (base === '#/areas') {
     if (!placesEnabled()) { location.hash = '#/'; return; }
     prepareListColumn('areas', t('lists.areas'));
-    return mountLazy(() => withStyles(import('./areas/areas-page.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderAreasIndex());
+    return mountLazy('areas', seq, m => m.renderAreasIndex());
   }
-  if (base === '#/settings') return mountLazy(() => withStyles(import('./settings/settings-page.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderSettingsPage());
+  if (base === '#/settings') return mountLazy('settings', seq, m => m.renderSettingsPage());
   // An address from before Settings had its own page.
   if (base === '#/you') { location.replace('#/settings'); return; }
   if (base === '#/history') {
     if (!historyEnabled()) { location.hash = '#/'; return; }
     prepareListColumn('history', t('history.title'));
-    return mountLazy(() => withStyles(import('./history.js'), LIST_STYLES, DIALOG_STYLES), seq, m => m.renderHistoryIndex());
+    return mountLazy('history', seq, m => m.renderHistoryIndex());
   }
   renderUnifiedMap(null);
 }
