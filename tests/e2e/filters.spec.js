@@ -3,7 +3,7 @@
 // filter popover with "Clear filters". On a phone, a list's controls come and
 // go with the bottom bar.
 const { test, expect } = require('@playwright/test');
-const { fence, signIn, isPhone, dialog } = require('./helpers');
+const { fence, signIn, signUp, isPhone, dialog } = require('./helpers');
 
 test('the map filter panel switches tabs, toggles a category and picks a status', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
@@ -264,7 +264,8 @@ test('History is a tab under Lists, and Settings the last item in the bar', asyn
 test('every label in the bottom bar fits in both languages', async ({ page, baseURL }, info) => {
   test.skip(!isPhone(info), 'the bottom bar is the phone layout');
   await fence(page, /** @type {string} */ (baseURL));
-  await signIn(page, '#/history');
+  // The language syncs to the account, so not the demo one the other tests read.
+  await signUp(page, info, '#/history');
   for (const lang of ['en', 'nb']) {
     await page.evaluate(async code => {
       const { applyLanguage, setPref } = await import('/app/prefs.js');
