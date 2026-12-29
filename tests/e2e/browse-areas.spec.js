@@ -64,9 +64,12 @@ test('imports a catalog area through the server', async ({ page, baseURL }, info
 // only hold empty space the list can use.
 test('a catalog that cannot import gives the height to its list', async ({ page, baseURL }, info) => {
   await fence(page, /** @type {string} */ (baseURL));
+  let first = '';
   await page.route('**/api/catalog/areas', async route => {
     const res = await route.fetch();
-    await route.fulfill({ json: { ...await res.json(), importable: false } });
+    const catalog = await res.json();
+    first = catalog.entries[0].name;
+    await route.fulfill({ json: { ...catalog, importable: false } });
   });
   await signUp(page, info);
 
@@ -80,7 +83,7 @@ test('a catalog that cannot import gives the height to its list', async ({ page,
   await expect(list.locator('.catalog-row').first()).toBeVisible();
   await expect(page.locator('.ui-dialog[open] .ui-dialog-actions:visible')).toHaveCount(0);
 
-  await expect(list.locator('.catalog-row').first()).toContainText('Finnmark wilderness');
+  await expect(list.locator('.catalog-row').first()).toContainText(first);
   const hint = list.getByText("This server can't add from this list.");
   await expect(hint).toBeInViewport();
   await list.evaluate(el => { el.scrollTop = 400; });
