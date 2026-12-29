@@ -326,6 +326,7 @@
 .category-grid > .ui-empty,
 .region-grid > .ui-empty,
 .history-list > .ui-empty { min-block-size: 200px; justify-content: center; }
+.ui-empty > p { padding-block-end: var(--ui-space-2); }
 .fade-in { animation: fadeIn var(--ui-duration-slow) ease both; }
 /* A list page put back in #app would play it again (view.js). */
 .page-host[data-returned] .fade-in { animation: none; }
