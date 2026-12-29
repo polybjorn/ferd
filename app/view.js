@@ -127,10 +127,15 @@ export function unmountPage() {
   if (app) render(null, app);
 }
 
-// The whole-page error state, in place of a page that could not load.
-/** @param {{msg: string}} props */
-export function AppError({ msg }) {
-  return html`<div class="app-state"><p class="ui-hint ui-hint-error app-error" role="alert">${msg}</p></div>`;
+// The whole-page error state, in place of a page that could not load. `retry`
+// is for a failure that may pass. It reloads, since the browser can keep a
+// failed import of the map's code for as long as the page lives.
+/** @param {{msg: string, retry?: boolean}} props */
+export function AppError({ msg, retry }) {
+  return html`<div class="app-state">
+    <p class="ui-hint ui-hint-error app-error" role="alert">${msg}</p>
+    ${retry && html`<button type="button" class="ui-button" onClick=${() => location.reload()}>${t('app.tryAgain')}</button>`}
+  </div>`;
 }
 
 // openModal wires .ui-dialog-close to its own close handling.

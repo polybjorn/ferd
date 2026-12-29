@@ -80,17 +80,17 @@ export function loadDataAndRender() {
     if (!loaded) {
       document.body.classList.remove('app-booting', 'signin-only');
       if (v.mode === 'public') {
-        mountPage(html`<${AppError} msg=${t(loaded === null ? 'app.unreachable' : 'app.notPublished')} />`);
+        mountPage(html`<${AppError} msg=${t(loaded === null ? 'app.unreachable' : 'app.notPublished')} retry=${loaded === null} />`);
         return;
       }
       // Shown before the map's code is in, which may be out of reach too. The
       // router then takes over, so Settings and Sign out still open.
       state.dataMissing = true;
-      mountPage(html`<${AppError} msg=${t('app.loadFailed')} />`);
+      mountPage(html`<${AppError} msg=${t('app.loadFailed')} retry />`);
     }
     return map.then(({ router }) => showApp(router.wrappedRouter), () => {
       document.body.classList.remove('app-booting', 'signin-only');
-      mountPage(html`<${AppError} msg=${t('app.loadFailed')} />`);
+      mountPage(html`<${AppError} msg=${t('app.loadFailed')} retry />`);
     });
   });
 }

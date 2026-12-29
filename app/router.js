@@ -100,7 +100,7 @@ export function router() {
     cleanupMap();
     setActiveTab(onMap ? 'map' : base.split('/')[1], 'error');
     setCrumb('');
-    mountPage(html`<${AppError} msg=${t('app.loadFailed')} />`);
+    mountPage(html`<${AppError} msg=${t('app.loadFailed')} retry />`);
     return;
   }
   if (onMap && state._navByHash && listColumnOpen() && homeMapMounted() && !parseFocus(hash)) { closeListColumn(); return; }

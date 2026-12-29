@@ -714,6 +714,7 @@ export const TABLE = {
   'app.unreachable': 'Kan ikke nå serveren, og dette kort har ikke været åbnet på denne enhed før.',
   'app.notPublished': 'Kortet blev ikke fundet, eller ejeren har ikke offentliggjort det.',
   'app.loadFailed': 'Kunne ikke indlæse data',
+  'app.tryAgain': 'Prøv igen',
   'app.otherTab': 'Ferd er åben i en anden fane. Luk den for at fuldføre opdateringen.',
   'app.tabPlaces': 'Steder',
   'app.skipToContent': 'Gå til indholdet',

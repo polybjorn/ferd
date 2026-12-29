@@ -714,6 +714,7 @@ export const TABLE = {
   'app.unreachable': 'Der Server ist nicht erreichbar, und diese Karte wurde auf diesem Gerät noch nie geöffnet.',
   'app.notPublished': 'Karte nicht gefunden oder nicht veröffentlicht.',
   'app.loadFailed': 'Die Daten konnten nicht geladen werden',
+  'app.tryAgain': 'Erneut versuchen',
   'app.otherTab': 'Ferd ist in einem anderen Tab geöffnet. Schließe ihn, um die Aktualisierung abzuschließen.',
   'app.tabPlaces': 'Orte',
   'app.skipToContent': 'Zum Inhalt springen',

@@ -715,6 +715,7 @@ export const TABLE = {
   'app.unreachable': 'Når ikke serveren, og dette kartet har ikke vært åpnet på denne enheten før.',
   'app.notPublished': 'Fant ikke kartet, eller eieren har ikke publisert det.',
   'app.loadFailed': 'Kunne ikke laste data',
+  'app.tryAgain': 'Prøv igjen',
   'app.otherTab': 'Ferd er åpen i en annen fane. Lukk den for å fullføre oppdateringen.',
   'app.tabPlaces': 'Steder',
   'app.skipToContent': 'Hopp til innholdet',

@@ -136,6 +136,24 @@ test('Settings opens when the map data cannot load', async ({ page }) => {
   }).toPass();
 });
 
+test('Try again opens the map once the data can load', async ({ page }) => {
+  let down = true;
+  await open(page, { 'ferd-server': HOME, 'ferd-token': 'kept-token' }, { syncDown: () => down });
+  const again = page.getByRole('button', { name: 'Try again' });
+  await expect(page.locator('.app-error')).toBeVisible();
+
+  // Still down: the same page comes back, not a blank one.
+  const refused = page.waitForResponse(r => r.url().includes('/sync/changes') && r.status() === 500);
+  await again.click();
+  await refused;
+  await expect(page.locator('.app-error')).toHaveText('Failed to load data');
+
+  down = false;
+  await again.click();
+  await expect(page.locator('#map')).toBeVisible();
+  await expect(page.locator('.app-error')).toHaveCount(0);
+});
+
 test('signing out works from a page whose data cannot load', async ({ page }, info) => {
   await open(page, { 'ferd-server': HOME, 'ferd-token': 'kept-token' }, { syncDown: () => true });
   await expect(page.locator('.app-error')).toBeVisible();

@@ -716,6 +716,7 @@ const STRINGS = {
   'app.unreachable': "Can't reach the server, and this map hasn't been opened on this device before.",
   'app.notPublished': 'Map not found, or owner has not published it.',
   'app.loadFailed': 'Failed to load data',
+  'app.tryAgain': 'Try again',
   'app.otherTab': 'Ferd is open in another tab. Close it to finish updating.',
   'app.tabPlaces': 'Places',
   'app.skipToContent': 'Skip to content',
