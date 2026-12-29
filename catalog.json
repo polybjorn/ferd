@@ -328,6 +328,25 @@
     ]
   },
   {
+    "name": "Amphitheatre of El Jem",
+    "lat": 35.29639,
+    "lon": 10.70694,
+    "category": "ruins",
+    "tags": [
+      "Amphitheatre",
+      "Roman",
+      "UNESCO"
+    ],
+    "country": "Tunisia",
+    "local_name": "قصر الجم",
+    "note": "Huge Roman amphitheatre rising over El Jem",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Anfiteatro%2C_El_Jem%2C_T%C3%BAnez%2C_2016-09-04%2C_DD_55-66_HDR_PAN.jpg/1280px-Anfiteatro%2C_El_Jem%2C_T%C3%BAnez%2C_2016-09-04%2C_DD_55-66_HDR_PAN.jpg",
+    "image_credit": "Diego Delso, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Amphitheatre_of_El_Jem"
+    ]
+  },
+  {
     "name": "Ancient Olympia",
     "lat": 37.6388,
     "lon": 21.6299,
@@ -531,6 +550,22 @@
     "image_credit": "Rod Waddington, CC BY-SA 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Avenue_of_the_Baobabs"
+    ]
+  },
+  {
+    "name": "Axum",
+    "lat": 14.11667,
+    "lon": 38.73333,
+    "category": "ruins",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Ethiopia",
+    "note": "Aksumite capital with giant granite stelae",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Aksum%2C_stele_3_detta_di_re_ezana%2C_l%27unica_mai_crollata_04.jpg/1280px-Aksum%2C_stele_3_detta_di_re_ezana%2C_l%27unica_mai_crollata_04.jpg",
+    "image_credit": "Sailko, CC BY 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Axum"
     ]
   },
   {
@@ -1857,6 +1892,24 @@
     ]
   },
   {
+    "name": "Dougga",
+    "lat": 36.42333,
+    "lon": 9.22028,
+    "category": "ruins",
+    "tags": [
+      "Roman",
+      "UNESCO"
+    ],
+    "country": "Tunisia",
+    "local_name": "دقة",
+    "note": "Hillside Roman town with a standing capitol",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Dougga%2C_Beja.jpg/1280px-Dougga%2C_Beja.jpg",
+    "image_credit": "Emna Trabelsi, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Dougga"
+    ]
+  },
+  {
     "name": "Dowlatabad Garden",
     "lat": 31.90278,
     "lon": 54.35222,
@@ -2133,6 +2186,23 @@
     ]
   },
   {
+    "name": "Fasil Ghebbi",
+    "lat": 12.60806,
+    "lon": 37.46972,
+    "category": "castle",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Ethiopia",
+    "local_name": "ፋሲል ግቢ",
+    "note": "Castles of the Ethiopian emperors at Gondar",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/ET_Gondar_asv2018-02_img02_Fasil_Ghebbi.jpg/1280px-ET_Gondar_asv2018-02_img02_Fasil_Ghebbi.jpg",
+    "image_credit": "A.Savin, FAL",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Fasil_Ghebbi"
+    ]
+  },
+  {
     "name": "Fatehpur Sikri",
     "lat": 27.09111,
     "lon": 77.66111,
@@ -2267,6 +2337,22 @@
     ]
   },
   {
+    "name": "Fort Jesus",
+    "lat": -4.07117,
+    "lon": 39.68206,
+    "category": "castle",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Kenya",
+    "note": "Portuguese fort guarding Mombasa harbour",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Fort_Jesus%2C_Mombasa1.jpg/1280px-Fort_Jesus%2C_Mombasa1.jpg",
+    "image_credit": "Chris huh, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Fort_Jesus"
+    ]
+  },
+  {
     "name": "Fushimi Inari-taisha",
     "lat": 34.9671,
     "lon": 135.7727,
@@ -2328,6 +2414,22 @@
     "image_credit": "Yerevantsi, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Temple_of_Garni"
+    ]
+  },
+  {
+    "name": "Gedi Ruins",
+    "lat": -3.30917,
+    "lon": 40.01667,
+    "category": "ruins",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Kenya",
+    "note": "Abandoned Swahili town in coastal forest",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Great_Mosque_of_Gede.jpg/1280px-Great_Mosque_of_Gede.jpg",
+    "image_credit": "Mgiganteus, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ruins_of_Gedi"
     ]
   },
   {
@@ -2514,6 +2616,24 @@
     "image_credit": "Marc Ryckaert (MJJR), CC BY 3.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Gravensteen"
+    ]
+  },
+  {
+    "name": "Great Mosque of Djenné",
+    "lat": 13.90528,
+    "lon": -4.55556,
+    "category": "religious",
+    "tags": [
+      "Mali",
+      "UNESCO"
+    ],
+    "country": "Mali",
+    "local_name": "Grande mosquée de Djenné",
+    "note": "The largest mud-brick building in the world",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Great_Mosque_of_Djenn%C3%A9_1.jpg",
+    "image_credit": "Andy Gilham, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Great_Mosque_of_Djenn%C3%A9"
     ]
   },
   {
@@ -3115,6 +3235,23 @@
     ]
   },
   {
+    "name": "Kairouan",
+    "lat": 35.68333,
+    "lon": 10.1,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Tunisia",
+    "local_name": "رابعة الثلاث",
+    "note": "Early Islamic city with a great mosque",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Great_Mosque_of_Kairouan_Panorama_-_Grande_Mosqu%C3%A9e_de_Kairouan_Panorama.jpg",
+    "image_credit": "MAREK SZAREJKO from CLONMEL, IRELAND - POLAND, CC BY-SA 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Kairouan"
+    ]
+  },
+  {
     "name": "Kaputas Beach",
     "lat": 36.22892,
     "lon": 29.44912,
@@ -3197,6 +3334,23 @@
     ]
   },
   {
+    "name": "Kerkouane",
+    "lat": 36.94639,
+    "lon": 11.09917,
+    "category": "ruins",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Tunisia",
+    "local_name": "كركوان",
+    "note": "Punic town left unbuilt over since antiquity",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Kerkouane1.JPG/1280px-Kerkouane1.JPG",
+    "image_credit": "Udimu, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Kerkouane"
+    ]
+  },
+  {
     "name": "Khajuraho",
     "lat": 24.85,
     "lon": 79.93333,
@@ -3228,6 +3382,22 @@
     "image_credit": "USGS/K. Lynn, Public domain",
     "sources": [
       "https://en.wikipedia.org/wiki/K%C4%ABlauea"
+    ]
+  },
+  {
+    "name": "Kilwa Kisiwani",
+    "lat": -8.98173,
+    "lon": 39.51722,
+    "category": "ruins",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Tanzania",
+    "note": "Ruined Swahili port on an island",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/d/dc/GreatMosque.jpg",
+    "image_credit": "en:user:Claude McNab, Public domain",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Kilwa_Kisiwani"
     ]
   },
   {
@@ -3312,6 +3482,23 @@
     ]
   },
   {
+    "name": "Kondoa Rock Art Sites",
+    "lat": -4.72444,
+    "lon": 35.83389,
+    "category": "ruins",
+    "tags": [
+      "Cave",
+      "UNESCO"
+    ],
+    "country": "Tanzania",
+    "note": "Ancient paintings in rock shelters",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Kondoa_mchoro_mwambani_2012_Tamino.jpg",
+    "image_credit": "D. Tamino Boehm, assent by email 9+10 June 2014, for license CC-Lizenz by-sa attribution, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Kondoa_Rock-Art_Sites"
+    ]
+  },
+  {
     "name": "Krak des Chevaliers",
     "lat": 34.757,
     "lon": 36.2947,
@@ -3342,6 +3529,22 @@
     "image_credit": "Manfred Werner - Tsui, CC BY-SA 3.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Kunsthistorisches_Museum"
+    ]
+  },
+  {
+    "name": "Lamu",
+    "lat": -2.26861,
+    "lon": 40.90028,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Kenya",
+    "note": "Swahili island town of coral stone houses",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Lamu_coast.jpg/1280px-Lamu_coast.jpg",
+    "image_credit": "MysteryBee, CC BY-SA 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Lamu"
     ]
   },
   {
@@ -3643,6 +3846,23 @@
     "image_credit": "User:Mikecleggphoto from www.travelanddestinations.com, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Maya_Bay"
+    ]
+  },
+  {
+    "name": "Medina of Marrakech",
+    "lat": 31.63139,
+    "lon": -7.98667,
+    "category": "city",
+    "tags": [
+      "Moorish",
+      "UNESCO"
+    ],
+    "country": "Morocco",
+    "note": "Walled old town around Jemaa el-Fnaa",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Menara_Garden%2CMorocco%2CMarrakech.jpg",
+    "image_credit": "Marcin Sochacki, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Medina_of_Marrakesh"
     ]
   },
   {
@@ -5205,6 +5425,22 @@
     ]
   },
   {
+    "name": "Rabat",
+    "lat": 34.02111,
+    "lon": -6.84139,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Morocco",
+    "note": "Moroccan capital with a kasbah above the sea",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Kasbah_des_Oudaias_P1060356.JPG/1280px-Kasbah_des_Oudaias_P1060356.JPG",
+    "image_credit": "Pline, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Rabat"
+    ]
+  },
+  {
     "name": "Railay Beach",
     "lat": 8.0103,
     "lon": 98.8378,
@@ -5421,6 +5657,23 @@
     "image_credit": "Christian David, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Ringebu_Stave_Church"
+    ]
+  },
+  {
+    "name": "Robben Island",
+    "lat": -33.805,
+    "lon": 18.37,
+    "category": "museum",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "South Africa",
+    "local_name": "Robbeneiland",
+    "note": "Prison island where Nelson Mandela was held",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Robben_Island_-_Cape_Town%2C_South_Africa_%283883849594%29.jpg/1280px-Robben_Island_-_Cape_Town%2C_South_Africa_%283883849594%29.jpg",
+    "image_credit": "South African Tourism from South Africa, CC BY 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Robben_Island"
     ]
   },
   {
@@ -6374,6 +6627,22 @@
     ]
   },
   {
+    "name": "Stone Town",
+    "lat": -6.16494,
+    "lon": 39.19879,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Tanzania",
+    "note": "Old Swahili trading quarter of Zanzibar City",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Zanzibar_sultan_palace.jpg/1280px-Zanzibar_sultan_palace.jpg",
+    "image_credit": "Mbz1, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Stone_Town"
+    ]
+  },
+  {
     "name": "Stonehenge",
     "lat": 51.17889,
     "lon": -1.82611,
@@ -6819,6 +7088,22 @@
     ]
   },
   {
+    "name": "Tiya",
+    "lat": 8.43492,
+    "lon": 38.61211,
+    "category": "monument",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Ethiopia",
+    "note": "Field of carved standing stones",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Tiya_vue_d%27ensemble.JPG/1280px-Tiya_vue_d%27ensemble.JPG",
+    "image_credit": "Julien Demade, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Tiya_(archaeological_site)"
+    ]
+  },
+  {
     "name": "Todai-ji",
     "lat": 34.68917,
     "lon": 135.83972,
@@ -6879,6 +7164,22 @@
     "image_credit": "David Kernan, CC BY 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Tokyo_Tower"
+    ]
+  },
+  {
+    "name": "Tomb of Askia",
+    "lat": 16.28972,
+    "lon": -0.04444,
+    "category": "tomb",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Mali",
+    "note": "Earthen pyramid tomb of a Songhai ruler",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Askia.jpg",
+    "image_credit": "Taguelmoust, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Tomb_of_Askia"
     ]
   },
   {
@@ -7320,6 +7621,23 @@
     "image_credit": "Gary Todd from Xinzheng, China, Public domain",
     "sources": [
       "https://en.wikipedia.org/wiki/Villa_of_the_Mysteries"
+    ]
+  },
+  {
+    "name": "Volubilis",
+    "lat": 34.03996,
+    "lon": -5.56269,
+    "category": "ruins",
+    "tags": [
+      "Roman",
+      "UNESCO"
+    ],
+    "country": "Morocco",
+    "note": "Roman city with mosaics near Meknes",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Volubilis%2CMorocco.jpg/1280px-Volubilis%2CMorocco.jpg",
+    "image_credit": "Marcin Sochacki (Wanted), CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Volubilis"
     ]
   },
   {
