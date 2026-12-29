@@ -375,6 +375,22 @@
     ]
   },
   {
+    "name": "Antigua Guatemala",
+    "lat": 14.5575,
+    "lon": -90.73333,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Guatemala",
+    "note": "Baroque former capital ringed by volcanoes",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Santa_Catalina_Arch_-_Antigua_Guatemala_Feb_2020.jpg/1280px-Santa_Catalina_Arch_-_Antigua_Guatemala_Feb_2020.jpg",
+    "image_credit": "Chad Davis, CC BY-SA 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Antigua_Guatemala"
+    ]
+  },
+  {
     "name": "AQWA",
     "lat": -31.82668,
     "lon": 115.73812,
@@ -834,6 +850,22 @@
     ]
   },
   {
+    "name": "Brasília",
+    "lat": -15.79389,
+    "lon": -47.88278,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Brazil",
+    "note": "Modernist capital laid out by Costa and Niemeyer",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Planalto_Central_%28cropped%29.jpg/1280px-Planalto_Central_%28cropped%29.jpg",
+    "image_credit": "Arturdiasr, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Bras%C3%ADlia"
+    ]
+  },
+  {
     "name": "British Museum",
     "lat": 51.5194,
     "lon": -0.1269,
@@ -896,6 +928,23 @@
     "image_credit": "Zoharby, CC BY-SA 3.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Cable_Beach,_Western_Australia"
+    ]
+  },
+  {
+    "name": "Calakmul",
+    "lat": 18.105,
+    "lon": -89.81056,
+    "category": "ruins",
+    "tags": [
+      "Maya",
+      "UNESCO"
+    ],
+    "country": "Mexico",
+    "note": "Great Maya capital deep in the Campeche rainforest",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/In_Calakmul%2C_Mexico_%288726963632%29.jpg/1280px-In_Calakmul%2C_Mexico_%288726963632%29.jpg",
+    "image_credit": "Pavel Kirillov from St.Petersburg, Russia, CC BY-SA 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Calakmul"
     ]
   },
   {
@@ -1025,6 +1074,22 @@
     ]
   },
   {
+    "name": "Chan Chan",
+    "lat": -8.11056,
+    "lon": -79.075,
+    "category": "ruins",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Peru",
+    "note": "Adobe capital of the Chimú kingdom",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Chan_Chan%2C_2023_%2832%29.jpg/1280px-Chan_Chan%2C_2023_%2832%29.jpg",
+    "image_credit": "Draceane, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Chan_Chan"
+    ]
+  },
+  {
     "name": "Charles Bridge",
     "lat": 50.08639,
     "lon": 14.41194,
@@ -1091,6 +1156,22 @@
     "image_credit": "It is a derivative work of Ra-smit's photo., GFDL",
     "sources": [
       "https://en.wikipedia.org/wiki/Château_de_Chenonceau"
+    ]
+  },
+  {
+    "name": "Chavín de Huántar",
+    "lat": -9.59277,
+    "lon": -77.17845,
+    "category": "ruins",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Peru",
+    "note": "Andean ceremonial centre with underground galleries",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Chavin_de_Huantar_El_Castillo_06122009.jpg/1280px-Chavin_de_Huantar_El_Castillo_06122009.jpg",
+    "image_credit": "Dtarazona, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Chav%C3%ADn_de_Hu%C3%A1ntar"
     ]
   },
   {
@@ -1328,6 +1409,41 @@
     "image_credit": "Martin Falbisoner, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Corfu_(city)"
+    ]
+  },
+  {
+    "name": "Cueva de las Manos",
+    "lat": -47.15,
+    "lon": -70.66667,
+    "category": "ruins",
+    "tags": [
+      "Cave",
+      "UNESCO"
+    ],
+    "country": "Argentina",
+    "note": "Cave walls covered in ancient painted hands",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/SantaCruz-CuevaManos-P2210651b.jpg/1280px-SantaCruz-CuevaManos-P2210651b.jpg",
+    "image_credit": "Mariano, Public domain",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Cueva_de_las_Manos"
+    ]
+  },
+  {
+    "name": "Cusco",
+    "lat": -13.51694,
+    "lon": -71.97861,
+    "category": "city",
+    "tags": [
+      "Inca",
+      "UNESCO"
+    ],
+    "country": "Peru",
+    "local_name": "Qusqu",
+    "note": "Inca capital rebuilt as a Spanish colonial city",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Cusco%2C_Sacsayhuam%C3%A1n_-_panoramio.jpg/1280px-Cusco%2C_Sacsayhuam%C3%A1n_-_panoramio.jpg",
+    "image_credit": "gertrudis2010, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Cusco"
     ]
   },
   {
@@ -1709,6 +1825,23 @@
     "image_credit": "Fred Romero from Paris, France, CC BY 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Eiffel_Tower"
+    ]
+  },
+  {
+    "name": "El Tajín",
+    "lat": 20.44806,
+    "lon": -97.37824,
+    "category": "ruins",
+    "tags": [
+      "Pyramid",
+      "UNESCO"
+    ],
+    "country": "Mexico",
+    "note": "Veracruz city known for the Pyramid of the Niches",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/El_Taj%C3%ADn%2C_Nischenpyramide.%28fcm%29.jpg/1280px-El_Taj%C3%ADn%2C_Nischenpyramide.%28fcm%29.jpg",
+    "image_credit": "Photograph: Frank C. Müller, Baden-Baden, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/El_Taj%C3%ADn"
     ]
   },
   {
@@ -2246,6 +2379,22 @@
     "image_credit": "Janice Bell, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Great_Zimbabwe"
+    ]
+  },
+  {
+    "name": "Guanajuato",
+    "lat": 21.01778,
+    "lon": -101.25667,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Mexico",
+    "note": "Colonial silver-mining city in a narrow valley",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Guanajuato30_guanajuato.jpg/1280px-Guanajuato30_guanajuato.jpg",
+    "image_credit": "Anders Lagerås, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Guanajuato_(city)"
     ]
   },
   {
@@ -3240,6 +3389,22 @@
     ]
   },
   {
+    "name": "Monte Albán",
+    "lat": 17.04389,
+    "lon": -96.76778,
+    "category": "ruins",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Mexico",
+    "note": "Zapotec hilltop capital above the Oaxaca valley",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Monte_Alb%C3%A1n_archeological_site%2C_Oaxaca.jpg",
+    "image_credit": "CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Monte_Alb%C3%A1n"
+    ]
+  },
+  {
     "name": "Mor Gabriel Monastery",
     "lat": 37.32178,
     "lon": 41.5385,
@@ -3711,6 +3876,22 @@
     ]
   },
   {
+    "name": "Nazca Lines",
+    "lat": -14.6975,
+    "lon": -75.135,
+    "category": "monument",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Peru",
+    "note": "Giant figures drawn on the desert floor",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/L%C3%ADneas_de_Nazca%2C_Nazca%2C_Per%C3%BA%2C_2015-07-29%2C_DD_58.JPG/1280px-L%C3%ADneas_de_Nazca%2C_Nazca%2C_Per%C3%BA%2C_2015-07-29%2C_DD_58.JPG",
+    "image_credit": "Diego Delso, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Nazca_lines"
+    ]
+  },
+  {
     "name": "Neak Pean",
     "lat": 13.46306,
     "lon": 103.89444,
@@ -3855,6 +4036,23 @@
     ]
   },
   {
+    "name": "Old Havana",
+    "lat": 23.13594,
+    "lon": -82.35833,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Cuba",
+    "local_name": "La Habana Vieja",
+    "note": "Spanish colonial core of Havana",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Old_Square%2C_Havana.jpg/1280px-Old_Square%2C_Havana.jpg",
+    "image_credit": "Brian Snelson, CC BY 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Old_Havana"
+    ]
+  },
+  {
     "name": "Osaka Aquarium Kaiyukan",
     "lat": 34.6545,
     "lon": 135.429,
@@ -3982,6 +4180,23 @@
     ]
   },
   {
+    "name": "Palenque",
+    "lat": 17.48417,
+    "lon": -92.04639,
+    "category": "ruins",
+    "tags": [
+      "Maya",
+      "UNESCO"
+    ],
+    "country": "Mexico",
+    "note": "Maya city of carved temples in the Chiapas jungle",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/055_Palenque_Pakal_Maji_%2829%29.JPG/1280px-055_Palenque_Pakal_Maji_%2829%29.JPG",
+    "image_credit": "Ljuba brank at Slovenian Wikipedia, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Palenque"
+    ]
+  },
+  {
     "name": "Pamukkale",
     "lat": 37.9205,
     "lon": 29.121,
@@ -4029,6 +4244,22 @@
     "image_credit": "Diego Delso, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Paphos_Archaeological_Park"
+    ]
+  },
+  {
+    "name": "Paraty",
+    "lat": -23.21944,
+    "lon": -44.71472,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Brazil",
+    "note": "Colonial port town between forest and sea",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Paraty.JPG/1280px-Paraty.JPG",
+    "image_credit": "Lampiao3, Public domain",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Paraty"
     ]
   },
   {
@@ -4188,6 +4419,22 @@
     "image_credit": "Ivan Ivankovic from Dubrovnik, Croatia, CC BY 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Postojna_Cave"
+    ]
+  },
+  {
+    "name": "Potosí",
+    "lat": -19.58917,
+    "lon": -65.75333,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Bolivia",
+    "note": "High Andean silver city below Cerro Rico",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Vista_de_la_Villa_Imperial_de_Potos%C3%AD.jpg/1280px-Vista_de_la_Villa_Imperial_de_Potos%C3%AD.jpg",
+    "image_credit": "Parallelepiped09, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Potos%C3%AD"
     ]
   },
   {
@@ -4446,6 +4693,23 @@
     "image_credit": "In fact, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Qavam_House"
+    ]
+  },
+  {
+    "name": "Quiriguá",
+    "lat": 15.26944,
+    "lon": -89.04028,
+    "category": "ruins",
+    "tags": [
+      "Maya",
+      "UNESCO"
+    ],
+    "country": "Guatemala",
+    "note": "Maya site with the tallest carved stelae",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Escultura_de_Quirigu%C3%A1.jpg/1280px-Escultura_de_Quirigu%C3%A1.jpg",
+    "image_credit": "S2RD2, CC BY 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Quirigu%C3%A1"
     ]
   },
   {
@@ -4875,6 +5139,22 @@
     ]
   },
   {
+    "name": "Salvador da Bahia",
+    "lat": -12.98306,
+    "lon": -38.49278,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Brazil",
+    "note": "Colonial old town of Pelourinho above the bay",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/SalvadorDaBahiaPalacioRioBranco.jpg/1280px-SalvadorDaBahiaPalacioRioBranco.jpg",
+    "image_credit": "CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Salvador,_Bahia"
+    ]
+  },
+  {
     "name": "Samaria Gorge",
     "lat": 35.3148,
     "lon": 23.9627,
@@ -4886,6 +5166,23 @@
     "image_credit": "Bretwa, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Samaria_Gorge"
+    ]
+  },
+  {
+    "name": "San Ignacio Miní",
+    "lat": -27.25531,
+    "lon": -55.5315,
+    "category": "ruins",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Argentina",
+    "local_name": "Misión jesuítica de San Ignacio Miní",
+    "note": "Red sandstone ruins of a Jesuit Guaraní mission",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Ruinas-san-ignacio.jpg/1280px-Ruinas-san-ignacio.jpg",
+    "image_credit": "Loco085, CC BY-SA 2.5",
+    "sources": [
+      "https://en.wikipedia.org/wiki/San_Ignacio_Min%C3%AD"
     ]
   },
   {
@@ -5757,6 +6054,23 @@
     ]
   },
   {
+    "name": "Teotihuacan",
+    "lat": 19.6925,
+    "lon": -98.84389,
+    "category": "ruins",
+    "tags": [
+      "Teotihuacan",
+      "UNESCO"
+    ],
+    "country": "Mexico",
+    "note": "Ancient city with the Pyramids of the Sun and Moon",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/ZA77_Teotihuac%C3%A1n_edo_de_mex_Herberto_de_la_rosa.jpg/1280px-ZA77_Teotihuac%C3%A1n_edo_de_mex_Herberto_de_la_rosa.jpg",
+    "image_credit": "Hdlrosa, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Teotihuacan"
+    ]
+  },
+  {
     "name": "Termessos",
     "lat": 36.9825,
     "lon": 30.46472,
@@ -5872,6 +6186,22 @@
     "image_credit": "Dan Sloan, CC BY-SA 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Timgad"
+    ]
+  },
+  {
+    "name": "Tiwanaku",
+    "lat": -16.55472,
+    "lon": -68.67333,
+    "category": "ruins",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Bolivia",
+    "note": "Pre-Inca stone city near Lake Titicaca",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Zonnepoort_tiwanaku.jpg/1280px-Zonnepoort_tiwanaku.jpg",
+    "image_credit": "Mhwater, Public domain",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Tiwanaku"
     ]
   },
   {
@@ -6148,6 +6478,23 @@
     "image_credit": "Elena Giglia from Torino, Italia, CC BY 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Uvdal_Stave_Church"
+    ]
+  },
+  {
+    "name": "Uxmal",
+    "lat": 20.35944,
+    "lon": -89.77139,
+    "category": "ruins",
+    "tags": [
+      "Maya",
+      "UNESCO"
+    ],
+    "country": "Mexico",
+    "note": "Puuc-style Maya city with the Pyramid of the Magician",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Panoramica_Uxmal.jpg/1280px-Panoramica_Uxmal.jpg",
+    "image_credit": "Adrian Hernandez, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Uxmal"
     ]
   },
   {
