@@ -2,6 +2,8 @@
 // A test fails when this is stale. Run `node scripts/gen-languages.js`.
 /** @type {Record<string, { name: string, load: () => Promise<Record<string, string>> }>} */
 export const REGISTRY = {
+  'da': { name: 'Dansk', load: () => import('./i18n-da.js').then(m => m.TABLE) },
   'de': { name: 'Deutsch', load: () => import('./i18n-de.js').then(m => m.TABLE) },
   'nb': { name: 'Norsk bokmål', load: () => import('./i18n-nb.js').then(m => m.TABLE) },
+  'sv': { name: 'Svenska', load: () => import('./i18n-sv.js').then(m => m.TABLE) },
 };
