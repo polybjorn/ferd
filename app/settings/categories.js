@@ -39,6 +39,33 @@ function slugifyCategory(s) {
 // Order is left out: moving or removing one row would mark every row after it.
 const rowDirty = (/** @type {CategoryRowData} */ r) => r.display !== r.original || r.color !== r.originalColor;
 
+const colorDot = (/** @type {number} */ color) => html`<span class="cat-color-dot" style=${'background:' + COLORS[color % COLORS.length]}></span>`;
+
+// ui.js opens and closes the popover, as in list-controls.js. A pick clicks
+// the button again, since ui.js has no call for closing one.
+/** @param {{ id: string, color: number, onPick: (color: number) => void }} props */
+function ColorPicker({ id, color, onPick }) {
+  const button = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const pick = (/** @type {number} */ ci) => {
+    onPick(ci);
+    const b = /** @type {HTMLButtonElement} */ (button.current);
+    b.click();
+    b.focus({ preventScroll: true });
+  };
+  return html`<div class="ui-field"><span class="ui-field-label">${t('categories.colorLabel')}</span>
+    <div class="ui-menu-anchor">
+      <button type="button" class="ui-button cat-color-btn" ref=${button} aria-label=${t('categories.color', { n: color + 1 })} aria-expanded="false" aria-controls=${id}>
+        ${colorDot(color)}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="cat-swatches ui-popover ui-menu-end" id=${id} role="group" aria-label=${t('categories.colorLabel')} hidden>
+        ${COLORS.map((c, ci) => html`<button type="button" key=${ci} class=${'cat-swatch' + (ci === color ? ' active' : '')} data-ci=${ci} aria-pressed=${ci === color}
+          style=${'background:' + c} aria-label=${t('categories.color', { n: ci + 1 })} onClick=${() => pick(ci)}></button>`)}
+      </div>
+    </div>
+  </div>`;
+}
+
 /**
  * @param {{
  *   r: CategoryRowData, index: number, open: boolean, fresh: boolean, onOpen: () => void,
@@ -53,17 +80,14 @@ function CategoryRow({ r, index, open, fresh, onOpen, onChange, onRemove, onDrag
   return html`<${EditRow} className="cat-row" id=${r.slug} name=${r.display.trim() || fallback} count=${r.count}
     countTitle=${t('categories.inUse', { count: r.count })} dirty=${rowDirty(r)} open=${open} fresh=${fresh} onOpen=${onOpen}
     prefKey="default-hidden-categories" hiddenSet=${state.hiddenCategories} removeLabel=${t('categories.remove')} onRemove=${onRemove}
-    lead=${lead} dot=${html`<span class="cat-color-dot" style=${'background:' + COLORS[r.color % COLORS.length]}></span>`}>
-    <${Field} id=${'cat-name-' + r.slug} label=${t('form.name')}>
-      <input type="text" id=${'cat-name-' + r.slug} class=${'cat-display' + (r.display === r.original ? '' : ' dirty')} value=${r.display} maxlength=${LABEL_MAX}
-        placeholder=${fallback} title=${t('categories.slugTitle', { slug: r.slug })}
-        onInput=${(/** @type {Event} */ e) => onChange({ display: /** @type {HTMLInputElement} */ (e.currentTarget).value })} />
-    <//>
-    <div class="ui-field"><span class="ui-field-label">${t('categories.colorLabel')}</span>
-      <div class="cat-swatches" role="group" aria-label=${t('categories.colorLabel')}>
-        ${COLORS.map((c, ci) => html`<button type="button" key=${ci} class=${'cat-swatch' + (ci === r.color ? ' active' : '')} data-ci=${ci} aria-pressed=${ci === r.color}
-          style=${'background:' + c} aria-label=${t('categories.color', { n: ci + 1 })} onClick=${() => onChange({ color: ci })}></button>`)}
-      </div>
+    lead=${lead} dot=${colorDot(r.color)}>
+    <div class="cat-fields">
+      <${Field} id=${'cat-name-' + r.slug} label=${t('form.name')}>
+        <input type="text" id=${'cat-name-' + r.slug} class=${'cat-display' + (r.display === r.original ? '' : ' dirty')} value=${r.display} maxlength=${LABEL_MAX}
+          placeholder=${fallback} title=${t('categories.slugTitle', { slug: r.slug })}
+          onInput=${(/** @type {Event} */ e) => onChange({ display: /** @type {HTMLInputElement} */ (e.currentTarget).value })} />
+      <//>
+      <${ColorPicker} id=${'cat-color-' + r.slug} color=${r.color} onPick=${(/** @type {number} */ color) => onChange({ color })} />
     </div>
   <//>`;
 }

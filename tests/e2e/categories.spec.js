@@ -127,9 +127,18 @@ test('a new name, colour and order survive a reload', async ({ page, baseURL }, 
 
   await (await open(page, 'huts')).locator('.cat-display').fill('Cabins');
   await expect(row(page, 'huts').locator('.edit-row-count')).toHaveText('Edited');
-  const nine = (await open(page, 'lakes')).locator('.cat-swatch[data-ci="9"]');
+  const lakes = await open(page, 'lakes'), color = lakes.locator('.cat-color-btn'), nine = lakes.locator('.cat-swatch[data-ci="9"]');
+  const below = await lakes.locator('.edit-row-remove').boundingBox();
+  await color.click();
+  await expect(nine).toBeInViewport({ ratio: 1 });
+  expect(await lakes.locator('.edit-row-remove').boundingBox(), 'the choices open over the page').toEqual(below);
+  await page.keyboard.press('Escape');
+  await expect(nine, 'Escape closes the choices and not the dialog').toBeHidden();
+  await color.click();
   await nine.click();
-  await expect(nine).toHaveAttribute('aria-pressed', 'true');
+  await expect(nine).toBeHidden();
+  await expect(color).toBeFocused();
+  await expect(color).toHaveAccessibleName('Color 10');
 
   // Drag the last row above the first by its handle.
   const handle = row(page, 'peaks').locator('.cat-drag');

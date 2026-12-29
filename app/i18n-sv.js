@@ -696,7 +696,7 @@ export const TABLE = {
   'auth.signOutTitle': 'Logga ut?',
   'auth.signOutBody': 'Du måste logga in igen för att ändra platser, rutter eller inställningar.',
   'auth.connectTitle': 'Ansluta till en server?',
-  'auth.connectBody': 'Kartan på den här enheten stannar här och flyttas inte till servern. Om du vill ta med den, exportera en säkerhetskopia först och importera den när du har loggat in.',
+  'auth.connectBody': 'Kartan på den här enheten stannar här.\nExportera en säkerhetskopia först för att ta med den.',
   'auth.connectConfirm': 'Fortsätt',
   'auth.networkError': 'Nätverksfel',
   'auth.offline': 'Du är offline. Ändringarna sparades inte.',

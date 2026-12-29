@@ -698,7 +698,7 @@ const STRINGS = {
   'auth.signOutTitle': 'Sign out?',
   'auth.signOutBody': 'You will need to sign in again to edit places, routes, or settings.',
   'auth.connectTitle': 'Connect to a server?',
-  'auth.connectBody': 'The map on this device stays here and is not moved to the server. To take it with you, export a backup first and import it after signing in.',
+  'auth.connectBody': 'The map on this device stays here.\nTo bring it along, export a backup first.',
   'auth.connectConfirm': 'Continue',
   'auth.networkError': 'Network error',
   'auth.offline': "You're offline. Changes not saved.",

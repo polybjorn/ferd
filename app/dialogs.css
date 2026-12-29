@@ -343,20 +343,24 @@
 .edit-row-chevron { color: var(--muted); transition: transform var(--ui-duration-base) ease; }
 .edit-row.open .edit-row-chevron { transform: rotate(180deg); }
 .edit-row-body { display: grid; gap: var(--ui-space-2); padding: var(--ui-space-1) 0 var(--ui-space-2); }
-.cat-row .edit-row-body { padding-inline-start: calc((1.1rem + var(--grip-size)) / 2); }
+.edit-row-foot { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--ui-space-3); }
 .edit-row-remove {
   --ui-muted: var(--danger); --ui-button-hover-color: var(--danger);
   --ui-button-padding: var(--ui-space-1) 0;
-  justify-self: start;
 }
 #rgn-clear-warning, #cat-clear-warning { margin-top: var(--ui-space-3); }
 .cat-color-dot { flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; }
-.cat-swatches { display: grid; grid-template-columns: repeat(10, 1.75rem); justify-content: space-between; gap: var(--ui-space-2); }
+.cat-fields { display: flex; gap: var(--ui-space-3); }
+.cat-fields > .ui-field:first-child { flex: 1; min-width: 0; }
+.cat-color-btn { gap: var(--ui-space-2); }
+/* The last ten colors are lighter versions of the first ten, so five to a
+   row keeps each pair in one column. */
+.cat-swatches { grid-template-columns: repeat(5, 1.75rem); }
 .cat-swatch { aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
 .cat-swatch.active { border-color: var(--text); box-shadow: inset 0 0 0 2px var(--surface); }
-/* Ten swatches overflow a narrow dialog, and a finger needs larger ones. */
+/* A finger needs larger ones. */
 @media (max-width: 600px), (pointer: coarse) {
-  .cat-swatches { grid-template-columns: repeat(5, 2.5rem); max-width: 18rem; }
+  .cat-swatches { grid-template-columns: repeat(5, 2.5rem); }
 }
 .row-note {
   display: block; max-height: 0; opacity: 0; overflow: hidden; margin-top: 0;

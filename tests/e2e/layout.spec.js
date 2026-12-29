@@ -118,6 +118,7 @@ const SCENES = {
   'settings, new token': settings('security', '#s-token-open'),
   'categories': settings('lists', '#s-manage-cats'),
   'categories, open row': settings('lists', '#s-manage-cats', '.edit-row-open >> nth=0'),
+  'categories, colors': settings('lists', '#s-manage-cats', '.edit-row-open >> nth=0', '.cat-color-btn'),
   'regions': settings('lists', '#s-manage-regions'),
   'regions, open row': settings('lists', '#s-manage-regions', '.edit-row-open >> nth=0'),
   'about': account('about'),

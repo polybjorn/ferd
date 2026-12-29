@@ -696,7 +696,7 @@ export const TABLE = {
   'auth.signOutTitle': 'Log ud?',
   'auth.signOutBody': 'Du skal logge ind igen for at ændre steder, ruter eller indstillinger.',
   'auth.connectTitle': 'Forbind til en server?',
-  'auth.connectBody': 'Kortet på denne enhed bliver her og flyttes ikke til serveren. Hvis du vil have det med, så eksportér en sikkerhedskopi først, og importér den, når du er logget ind.',
+  'auth.connectBody': 'Kortet på denne enhed bliver her.\nEksportér en sikkerhedskopi først for at tage det med.',
   'auth.connectConfirm': 'Fortsæt',
   'auth.networkError': 'Netværksfejl',
   'auth.offline': 'Du er offline. Ændringerne blev ikke gemt.',

@@ -696,7 +696,7 @@ export const TABLE = {
   'auth.signOutTitle': 'Abmelden?',
   'auth.signOutBody': 'Um Orte, Routen oder Einstellungen zu bearbeiten, musst du dich wieder anmelden.',
   'auth.connectTitle': 'Mit einem Server verbinden?',
-  'auth.connectBody': 'Die Karte auf diesem Gerät bleibt hier und wird nicht auf den Server übertragen. Um sie mitzunehmen, exportiere zuerst eine Sicherung und importiere sie nach der Anmeldung.',
+  'auth.connectBody': 'Die Karte auf diesem Gerät bleibt hier.\nExportiere zuerst eine Sicherung, um sie mitzunehmen.',
   'auth.connectConfirm': 'Weiter',
   'auth.networkError': 'Netzwerkfehler',
   'auth.offline': 'Du bist offline. Änderungen wurden nicht gespeichert.',

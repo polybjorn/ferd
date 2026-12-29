@@ -1759,7 +1759,7 @@ body.force-show-map-filter .map-panel {
 :is(.ui-dialog-body, .signin-card) > .ui-tabs + * { padding-top: var(--ui-space-4); }
 .ui-dialog .dialog-desc { font-size: var(--ui-text-sm); color: var(--text); margin-top: var(--ui-space-2); }
 .ui-dialog .confirm-row { display: flex; flex-direction: column; gap: var(--ui-space-4); margin-top: var(--ui-space-3); }
-.ui-dialog .confirm-row .dialog-desc { margin-top: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.ui-dialog .confirm-row .dialog-desc { margin-top: 0; overflow-wrap: anywhere; text-wrap: pretty; white-space: pre-line; }
 .ui-dialog .confirm-row button { align-self: flex-end; }
 /* A thumb reaches a sheet's full-width button from either side. */
 .ui-dialog.ui-dialog-sheet .confirm-row button { align-self: stretch; }

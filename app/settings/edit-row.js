@@ -42,8 +42,10 @@ export function EditRow({ id, name, count, countTitle, dirty, open, fresh, onOpe
     </div>
     ${open && html`<div class="edit-row-body">
       ${children}
-      <${Toggle} check field="shown" label=${t('common.shownByDefault')} initial=${!hidden} onToggle=${show} />
-      <button type="button" class="ui-button ui-button-quiet edit-row-remove" onClick=${onRemove}>${TRASH}${removeLabel}</button>
+      <div class="edit-row-foot">
+        <${Toggle} check field="shown" label=${t('common.shownByDefault')} initial=${!hidden} onToggle=${show} />
+        <button type="button" class="ui-button ui-button-quiet edit-row-remove" aria-label=${removeLabel} onClick=${onRemove}>${TRASH}${t('common.remove')}</button>
+      </div>
     </div>`}
   </div>`;
 }

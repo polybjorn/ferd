@@ -697,7 +697,7 @@ export const TABLE = {
   'auth.signOutTitle': 'Logge ut?',
   'auth.signOutBody': 'Du må logge inn igjen for å endre steder, ruter eller innstillinger.',
   'auth.connectTitle': 'Koble til en server?',
-  'auth.connectBody': 'Kartet på denne enheten blir værende her og flyttes ikke til serveren. Vil du ha det med, eksporter en sikkerhetskopi først og importer den etter innlogging.',
+  'auth.connectBody': 'Kartet på denne enheten blir værende her.\nEksporter en sikkerhetskopi først for å ta det med.',
   'auth.connectConfirm': 'Fortsett',
   'auth.networkError': 'Nettverksfeil',
   'auth.offline': 'Du er frakoblet. Endringene ble ikke lagret.',
