@@ -49,6 +49,6 @@ async function importRoute(e) {
 
 /** @param {{ onForm: () => void }} props */
 export function BrowseRoutes({ onForm }) {
-  const strings = { empty: t('browseRoutes.empty'), hint: t('browseRoutes.hint'), noImport: t('browseRoutes.noImport') };
+  const strings = { empty: t('browseRoutes.empty') };
   return html`<${BrowseCatalog} kind="route" strings=${strings} load=${fetchRouteCatalog} have=${haveRoute} importEntry=${importRoute} onForm=${onForm} />`;
 }

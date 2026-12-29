@@ -53,6 +53,6 @@ const fitImported = () => {
 
 /** @param {{ onForm: () => void }} props */
 export function BrowseAreas({ onForm }) {
-  const strings = { empty: t('browseAreas.empty'), hint: t('browseAreas.hint'), noImport: t('browseAreas.noImport') };
+  const strings = { empty: t('browseAreas.empty') };
   return html`<${BrowseCatalog} kind="area" strings=${strings} load=${fetchAreaCatalog} have=${haveArea} importEntry=${importArea} after=${fitImported} onForm=${onForm} />`;
 }

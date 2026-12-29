@@ -145,9 +145,12 @@
 .ui-dialog .browse-row { margin: var(--ui-space-3) 0 var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--text); }
 
 /* The Add dialog's catalogue (app/add/browse-catalog.js). */
-.catalog-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-bottom: var(--ui-space-2); }
-.catalog-tools > .ui-field { flex: 1 1 10rem; min-width: 0; }
-@media (max-width: 600px) { .catalog-tools > .ui-field { flex-basis: 100%; } }
+.catalog-tools { display: flex; align-items: center; gap: var(--ui-space-2); margin-bottom: var(--ui-space-2); }
+.catalog-tools > .ui-field { flex: 1; min-width: 0; }
+.catalog-back { --ui-button-padding: 0; flex: none; width: var(--ui-control-height); margin-left: calc(-1 * var(--ui-space-2)); }
+.catalog-back svg { width: 18px; height: 18px; flex: none; }
+/* Inside the list, so it scrolls away and leaves the height to the rows. */
+.catalog-list > .catalog-blocked { padding-block: var(--ui-space-2); }
 .ui-dialog .catalog-row {
   display: flex;
   align-items: center;
@@ -164,7 +167,8 @@
 .catalog-text { flex: 1; min-width: 0; }
 .catalog-text > .catalog-name, .catalog-text > .catalog-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .catalog-name { font-weight: 500; }
-.catalog-meta { font-size: var(--ui-text-xs); color: var(--muted); }
+.catalog-meta, .catalog-note { font-size: var(--ui-text-xs); color: var(--muted); }
+.catalog-note { display: block; }
 
 /* The file line under the area search. */
 .area-file { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); overflow-wrap: anywhere; }
@@ -364,8 +368,9 @@
 .notes-anim .row-note {
   transition: max-height var(--ui-duration-base) ease, opacity var(--ui-duration-fast) ease, margin-top var(--ui-duration-base) ease;
 }
-.row-src { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 24px; font-size: var(--ui-text-xs); color: var(--muted); text-decoration: none; padding: 0.05rem var(--ui-space-2); border: 1px solid var(--control-border); border-radius: var(--ui-radius-full); }
-.row-src:hover { color: var(--text); border-color: var(--text); }
+.row-src { flex: none; display: inline-flex; align-items: center; justify-content: flex-end; width: var(--ui-control-height); height: var(--ui-control-height); color: var(--muted); }
+.row-src svg { width: 18px; height: 18px; }
+.row-src:hover { color: var(--text); }
 .ui-dialog .log-row:last-child { border-bottom: none; }
 .ui-dialog .log-row .log-head {
   display: flex;

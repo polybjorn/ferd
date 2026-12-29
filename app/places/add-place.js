@@ -99,7 +99,7 @@ export function AddPlace({ prefillCoords, draft, reopen, onCatalog }) {
       </div>
       <${ErrorBox} id="add-error" msg=${error} />
     </div>
-    <${PaneFoot} to="catalog" onSwitch=${onCatalog}>
+    <${PaneFoot} onCatalog=${onCatalog}>
       <button type="submit" class="ui-button ui-button-primary" id="place-submit" disabled=${busy}>${t('place.add')}</button>
     <//>
   </form>`;

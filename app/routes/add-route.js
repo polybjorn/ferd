@@ -86,7 +86,7 @@ export function AddRoute({ onCatalog }) {
       </div>
       <${ErrorBox} id="route-error" msg=${error} />
     </div>
-    <${PaneFoot} to="catalog" onSwitch=${onCatalog}>
+    <${PaneFoot} onCatalog=${onCatalog}>
       <button type="submit" class="ui-button ui-button-primary" id="gpx-submit" disabled=${busy}>${t('route.add')}</button>
     <//>
   </form>`;

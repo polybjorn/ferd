@@ -336,7 +336,7 @@ export function AddArea({ onCatalog }) {
       </div>
       <${ErrorBox} id="area-error" msg=${error} />
     </div>
-    <${PaneFoot} to="catalog" onSwitch=${onCatalog}>
+    <${PaneFoot} onCatalog=${onCatalog}>
       <button type="submit" class="ui-button ui-button-primary" id="area-submit" disabled=${busy}>${t('area.add')}</button>
     <//>
   </form>`;
