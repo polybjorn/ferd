@@ -179,7 +179,7 @@ function CatalogList({ kind, entries, importable, hint, have, importEntry, after
         ${dims.length > 0 && html`<div class="filter-dropdown ui-menu-anchor">
           <button type="button" class="filter-btn" id=${id('filter-btn')} aria-expanded="false" aria-controls=${id('filter-popover')}>${t('browse.filters')}</button>
           <div class="filter-popover ui-popover ui-menu-end" id=${id('filter-popover')} role="group" aria-label=${t('browse.filters')} hidden>
-            ${dims.map(d => html`<div class="ui-field" key=${d.key}><select id=${id(d.key)}><option value="all">${d.label}</option>
+            ${dims.map(d => html`<div class="ui-field" key=${d.key}><select id=${id(d.key)}><option value="all" data-list-label=${t('mapFilter.all')}>${d.label}</option>
               ${d.values.map(v => html`<option key=${v} value=${v}>${d.show(v)}</option>`)}</select></div>`)}
             <button type="button" class="filter-clear" id=${id('clear')}>${t('browse.clearFilters')}</button>
           </div>

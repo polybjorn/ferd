@@ -147,13 +147,13 @@ function ViewPopover({ kind, onView }) {
 
 /**
  * A filter select whose first option names the dimension and doubles as the
- * closed label. It stays out of the open list; "Clear filters" resets it.
+ * closed label. In the open list it reads "All".
  */
 /** @param {Record<string, any>} props */
 export function FilterSelect({ id, value, onChange, label, children }) {
   return html`<div class="ui-field"><select id=${id} class=${value !== 'all' ? 'filter-active' : ''} value=${value}
     onChange=${(/** @type {Event} */ e) => onChange(/** @type {HTMLSelectElement} */ (e.currentTarget).value)}>
-    <option value="all" hidden>${label}</option>
+    <option value="all" data-list-label=${t('mapFilter.all')}>${label}</option>
     ${children}
   </select></div>`;
 }

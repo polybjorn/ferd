@@ -173,7 +173,7 @@ function RoutesPage() {
       <//>
       ${tagOptions.length > 0 && html`<${TagFilterButton} options=${tagOptions} filters=${f} onChange=${(/** @type {string[]} */ arr) => patch({ tags: arr })} />`}
       <div class="filter-divider"></div>
-      <select id="filter-group-by" value=${state.trailsGroupBy} onChange=${(/** @type {Event} */ e) => {
+      <div class="ui-field"><select id="filter-group-by" value=${state.trailsGroupBy} onChange=${(/** @type {Event} */ e) => {
         const v = /** @type {HTMLSelectElement} */ (e.currentTarget).value;
         state.trailsGroupBy = v;
         setPref('trails-group-by', v);
@@ -181,7 +181,7 @@ function RoutesPage() {
       }}>
         <option value="region">${t('routes.groupByRegion')}</option>
         <option value="letter">${t('lists.groupByLetter')}</option>
-      </select>
+      </select></div>
     <//>`} /><//>
     <${HiddenOnMap} count=${passing.length - filtered.length} onShow=${() => patch({})} />
     <div class=${'region-grid' + (view === 'grid' ? ' list-rows' : ' view-' + view)} id="trails-list-mount">

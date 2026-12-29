@@ -103,6 +103,31 @@ test('a list filter narrows the list and "Clear filters" restores it', async ({ 
   expect(fenced.errors).toEqual([]);
 });
 
+test('an unused list filter opens on All, and All switches it off again', async ({ page, baseURL }) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page, '#/routes');
+  const cards = page.locator('.route-card');
+  await expect(cards.first()).toBeVisible();
+  const all = await cards.count();
+  await page.locator('#filter-btn').click();
+
+  const status = page.locator('#filter-status');
+  const options = page.locator('.select-popover .select-option');
+  await status.click();
+  await expect(options).toHaveText(['All', 'Completed', 'Planned']);
+  await expect(options.first()).toHaveClass(/\bactive\b/);
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+  await options.nth(2).click();
+  await expect(cards).not.toHaveCount(all);
+
+  await status.click();
+  await expect(options.nth(2)).toHaveClass(/\bactive\b/);
+  await options.first().click();
+  await expect(cards).toHaveCount(all);
+  await expect(page.locator('#filter-btn')).not.toHaveClass(/\bhas-active\b/);
+  expect(fenced.errors).toEqual([]);
+});
+
 test.describe('in Norwegian, with the longer labels', () => {
   test.use({ locale: 'nb-NO' });
   test('the filter menu shows every choice in full and stays on screen', async ({ page, baseURL }, info) => {
