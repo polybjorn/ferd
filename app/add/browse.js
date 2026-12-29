@@ -10,26 +10,46 @@ import { BrowseCatalog } from './browse-catalog.js';
 // `state` is initialised.
 const catalogState = () => /** @type {any} */ (state);
 
-// Hide entries the user has already imported. Tracked by from_catalog name
-// and by primary source URL, so a catalog entry that was renamed since
-// import (name changed, source stable) isn't offered again as a duplicate.
+// How close a place that did not come from the catalog has to be to an entry
+// for a shared name or source to mean the same site.
+const NEAR_KM = 2;
+
+/** @param {any} e */
+const primarySource = e => (Array.isArray(e.sources) ? e.sources[0] : null);
+
+// False when either has no position.
+/** @param {any} a @param {any} b */
+function near(a, b) {
+  const rad = Math.PI / 180;
+  const x = (b.lon - a.lon) * rad * Math.cos((a.lat + b.lat) / 2 * rad);
+  const y = (b.lat - a.lat) * rad;
+  return Math.hypot(x, y) * 6371 <= NEAR_KM;
+}
+
+// The entries one place on the map stands for: by Wikidata ID, else by name,
+// else by primary source. The source comes last because one article can cover
+// two sites, so a place already matched by name says nothing about the other.
+// A place with no from_catalog (added by hand, or the admin's own that was
+// promoted to the catalog) has to be near the entry too.
+/** @param {any} place @param {any[]} entries */
+function entriesFor(place, entries) {
+  const byId = entries.filter(e => place.wikidata && e.wikidata === place.wikidata);
+  if (byId.length) return byId;
+  const byName = entries.filter(e => (place.from_catalog && e.name === place.from_catalog)
+    || (e.name === place.name && near(place, e)));
+  if (byName.length) return byName;
+  const sources = Array.isArray(place.sources) ? place.sources : [];
+  return entries.filter(e => sources.includes(primarySource(e))
+    && !(place.wikidata && e.wikidata)
+    && (place.from_catalog || near(place, e)));
+}
+
+// Leave out the entries the map already has.
 /** @param {any[]} raw */
 function notYetImported(raw) {
-  const names = new Set();
-  const sources = new Set();
-  (state.places || []).forEach((/** @type {any} */ p) => {
-    if (!p || !p.from_catalog) return;
-    names.add(p.from_catalog);
-    (Array.isArray(p.sources) ? p.sources : []).forEach((/** @type {any} */ s) => {
-      if (typeof s === 'string' && s.trim()) sources.add(s);
-    });
-  });
-  return (raw || []).filter(e => {
-    if (!e) return false;
-    if (names.has(e.name)) return false;
-    const primary = Array.isArray(e.sources) && e.sources[0];
-    return !(primary && sources.has(primary));
-  });
+  const entries = (raw || []).filter(Boolean);
+  const had = new Set((state.places || []).flatMap((/** @type {any} */ p) => (p ? entriesFor(p, entries) : [])));
+  return entries.filter(e => !had.has(e));
 }
 
 const offered = () => ({ entries: notYetImported(catalogState()._catalogCache), importable: true });
