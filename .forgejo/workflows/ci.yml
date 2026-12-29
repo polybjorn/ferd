@@ -70,7 +70,7 @@ jobs:
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
       # A skip leaves the job green rather than skipped, so github-sync, which
       # needs it, still runs.
-      - name: Decide whether there is anything to test
+      - name: Decide what there is to test
         id: scope
         env:
           TOKEN: ${{ github.token }}
@@ -114,7 +114,9 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         env:
           CI: "true"
-        run: npx playwright test
+          GREP: ${{ steps.scope.outputs.grep }}
+          SKIP: ${{ steps.scope.outputs.skip }}
+        run: npx playwright test ${GREP:+--grep "$GREP"} ${SKIP:+--grep-invert "$SKIP"}
       # Zipped because the report is a tree and the upload takes one
       # directory's own files.
       - name: Upload the report and traces
