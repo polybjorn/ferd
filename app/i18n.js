@@ -593,6 +593,7 @@ const STRINGS = {
   'popup.source': 'Go to source',
   'popup.edit': 'Edit',
   'popup.credit': 'Picture credit',
+  'popup.photo': 'Photo: {credit}',
   'popup.more': 'More',
   'popup.less': 'Less',
   'popup.moreLinks.one': '{count} more link',

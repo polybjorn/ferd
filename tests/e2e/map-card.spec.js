@@ -183,7 +183,8 @@ test('a full card stays small, and More opens all of it', async ({ page, baseURL
   await expect(card.locator('.popup-more')).toHaveAttribute('aria-expanded', 'true');
   await expect(card.locator('.popup-tag')).toHaveCount(TAGS.length);
   await expect(card.locator('.popup-links a')).toHaveCount(3);
-  await expect(card.locator('.popup-credit:not([hidden])')).toBeAttached();
+  await expect(card.locator('.popup-credit')).toContainText(FULL.image_credit);
+  await expect(card.locator('.popup-credit.shown')).toBeAttached();
   const after = await picture.boundingBox();
   expect(Math.abs((after?.width || 0) - (before?.width || 0)), 'picture width on opening').toBeLessThan(1.5);
   expect(Math.abs((after?.height || 0) - (before?.height || 0)), 'picture height on opening').toBeLessThan(1.5);
@@ -234,9 +235,40 @@ test('Edit, the link and the credit each have a full-size target of their own', 
     const apart = a.x + a.width <= b.x + 0.5 || b.x + b.width <= a.x + 0.5 || a.y + a.height <= b.y + 0.5 || b.y + b.height <= a.y + 0.5;
     expect(apart, 'the targets do not overlap').toBe(true);
   }));
+  const picture = await card.locator('.popup-picture').boundingBox();
+  const mark = await card.locator('.popup-credit-button svg').boundingBox();
+  if (!picture || !mark) throw new Error('the picture is not shown');
+  expect(mark.width * mark.height / (picture.width * picture.height), 'the mark leaves the picture clear').toBeLessThan(0.03);
   await expect(card.locator('.popup-credit')).toBeHidden();
-  await card.locator('.popup-credit-button').click();
-  await expect(card.locator('.popup-credit')).toHaveText(FULL.image_credit);
+  // Anywhere on the picture opens it, not just the mark.
+  await card.locator('.popup-picture').click({ position: { x: picture.width - 10, y: 10 } });
+  await expect(card.locator('.popup-credit')).toBeVisible();
+  await expect(card.locator('.popup-credit')).toContainText(FULL.image_credit);
+});
+
+test('a long credit opens whole on rows of its own, between the picture and the note', async ({ page, baseURL }) => {
+  await onMap(page, baseURL);
+  const image_credit = 'A photographer with a long name, assent by email 9+10 June 2014, for the license by-sa attribution, CC BY-SA 4.0';
+  await openCard(page, { ...PLAIN, image: FULL.image, image_credit, note: 'Go early.' });
+  const card = page.locator('.leaflet-popup'), credit = card.locator('.popup-credit');
+  const picture = card.locator('.popup-picture'), button = card.locator('.popup-credit-button');
+  const size = await picture.boundingBox(), closed = await card.boundingBox();
+  const settled = () => expect.poll(() => credit.evaluate(e => e.getAnimations().length)).toBe(0);
+  await button.click();
+  await expect(credit).toBeVisible();
+  await settled();
+  await expect(button.locator('svg'), 'no mark while the credit shows').toHaveCSS('opacity', '0');
+  const [pic, row, note, box] = await Promise.all([picture, credit, card.locator('.popup-note'), card].map(x => x.boundingBox()));
+  if (!size || !closed || !pic || !row || !note || !box) throw new Error('the card is not shown');
+  expect(Math.abs(pic.height - size.height), 'the picture keeps its size').toBeLessThan(1);
+  expect(row.y, 'below the picture').toBeGreaterThanOrEqual(pic.y + pic.height - 1);
+  expect(row.y + row.height, 'above the note').toBeLessThanOrEqual(note.y + 1);
+  expect(await credit.locator('.popup-credit-fold').evaluate(e => e.scrollHeight - e.clientHeight), 'nothing cut').toBeLessThanOrEqual(1);
+  await button.click();
+  await expect(credit).toBeHidden();
+  await settled();
+  await expect(button.locator('svg')).toHaveCSS('opacity', '1');
+  expect(Math.abs((await card.boundingBox())?.height - closed.height), 'closed as it was').toBeLessThan(1);
 });
 
 test('on a phone the card sits at the bottom with the place in view above it', async ({ page, baseURL }, info) => {

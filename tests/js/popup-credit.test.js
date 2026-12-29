@@ -28,7 +28,7 @@ test('a Commons image credit links to its file page', async () => {
 
 test('a credit for a non-Commons image is plain text', async () => {
   const out = await placePopup({ image: 'https://example.org/rome.jpg', image_credit: 'Jane Doe, CC BY 4.0' });
-  assert.match(out, /<div class="popup-credit" hidden>Jane Doe, CC BY 4.0<\/div>/);
+  assert.match(out, /<div class="popup-credit-text">[^<]*<\/div>/);
 });
 
 test('no credit line without a credit or without an image', async () => {

@@ -1410,29 +1410,27 @@ body.signin-only #app {
 .popup-picture::before { aspect-ratio: var(--shape); content: ''; display: block; }
 .popup-image { height: 100%; inset: 0; object-fit: cover; object-position: var(--focus, 50%); position: absolute; width: 100%; }
 .popup-body.open .popup-picture { align-self: flex-start; }
+/* The whole picture is the button, so its mark can be small and still be easy
+   to press. */
 .popup-card .popup-credit-button {
-  bottom: 0;
   color: var(--text);
   display: grid;
-  height: var(--ui-touch-target);
-  left: 0;
-  place-items: center;
-  position: absolute;
-  width: var(--ui-touch-target);
-  z-index: var(--ui-z-raised);
-}
-.popup-credit-button svg { background: var(--surface); border-radius: 50%; box-sizing: content-box; padding: var(--ui-space-1); }
-.popup-credit {
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--ui-text-xs);
-  inset: auto 0 0;
-  padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-2) var(--ui-touch-target);
+  inset: 0;
+  outline-offset: -3px;
+  padding: var(--ui-space-2);
+  place-items: end start;
   position: absolute;
   z-index: var(--ui-z-raised);
 }
-.popup-card .popup-credit a { color: inherit; text-decoration: underline; }
-.popup-body.open .popup-credit { padding: var(--ui-space-2) var(--ui-space-3) 0; position: static; }
+.popup-credit-button svg { background: var(--surface); border-radius: 50%; height: 14px; width: 14px; }
+.popup-credit-button[aria-expanded="true"] svg { opacity: 0; }
+.popup-credit { display: grid; grid-template-rows: 0fr; visibility: hidden; }
+.popup-credit.shown { grid-template-rows: 1fr; visibility: visible; }
+.popup-credit-fold { min-height: 0; overflow: hidden; }
+.popup-credit-text { color: var(--muted); display: block; font-size: var(--ui-text-xs); padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-1); }
+.popup-credit:last-child .popup-credit-text { padding-bottom: var(--ui-space-3); }
+.popup-card a.popup-credit-text { color: var(--accent); font-size: var(--ui-text-xs); }
+.popup-card .popup-credit-text svg { height: 0.8em; translate: 0 0.1em; width: 0.8em; }
 .popup-main { flex: 1; min-width: 0; padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-2); }
 .popup-head { align-items: flex-start; display: flex; }
 .popup-name { color: var(--text); flex: 1; font-size: var(--ui-text-md); font-weight: 600; line-height: 1.25; min-width: 0; }
@@ -1527,6 +1525,8 @@ body.signin-only #app {
 .popup-docked .popup-card { max-height: min(60vh, 100vh - var(--ui-bottom-bar-space) - 72px); }
 body.bar-away .leaflet-popup.popup-docked { transform: translateY(var(--ui-bottom-bar-space)); }
 @media (prefers-reduced-motion: no-preference) {
+  .popup-credit-button svg { transition: opacity var(--ui-duration-slow); }
+  .popup-credit { transition: grid-template-rows var(--ui-duration-slow) ease, visibility var(--ui-duration-slow); }
   .leaflet-popup.popup-docked { transition: transform var(--ui-duration-base) ease, opacity var(--ui-duration-fast) linear; }
 }
 @media (min-width: 601px) {

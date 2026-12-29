@@ -245,12 +245,16 @@ function commonsFilePage(url) {
   return m ? 'https://commons.wikimedia.org/wiki/File:' + m[1] : '';
 }
 
+// A row of its own that grows open, so a long credit takes the lines it needs
+// without covering the picture.
 /** @param {{ credit?: string, image: string, shown: boolean }} props */
 function ImageCredit({ credit, image, shown }) {
   if (!credit) return null;
   const page = commonsFilePage(image);
-  return html`<div class="popup-credit" hidden=${!shown}>${page
-    ? html`<a href=${page} target="_blank" rel="noopener noreferrer">${credit}</a>` : credit}</div>`;
+  const text = t('popup.photo', { credit });
+  return html`<div class=${'popup-credit' + (shown ? ' shown' : '')}><div class="popup-credit-fold">${page
+    ? html`<a class="popup-credit-text" href=${page} target="_blank" rel="noopener noreferrer">${text} ${EXTERNAL}</a>`
+    : html`<div class="popup-credit-text">${text}</div>`}</div></div>`;
 }
 
 /** @param {{ place: any, ui: CardUi, act: CardAct }} props */
@@ -290,9 +294,10 @@ function Card({ note, links, ui, act, top, children }) {
 export function PlacePopup({ place: p, onEdit, ui = CLOSED, act = INERT }) {
   // A broken or blocked image is hidden rather than left as an empty frame.
   const image = p.image && getShowField('image') && !ui.failed;
+  // Under More the credit is another element: that card is measured at once, so
+  // its rows must not still be growing.
   return html`<${Card} note=${p.note} links=${linksOf({ place: p })} ui=${ui} act=${act} top=${html`<div class="popup-top">
-    ${image ? html`<${ImageCredit} credit=${p.image_credit} image=${p.image} shown=${ui.credit && !ui.open} />
-      <${Picture} place=${p} ui=${ui} act=${act} />` : null}
+    ${image ? html`<${Picture} place=${p} ui=${ui} act=${act} />` : null}
     <div class="popup-main">
       <div class="popup-head"><div class="popup-name popup-cut" dir="auto">${p.name}</div><${PopupEdit} onEdit=${onEdit} /></div>
       <${LocalName} name=${p.local_name} />
@@ -300,7 +305,8 @@ export function PlacePopup({ place: p, onEdit, ui = CLOSED, act = INERT }) {
       <${Tags} tags=${p.tags} ui=${ui} />
       <${Status} done=${!!p.visited} label=${t(p.visited ? 'popup.visited' : 'popup.want')} date=${p.date_visited} rating=${p.rating} />
     </div>
-  </div>`}>${image && ui.open ? html`<${ImageCredit} credit=${p.image_credit} image=${p.image} shown=${true} />` : null}<//>`;
+  </div>
+  ${image ? html`<${ImageCredit} key=${ui.open ? 'more' : 'card'} credit=${p.image_credit} image=${p.image} shown=${ui.credit || ui.open} />` : null}`} />`;
 }
 
 const DIFFICULTIES = /** @type {Record<string, string>} */ ({

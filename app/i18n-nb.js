@@ -592,6 +592,7 @@ export const TABLE = {
   'popup.source': 'Gå til kilden',
   'popup.edit': 'Rediger',
   'popup.credit': 'Bildekreditering',
+  'popup.photo': 'Foto: {credit}',
   'popup.more': 'Mer',
   'popup.less': 'Mindre',
   'popup.moreLinks.one': '{count} lenke til',

@@ -481,10 +481,12 @@ class EditForms(unittest.TestCase):
 
 class PopupCard(unittest.TestCase):
   def test_edit_and_the_links_are_a_full_touch_target(self):
-    for name in ("popup-edit", "popup-credit-button"):
-      rule = re.search(r"\n\.popup-card \.%s \{([^}]*)\}" % name, FRONTEND).group(1)
-      self.assertRegex(rule, r"\bheight: var\(--ui-touch-target\)")
-      self.assertRegex(rule, r"\bwidth: var\(--ui-touch-target\)")
+    rule = re.search(r"\n\.popup-card \.popup-edit \{([^}]*)\}", FRONTEND).group(1)
+    self.assertRegex(rule, r"\bheight: var\(--ui-touch-target\)")
+    self.assertRegex(rule, r"\bwidth: var\(--ui-touch-target\)")
+    # The credit's button is the whole picture.
+    rule = re.search(r"\n\.popup-card \.popup-credit-button \{([^}]*)\}", FRONTEND).group(1)
+    self.assertIn("inset: 0", rule)
     for name in ("popup-source-link", "popup-more", "popup-area-count"):
       rule = re.search(r"\n\.popup-card \.%s \{([^}]*)\}" % name, FRONTEND).group(1)
       self.assertIn("min-height: var(--ui-touch-target)", rule)
