@@ -1133,12 +1133,12 @@ body.hide-map-filter .map-phone-buttons { order: 1; }
   --ui-choice-padding: var(--ui-space-1);
   margin-bottom: 0;
 }
-.route-meta-tags, .place-tags {
+.route-meta-tags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ui-space-1) var(--ui-space-2);
 }
-.route-meta-tags .tag, .place-tags .tag { background: var(--bg); --ui-border: var(--border); }
+.route-meta-tags .tag { background: var(--bg); --ui-border: var(--border); }
 /* Drop leaflet-elevation's default steel-blue plot background; it tints the
    chart and bleeds up behind the graph title. Show the panel surface. */
 .elevation-control .background { background-color: transparent !important; }

@@ -15,7 +15,7 @@ import {
 import { categoryColour, EmptyList, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, ListTop, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
 import { enterList, listColumnOpen, openEntry } from '../list-column.js';
 import { listView } from '../history.js';
-import { Fragment, html, mountPage, useEffect, useRef } from '../view.js';
+import { Fragment, TagIcon, html, mountPage, useEffect, useRef } from '../view.js';
 import { t, compareNames } from '../i18n.js';
 import { compareCountries, countryShown } from '../countries.js';
 
@@ -107,7 +107,7 @@ function PlaceCard({ p, view, showImage, showNote }) {
   const row = html`<div class="place-text">
       <div class="name">${p.name}</div>
       ${p.note && showNote && html`<div class="note">${p.note}</div>`}
-      ${view !== 'grid' && tags && html`<div class="place-tags">${tags.map((/** @type {string} */ t) => html`<span class="ui-badge ui-badge-pill tag" key=${t}>${'#' + t}</span>`)}</div>`}
+      ${view !== 'grid' && tags && html`<div class="place-tags"><${TagIcon} /><span class="place-tag-list">${tags.join(', ')}</span></div>`}
     </div>
     ${catalog}<${Tick} on=${!!p.visited} label=${t('lists.visited')} />`;
   return html`<div class="place-card" ref=${ref} data-place-id=${p.id || ''} data-place-name=${p.name} data-place-slug=${p._slug || ''}

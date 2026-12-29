@@ -4,7 +4,7 @@ import { canEditPopup } from '../server.js';
 import { getShowField } from '../prefs.js';
 import { language, t } from '../i18n.js';
 import { countryShown } from '../countries.js';
-import { Stars, html, useEffect, useLayoutEffect, useState } from '../view.js';
+import { Stars, TagIcon, html, useEffect, useLayoutEffect, useState } from '../view.js';
 
 /** @typedef {{ open: boolean, credit: boolean, stack: boolean, shown: number, measure: boolean, cut: boolean,
  *   rows: boolean, width: number, ratio: number, held: number, failed: boolean }} CardUi */
@@ -150,7 +150,6 @@ const EXTERNAL = html`<${Icon}><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path
 const PENCIL = html`<${Icon}><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/><//>`;
 const CHECK = html`<${Icon}><path d="M20 6 9 17l-5-5"/><//>`;
 const BOOKMARK = html`<${Icon}><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><//>`;
-const TAG = html`<${Icon}><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><path d="M7.5 7.5h.01"/><//>`;
 const INFO = html`<${Icon}><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z"/><path d="M12 16v-4M12 8h.01"/><//>`;
 const UP = html`<${Icon}><path d="m18 15-6-6-6 6"/><//>`;
 const DOWN = html`<${Icon}><path d="m6 9 6 6 6-6"/><//>`;
@@ -191,7 +190,7 @@ function Tags({ tags, ui }) {
   if (!getShowField('tags') || !Array.isArray(tags) || !tags.length) return null;
   const shown = ui.open ? tags : tags.slice(0, ui.shown);
   const hidden = tags.length - shown.length;
-  return html`<div class="popup-tags">${TAG}<span class="popup-tag-list popup-cut">${shown.map((tag, i) =>
+  return html`<div class="popup-tags"><${TagIcon} /><span class="popup-tag-list popup-cut">${shown.map((tag, i) =>
     html`<span class="popup-tag">${tag}${i < shown.length - 1 ? ', ' : ''}</span>`)}</span>${hidden || ui.measure
     ? html`<span class="popup-tag-count">+${hidden || tags.length}</span>` : null}</div>`;
 }

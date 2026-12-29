@@ -37,6 +37,7 @@ async function loadPopupViews(globals, prelude = '') {
     useEffect: () => {},
     useLayoutEffect: () => {},
     language,
+    TagIcon: () => null,
     countryShown: name => name || '',
     URL,
   }, globals);

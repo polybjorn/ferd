@@ -322,7 +322,16 @@
 .view-gallery .card-body { display: flex; gap: var(--ui-space-2); align-items: flex-start; padding: var(--ui-space-3) var(--ui-space-4); }
 .view-gallery .route-card .card-body { align-items: center; }
 .view-gallery .route-card .name { white-space: normal; }
-.place-tags { margin-top: var(--ui-space-1); }
+.place-tags {
+  align-items: baseline;
+  color: var(--muted);
+  display: flex;
+  font-size: var(--ui-text-xs);
+  gap: var(--ui-space-1);
+  margin-top: var(--ui-space-1);
+}
+.place-tags svg { flex: none; height: 0.8em; translate: 0 0.1em; width: 0.8em; }
+.place-tag-list { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .category-grid > .ui-empty,
 .region-grid > .ui-empty,
 .history-list > .ui-empty { min-block-size: 200px; justify-content: center; }
