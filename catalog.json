@@ -1207,6 +1207,23 @@
     ]
   },
   {
+    "name": "Chengde Mountain Resort",
+    "lat": 40.9875,
+    "lon": 117.9375,
+    "category": "garden",
+    "tags": [
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "note": "Qing summer retreat with gardens and temples",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Chengde_Mountain_Resort_1.jpg/1280px-Chengde_Mountain_Resort_1.jpg",
+    "image_credit": "takwing.kwong, CC BY-SA 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Chengde_Mountain_Resort"
+    ]
+  },
+  {
     "name": "Chichen Itza",
     "lat": 20.6829,
     "lon": -88.5686,
@@ -1480,6 +1497,23 @@
     "image_credit": "Mostafameraji, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Dayr-e_Gachin"
+    ]
+  },
+  {
+    "name": "Dazu Rock Carvings",
+    "lat": 29.71333,
+    "lon": 105.70694,
+    "category": "religious",
+    "tags": [
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "note": "Painted Buddhist, Taoist and Confucian carvings",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/%E5%A4%A7%E8%B6%B3%E7%9F%B3%E5%88%BB.JPG/1280px-%E5%A4%A7%E8%B6%B3%E7%9F%B3%E5%88%BB.JPG",
+    "image_credit": "Gisling, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Dazu_Rock_Carvings"
     ]
   },
   {
@@ -2062,6 +2096,23 @@
     ]
   },
   {
+    "name": "Forbidden City",
+    "lat": 39.91583,
+    "lon": 116.39083,
+    "category": "palace",
+    "tags": [
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "note": "Ming and Qing imperial palace in Beijing",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Hall_of_Supreme_Harmony_%2820241127120000%29.jpg/1280px-Hall_of_Supreme_Harmony_%2820241127120000%29.jpg",
+    "image_credit": "N509FZ, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Forbidden_City"
+    ]
+  },
+  {
     "name": "Fushimi Inari-taisha",
     "lat": 34.9671,
     "lon": 135.7727,
@@ -2560,6 +2611,23 @@
     ]
   },
   {
+    "name": "Hongcun",
+    "lat": 30.00361,
+    "lon": 117.98167,
+    "category": "village",
+    "tags": [
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "note": "Whitewashed Huizhou village around ponds",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/South_Lake_of_Hongcun_20141110.JPG/1280px-South_Lake_of_Hongcun_20141110.JPG",
+    "image_credit": "颐园新居, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Hongcun"
+    ]
+  },
+  {
     "name": "Horizontal Falls",
     "lat": -16.38325,
     "lon": 123.95797,
@@ -2571,6 +2639,23 @@
     "image_credit": "Reefpix, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Horizontal_Falls"
+    ]
+  },
+  {
+    "name": "Huangshan",
+    "lat": 30.125,
+    "lon": 118.16667,
+    "category": "nature",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "China",
+    "local_name": "黄山",
+    "note": "Granite peaks, twisted pines and seas of cloud",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/4/44/Huangshan_fengjing.jpg",
+    "image_credit": "Public domain",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Huangshan"
     ]
   },
   {
@@ -2755,6 +2840,23 @@
     "image_credit": "Ashley98lee, CC BY 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Jigokudani_Monkey_Park"
+    ]
+  },
+  {
+    "name": "Jokhang Temple",
+    "lat": 29.65306,
+    "lon": 91.13222,
+    "category": "religious",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "China",
+    "local_name": "ཇོ་ཁང་",
+    "note": "The holiest temple in Tibetan Buddhism",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Jokhang_Temple_in_Tibet.jpg",
+    "image_credit": "onwardtibet.org, CC BY-SA 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Jokhang"
     ]
   },
   {
@@ -3107,6 +3209,24 @@
     ]
   },
   {
+    "name": "Longmen Grottoes",
+    "lat": 34.55556,
+    "lon": 112.46972,
+    "category": "religious",
+    "tags": [
+      "Cave",
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "note": "Thousands of Buddhas cut into river cliffs",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Longmen_Grottoes_3.jpg/1280px-Longmen_Grottoes_3.jpg",
+    "image_credit": "Rialfver Original uploader was Rialfver at nl.wikipedia, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Longmen_Grottoes"
+    ]
+  },
+  {
     "name": "Louvre",
     "lat": 48.8611,
     "lon": 2.3358,
@@ -3338,6 +3458,24 @@
     ]
   },
   {
+    "name": "Mogao Caves",
+    "lat": 40.03722,
+    "lon": 94.80417,
+    "category": "religious",
+    "tags": [
+      "Cave",
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "note": "Buddhist cave murals on the Silk Road",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Dunhuang_Mogao_Ku_2013.12.31_12-30-18.jpg/1280px-Dunhuang_Mogao_Ku_2013.12.31_12-30-18.jpg",
+    "image_credit": "Zhangzhugang, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Mogao_Caves"
+    ]
+  },
+  {
     "name": "Monastery of Great Meteoron",
     "lat": 39.72389,
     "lon": 21.62444,
@@ -3422,6 +3560,23 @@
     ]
   },
   {
+    "name": "Mount Emei",
+    "lat": 29.51972,
+    "lon": 103.3325,
+    "category": "nature",
+    "tags": [
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "note": "Buddhist mountain with temples up its slopes",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/%E5%B3%A8%E7%9C%89%E5%B1%B1%E9%A3%8E%E6%99%AF%E5%8C%BA_Mount_Emei_Scenic_Area_07.jpg/1280px-%E5%B3%A8%E7%9C%89%E5%B1%B1%E9%A3%8E%E6%99%AF%E5%8C%BA_Mount_Emei_Scenic_Area_07.jpg",
+    "image_credit": "George N, CC BY 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Mount_Emei"
+    ]
+  },
+  {
     "name": "Mount Etna",
     "lat": 37.755,
     "lon": 14.995,
@@ -3453,6 +3608,24 @@
     "image_credit": "Thomas Wolf, www.foto-tw.de, CC BY-SA 3.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Mount_Rushmore"
+    ]
+  },
+  {
+    "name": "Mount Tai",
+    "lat": 36.26667,
+    "lon": 117.1,
+    "category": "nature",
+    "tags": [
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "local_name": "泰山",
+    "note": "Sacred mountain climbed by emperors and pilgrims",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/7/74/%E6%B3%B0%E5%B1%B1_%E5%8D%97%E5%A4%A9%E9%97%A8.jpg",
+    "image_credit": "Charlie fong, Public domain",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Mount_Tai"
     ]
   },
   {
@@ -4350,6 +4523,23 @@
     ]
   },
   {
+    "name": "Pingyao",
+    "lat": 37.19889,
+    "lon": 112.17667,
+    "category": "city",
+    "tags": [
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "note": "Walled Ming and Qing banking town",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Pingyao_40.JPG/1280px-Pingyao_40.JPG",
+    "image_credit": "Nicor, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pingyao"
+    ]
+  },
+  {
     "name": "Plovdiv Roman Theatre",
     "lat": 42.1472,
     "lon": 24.7511,
@@ -4419,6 +4609,23 @@
     "image_credit": "Ivan Ivankovic from Dubrovnik, Croatia, CC BY 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Postojna_Cave"
+    ]
+  },
+  {
+    "name": "Potala Palace",
+    "lat": 29.65778,
+    "lon": 91.11694,
+    "category": "palace",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "China",
+    "local_name": "རི་བོ་གྲུ་འཛིན་ཕོ་བྲང་པོ་ཏ་ལ།",
+    "note": "Former winter palace of the Dalai Lamas in Lhasa",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Potala.jpg/1280px-Potala.jpg",
+    "image_credit": "Ondřej Žváček, CC BY 2.5",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Potala_Palace"
     ]
   },
   {
@@ -5411,6 +5618,41 @@
     ]
   },
   {
+    "name": "Shanhai Pass",
+    "lat": 40.00916,
+    "lon": 119.75357,
+    "category": "castle",
+    "tags": [
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "note": "Where the Great Wall meets the sea",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/%E6%B2%B3%E5%8C%97%E7%9C%81_%E5%A4%A9%E4%B8%8B%E7%AC%AC%E4%B8%80%E5%85%B3_-_panoramio.jpg/1280px-%E6%B2%B3%E5%8C%97%E7%9C%81_%E5%A4%A9%E4%B8%8B%E7%AC%AC%E4%B8%80%E5%85%B3_-_panoramio.jpg",
+    "image_credit": "Nyx Ning, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Shanhai_Pass"
+    ]
+  },
+  {
+    "name": "Shaolin Monastery",
+    "lat": 34.50709,
+    "lon": 112.93569,
+    "category": "religious",
+    "tags": [
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "local_name": "嵩山少林寺",
+    "note": "Birthplace of Chan Buddhism and Shaolin kung fu",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/0/09/Shaolinsi.JPG",
+    "image_credit": "User:Yaoleilei, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Shaolin_Monastery"
+    ]
+  },
+  {
     "name": "Shazdeh Garden",
     "lat": 30.02388,
     "lon": 57.28209,
@@ -5857,6 +6099,24 @@
     ]
   },
   {
+    "name": "Summer Palace",
+    "lat": 39.9975,
+    "lon": 116.2689,
+    "category": "palace",
+    "tags": [
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "local_name": "頤和園",
+    "note": "Imperial lake garden and palace in Beijing",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Longevity_Hill_of_the_Summer_Palace.jpg/1280px-Longevity_Hill_of_the_Summer_Palace.jpg",
+    "image_credit": "xiquinhosilva, CC BY 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Summer_Palace"
+    ]
+  },
+  {
     "name": "Sydney Opera House",
     "lat": -33.8568,
     "lon": 151.2153,
@@ -6000,6 +6260,24 @@
     "image_credit": "soheilchehri, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Temple_of_Anahita,_Kangavar"
+    ]
+  },
+  {
+    "name": "Temple of Heaven",
+    "lat": 39.8822,
+    "lon": 116.4066,
+    "category": "religious",
+    "tags": [
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "local_name": "天壇",
+    "note": "Where emperors prayed for good harvests",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Temple_of_Heaven_20160323_01.jpg/1280px-Temple_of_Heaven_20160323_01.jpg",
+    "image_credit": "Shujianyang, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Temple_of_Heaven"
     ]
   },
   {
@@ -6849,6 +7127,41 @@
     "image_credit": "Carole Raddato from FRANKFURT, Germany, CC BY-SA 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Yanarta%C5%9F"
+    ]
+  },
+  {
+    "name": "Yinxu",
+    "lat": 36.1225,
+    "lon": 114.31861,
+    "category": "ruins",
+    "tags": [
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "note": "Late Shang capital where oracle bones were found",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/26120-Anyang_%2849086436522%29.jpg/1280px-26120-Anyang_%2849086436522%29.jpg",
+    "image_credit": "xiquinhosilva, CC BY 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Yinxu"
+    ]
+  },
+  {
+    "name": "Yungang Grottoes",
+    "lat": 40.10972,
+    "lon": 113.12222,
+    "category": "religious",
+    "tags": [
+      "Cave",
+      "Chinese",
+      "UNESCO"
+    ],
+    "country": "China",
+    "note": "Fifth-century Buddhist carvings near Datong",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Yungang11_2010.JPG/1280px-Yungang11_2010.JPG",
+    "image_credit": "Marcin Białek, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Yungang_Grottoes"
     ]
   },
   {
