@@ -19,6 +19,7 @@ test('imports a catalog area through the server', async ({ page, baseURL }, info
     return route.fulfill({ json: {
       geometry: GEOMETRY, points: 5, polygons: 1, tolerance_m: 5,
       source: `https://www.openstreetmap.org/relation/${JOTUNHEIMEN}`, credit: 'Area data (c) OpenStreetMap contributors, ODbL',
+      relation: JOTUNHEIMEN,
     } });
   });
   await signUp(page, info);

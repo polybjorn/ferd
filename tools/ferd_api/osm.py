@@ -396,4 +396,5 @@ def import_area(entry: dict, fetch=None) -> dict:
     "tolerance_m": tol,
     "source": relation_url(relation),
     "credit": f"Area data (c) {OSM_CREDIT}, ODbL",
+    "relation": relation,
   }

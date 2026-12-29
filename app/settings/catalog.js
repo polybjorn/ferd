@@ -156,7 +156,7 @@ export function openCatalogPicker() {
 // documented fields are sent. An empty one, such as a cleared image, would
 // be offered to importers as a value.
 /** @type {(keyof Place)[]} */
-const ALLOWED = ['name', 'lat', 'lon', 'category', 'country', 'visited', 'note', 'image', 'image_focus', 'image_credit', 'sources', 'tags', 'local_name', 'date_visited', 'rating'];
+const ALLOWED = ['name', 'lat', 'lon', 'category', 'country', 'visited', 'note', 'image', 'image_focus', 'image_credit', 'sources', 'tags', 'local_name', 'date_visited', 'rating', 'wikidata'];
 /**
  * @param {Place} p
  * @returns {Record<string, unknown>}

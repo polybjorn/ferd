@@ -71,8 +71,13 @@ NOTE_MAX = 60
 CANONICAL_ORDER = [
   "name", "lat", "lon",
   "category", "tags", "country", "local_name",
-  "note", "image", "image_focus", "image_credit", "sources",
+  "note", "image", "image_focus", "image_credit", "wikidata", "sources",
 ]
+
+# Entries without an ID, mostly for want of a Wikidata item of their own. An
+# item for something wider, such as the town around a site, would match other
+# places to the entry.
+NO_WIKIDATA = {"Door of No Return", "Matira Beach", "Tatev Monastery"}
 
 IMAGE_FOCUS_RE = re.compile(r"^(top|bottom|center|left|right|\d{1,3}%\s+\d{1,3}%)$")
 
@@ -135,6 +140,18 @@ class ShippedCatalogTests(unittest.TestCase):
       name = entry.get("name")
       self.assertNotIn(name, seen, msg=f"duplicate name in catalog: {name!r}")
       seen.add(name)
+
+  def test_unique_wikidata_ids(self):
+    seen = {}
+    for entry in self.entries:
+      qid = entry.get("wikidata")
+      if qid:
+        self.assertNotIn(qid, seen, msg=f"{entry['name']!r} and {seen.get(qid)!r} share {qid}")
+        seen[qid] = entry["name"]
+
+  def test_wikidata_present(self):
+    missing = {e["name"] for e in self.entries if "wikidata" not in e}
+    self.assertEqual(missing, NO_WIKIDATA, msg="add the entry's `wikidata`, or list it in NO_WIKIDATA")
 
   def test_canonical_field_order(self):
     for i, entry in enumerate(self.entries):

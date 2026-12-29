@@ -230,6 +230,7 @@ class AreaTests(unittest.TestCase):
     out = osm.import_area(STUB_AREA, fetch=lambda rel: seen.append(rel) or STUB_ANSWER)
     self.assertEqual(seen, [10])
     self.assertEqual((out["polygons"], out["points"]), (2, 15))
+    self.assertEqual(out["relation"], 10)
     self.assertEqual(out["source"], "https://www.openstreetmap.org/relation/10")
     self.assertIn("OpenStreetMap contributors", out["credit"])
     validate_area_geometry(out["geometry"])

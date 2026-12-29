@@ -133,7 +133,7 @@ CATEGORY_HINTS = [
 ]
 
 # Draft field order: the catalog's own order, then the review hints.
-FIELD_ORDER = ["name", "lat", "lon", "country", "local_name", "image", "image_credit", "sources"]
+FIELD_ORDER = ["name", "lat", "lon", "country", "local_name", "image", "image_credit", "wikidata", "sources"]
 
 POINT = re.compile(r"^Point\(\s*(-?[0-9.]+)\s+(-?[0-9.]+)\s*\)$")
 
@@ -258,6 +258,7 @@ def build_draft(item, why):
   image = _first(item["image"])
   if image:
     draft["image"] = thumb_url(commons_name(image))
+  draft["wikidata"] = item["item"].rsplit("/", 1)[-1]
   article = _first(item["article"])
   if article:
     draft["sources"] = [article]
@@ -265,7 +266,6 @@ def build_draft(item, why):
     review.append("no English Wikipedia article, link another edition")
   draft["_qualifies"] = why
   draft["_editions"] = int(_first(item["editions"]))
-  draft["_wikidata"] = item["item"]
   category = suggest_category(item["typeLabel"])
   if category:
     draft["_suggested_category"] = category
@@ -279,19 +279,23 @@ def build_draft(item, why):
 
 
 def known_keys(catalog):
-  """Wikipedia keys and casefolded names of the entries catalog.json holds."""
-  links, names = set(), set()
+  """Wikidata IDs, Wikipedia keys and casefolded names of the entries catalog.json holds."""
+  ids, links, names = set(), set(), set()
   for e in catalog:
     names.add(e["name"].casefold())
+    if e.get("wikidata"):
+      ids.add(e["wikidata"])
     for url in e.get("sources", []):
       key = wiki_key(url)
       if key:
         links.add(key)
-  return links, names
+  return ids, links, names
 
 
-def is_known(draft, links, names):
-  """True when catalog.json already holds the draft's place: same Wikipedia link, else same name."""
+def is_known(draft, ids, links, names):
+  """True when catalog.json already holds the draft's place: same Wikidata ID, Wikipedia link or name."""
+  if draft.get("wikidata") in ids:
+    return True
   if any(wiki_key(u) in links for u in draft.get("sources", [])):
     return True
   return draft["name"].casefold() in names
@@ -414,7 +418,7 @@ def draft_set(bindings, catalog, limit=None):
   """Build drafts from SPARQL rows, minus what misses the rule or catalog.json holds.
 
   Returns (drafts, counts) where counts says how many were skipped and why."""
-  links, names = known_keys(catalog)
+  ids, links, names = known_keys(catalog)
   # Wikidata's label can differ from the name the catalog uses, such as
   # "People's Republic of China".
   spelling = {country_code_for(e["country"]): e["country"] for e in catalog if e.get("country")}
@@ -435,7 +439,7 @@ def draft_set(bindings, catalog, limit=None):
         draft["country"] = spelling.get(code, draft["country"])
       else:
         draft.setdefault("_review", []).append("country name not recognised")
-    if is_known(draft, links, names):
+    if is_known(draft, ids, links, names):
       counts["known"] += 1
       continue
     if draft["name"].casefold() in seen:

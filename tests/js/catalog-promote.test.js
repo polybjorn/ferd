@@ -11,10 +11,10 @@ const ctx = vm.createContext({});
 vm.runInContext(m[1] + '\nglobalThis.cleanPlace = cleanPlace;', ctx);
 const clean = p => JSON.parse(JSON.stringify(ctx.cleanPlace(p)));
 
-test('a promoted place keeps its picture, credit, focus and tags', () => {
+test('a promoted place keeps its picture, credit, focus, tags and Wikidata ID', () => {
   const place = {
     name: 'A', lat: 1, lon: 2, image: 'https://example.org/a.jpg', image_focus: 'top',
-    image_credit: 'Jane Doe, CC0', tags: ['unesco'],
+    image_credit: 'Jane Doe, CC0', tags: ['unesco'], wikidata: 'Q1',
   };
   assert.deepEqual(clean({ ...place, id: '0123abcd', _slug: 'a', from_catalog: 'B', catalog_skip: {} }), place);
 });

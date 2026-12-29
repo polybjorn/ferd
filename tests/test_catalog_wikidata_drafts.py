@@ -91,7 +91,7 @@ class DraftSetTests(unittest.TestCase):
     self.assertEqual((d["lat"], d["lon"], d["country"], d["local_name"]), (22.33694, 31.62561, "Egypt", "معبد"))
     self.assertEqual(d["sources"], ["https://en.wikipedia.org/wiki/Rock_Temple"])
     self.assertTrue(d["image"].startswith("https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/"))
-    self.assertEqual(d["_wikidata"], WD + "Q1")
+    self.assertEqual(d["wikidata"], "Q1")
     self.assertEqual(d["_instance_of"], ["archaeological site", "temple"])
     self.assertEqual(d["_suggested_category"], "ruins")
     self.assertEqual(d["_suggested_tags"], ["UNESCO"])
@@ -124,9 +124,14 @@ class DraftSetTests(unittest.TestCase):
     self.assertEqual([d["name"] for d in out], ["Borderland Forest"])
 
   def test_wikipedia_links_match_encoded_or_plain(self):
-    links, names = drafts.known_keys([{"name": "X", "sources": ["https://en.wikipedia.org/wiki/K%C3%B6ln Cathedral"]}])
-    self.assertTrue(drafts.is_known({"name": "Y", "sources": ["https://en.wikipedia.org/wiki/K%C3%B6ln_Cathedral"]}, links, names))
-    self.assertFalse(drafts.is_known({"name": "Y", "sources": ["https://de.wikipedia.org/wiki/K%C3%B6ln_Cathedral"]}, links, names))
+    ids, links, names = drafts.known_keys([{"name": "X", "sources": ["https://en.wikipedia.org/wiki/K%C3%B6ln Cathedral"]}])
+    self.assertTrue(drafts.is_known({"name": "Y", "sources": ["https://en.wikipedia.org/wiki/K%C3%B6ln_Cathedral"]}, ids, links, names))
+    self.assertFalse(drafts.is_known({"name": "Y", "sources": ["https://de.wikipedia.org/wiki/K%C3%B6ln_Cathedral"]}, ids, links, names))
+
+  def test_an_item_the_catalog_holds_is_known_by_its_id(self):
+    keys = drafts.known_keys([{"name": "X", "wikidata": "Q1"}])
+    self.assertTrue(drafts.is_known({"name": "Y", "wikidata": "Q1"}, *keys))
+    self.assertFalse(drafts.is_known({"name": "Y", "wikidata": "Q2"}, *keys))
 
 
 class RuleTests(unittest.TestCase):
@@ -209,7 +214,7 @@ class FetchTests(unittest.TestCase):
 
 class CreditTests(unittest.TestCase):
   def draft(self, image):
-    return {"name": "A", "lat": 1, "lon": 2, "image": drafts.thumb_url(image), "sources": ["s"], "_wikidata": "q"}
+    return {"name": "A", "lat": 1, "lon": 2, "image": drafts.thumb_url(image), "wikidata": "Q1", "sources": ["s"], "_editions": 30}
 
   def test_every_kept_image_carries_a_credit_in_catalog_order(self):
     ok, small, bad = self.draft("Ok.jpg"), self.draft("Small.jpg"), self.draft("Bad.jpg")
@@ -225,7 +230,7 @@ class CreditTests(unittest.TestCase):
 
     drafts.attach_credits([ok, small, bad], fetch=fetch, pause=0)
     self.assertEqual(calls, [["Ok.jpg", "Small.jpg", "Bad.jpg"]])
-    self.assertEqual(list(ok), ["name", "lat", "lon", "image", "image_credit", "sources", "_wikidata"])
+    self.assertEqual(list(ok), ["name", "lat", "lon", "image", "image_credit", "wikidata", "sources", "_editions"])
     self.assertEqual(ok["image_credit"], "Jane, CC BY 4.0")
     self.assertEqual(ok["image"], drafts.thumb_url("Ok.jpg"))
     # Commons does not scale up, so a file under 1280 px keeps its original.

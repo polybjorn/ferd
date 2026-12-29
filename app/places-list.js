@@ -38,22 +38,24 @@ const CATALOG_FIELD_LABELS = {
 // catalog entry for a place's from_catalog has diverged from the local
 // copy, else null. Catalog source is the client-side cache populated on
 // boot; if it isn't loaded yet, returns null (no false-positive indicator).
-// Resolve the catalog entry an imported place is linked to. Primary key is
-// the stored name (from_catalog); falls back to matching the catalog
-// entry's primary source against the place's own sources, so a catalog
-// rename doesn't break the link (the source URL is stable across renames).
+// Resolve the catalog entry an imported place is linked to: by Wikidata ID,
+// then the stored name (from_catalog), then the entry's primary source among
+// the place's own. The ID and the source URL are stable across a catalog
+// rename; two sites can share a source, so it never links two differing IDs.
 /**
  * @param {Place | null | undefined} place
  * @returns {CatalogEntry | null}
  */
 function catalogEntryFor(place) {
   if (!place || !place.from_catalog || !Array.isArray(state._catalogCache)) return null;
-  const entry = state._catalogCache.find(e => e && e.name === place.from_catalog);
+  const entry = (place.wikidata && state._catalogCache.find(e => e && e.wikidata === place.wikidata))
+    || state._catalogCache.find(e => e && e.name === place.from_catalog);
   if (entry) return entry;
   const psources = Array.isArray(place.sources) ? place.sources : [];
   if (!psources.length) return null;
   return state._catalogCache.find(e =>
     e && Array.isArray(e.sources) && e.sources[0] && psources.includes(e.sources[0])
+      && !(place.wikidata && e.wikidata)
   ) || null;
 }
 
@@ -220,6 +222,10 @@ function buildCatalogRefreshPayload(place, entry, changes, applyFields) {
   if (place.date_visited) next.date_visited = place.date_visited;
   if (place.rating) next.rating = place.rating;
   next.from_catalog = entry.name;
+  // Not a tracked field: every place imported before the catalog had IDs would
+  // then show an update.
+  const wikidata = entry.wikidata || place.wikidata;
+  if (wikidata) next.wikidata = wikidata;
   // Carry over prior skips, drop any whose catalog value is now being
   // applied (no longer needed) or where the catalog has moved away from
   // the recorded snapshot (it will surface as a fresh diff next round).
