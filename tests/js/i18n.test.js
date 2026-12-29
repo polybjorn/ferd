@@ -65,9 +65,9 @@ test('a language table falls back to English per key, and the browser tag picks 
     assert.equal(matchLanguage('nb-NO'), 'nb');
     assert.equal(matchLanguage('nn'), 'nb');
     assert.equal(matchLanguage('en-GB'), 'en');
-    assert.equal(matchLanguage('de-DE'), 'en');
+    assert.equal(matchLanguage('tlh'), 'en');
     assert.equal(matchLanguage(undefined), 'en');
-    await setLanguage('fr');
+    await setLanguage('tlh');
     assert.equal(language(), 'en');
   } finally {
     await setLanguage('en');
@@ -177,11 +177,11 @@ test('a tag matches exactly, then by primary language, going through the browser
     assert.equal(i18n.matchLanguage('zz-AA'), 'zz-AA');
     assert.equal(i18n.matchLanguage('zz'), 'en');
     assert.equal(i18n.matchLanguage('constructor'), 'en');
-    assert.equal(i18n.findLanguage('de'), null);
-    assert.equal(i18n.pickLanguage(['de-DE', 'pt-PT', 'nb']), 'pt');
-    assert.equal(i18n.pickLanguage(['de', 'nn', 'pt']), 'nb');
+    assert.equal(i18n.findLanguage('tlh'), null);
+    assert.equal(i18n.pickLanguage(['tlh-US', 'pt-PT', 'nb']), 'pt');
+    assert.equal(i18n.pickLanguage(['tlh', 'nn', 'pt']), 'nb');
     assert.equal(i18n.pickLanguage(['en-GB', 'nb']), 'en');
-    assert.equal(i18n.pickLanguage(['de', 'fr']), 'en');
+    assert.equal(i18n.pickLanguage(['tlh', 'vo']), 'en');
     assert.equal(i18n.pickLanguage([]), 'en');
     assert.equal(i18n.pickLanguage(undefined), 'en');
   } finally {

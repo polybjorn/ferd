@@ -86,7 +86,7 @@ The app connects to your server or keeps the map on the phone. Install it throug
 - Only the OpenTopoMap base map works offline, for the parts you have already viewed.
 - Signing in, publishing and admin tools need a connection.
 - Trails and national parks from the catalog can only be added through a server, which fetches their shape from OpenStreetMap.
-- The interface is in English and Norwegian.
+- The interface is in English, Norwegian and German. German is machine translated and no German reader has checked it yet. [Corrections](CONTRIBUTING.md#translating) are welcome.
 
 ## License
 
