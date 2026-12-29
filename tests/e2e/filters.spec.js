@@ -3,7 +3,7 @@
 // filter popover with "Clear filters". On a phone, a list's controls come and
 // go with the bottom bar.
 const { test, expect } = require('@playwright/test');
-const { fence, signIn, isPhone, dialog } = require('./helpers');
+const { fence, signIn, signUp, isPhone, dialog } = require('./helpers');
 
 test('the map filter panel switches tabs, toggles a category and picks a status', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
@@ -132,9 +132,15 @@ test.describe('in Norwegian, with the longer labels', () => {
   });
 });
 
-test('the list popovers close on Escape and the View menu checks the chosen view', async ({ page, baseURL }) => {
+test('the list popovers close on Escape and the View menu checks the chosen view', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
-  await signIn(page, '#/places');
+  // The view syncs to the account, so not the demo one the other tests read.
+  await signUp(page, info, '#/places');
+  const res = await page.request.post('/api/sync/batch', {
+    data: { changes: [{ kind: 'place', id: 'a0000001', op: 'put', data: { name: 'Fort', lat: 59.4, lon: 5.3, category: 'castle' } }] },
+  });
+  expect(res.ok(), `sync batch answered ${res.status()}`).toBe(true);
+  await page.reload();
   await expect(page.locator('.place-card').first()).toBeVisible();
 
   await page.locator('#filter-btn').click();
