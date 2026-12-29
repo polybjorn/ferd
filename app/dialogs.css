@@ -252,6 +252,10 @@
   .settings-sec > .ui-toggle-row { --ui-toggle-row-size: 56px; }
   .check-row { min-height: 46px; }
   .settings-row { min-height: 56px; }
+  /* Beside its control a label has 32px left on a narrow phone. */
+  .settings-row:not(.settings-row-wrap):has(> :is(.ui-field, .ui-choice-segmented)) { flex-wrap: wrap; row-gap: var(--ui-space-1); padding: var(--ui-space-2) 0; }
+  .settings-row:not(.settings-row-wrap) > :is(.ui-field, .ui-choice-segmented),
+  .settings-row-text:has(+ :is(.ui-field, .ui-choice-segmented)) { flex: 1 1 100%; width: 100%; }
   .settings-row > .ui-button, .settings-form-end > .ui-button { --ui-button-size: 44px; }
   .settings-row-wrap > .ui-choice-segmented { --ui-choice-flex: 1 1 auto; flex: 1 1 100%; }
   .settings-stats { column-gap: var(--ui-space-3); }

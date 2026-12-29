@@ -527,9 +527,8 @@ a:not([class]):hover { text-decoration: underline; }
    --ui-bottom-bar-space is the bar's share of the bottom edge, which the toast
    and the map's credit clear. */
 @media (max-width: 600px) {
-  .bottom-bar { --ui-bottom-bar-display: flex; --ui-bottom-bar-item-padding: 0; --ui-corner-gap: min(var(--ui-space-6), 4.5vw); }
-  /* Innstillinger is wider than a fifth of a narrow phone. */
-  :lang(nb) .bottom-bar { --ui-text-xs: min(0.75rem, 3.2vw); }
+  /* A grid gives a long label its width and shares out what is left: Einstellungen is wider than a fifth of a narrow phone. */
+  .bottom-bar { --ui-bottom-bar-display: grid; --ui-bottom-bar-item-padding: 0; --ui-corner-gap: min(var(--ui-space-6), 4.5vw); grid-auto-flow: column; }
 
   body:not([data-view="route"]) .app-nav {
     position: fixed;

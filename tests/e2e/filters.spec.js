@@ -3,7 +3,7 @@
 // filter popover with "Clear filters". On a phone, a list's controls come and
 // go with the bottom bar.
 const { test, expect } = require('@playwright/test');
-const { fence, signIn, signUp, isPhone, dialog } = require('./helpers');
+const { fence, signIn, isPhone, dialog } = require('./helpers');
 
 test('the map filter panel switches tabs, toggles a category and picks a status', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
@@ -259,24 +259,4 @@ test('History is a tab under Lists, and Settings the last item in the bar', asyn
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);
-});
-
-test('every label in the bottom bar fits in both languages', async ({ page, baseURL }, info) => {
-  test.skip(!isPhone(info), 'the bottom bar is the phone layout');
-  await fence(page, /** @type {string} */ (baseURL));
-  // The language syncs to the account, so not the demo one the other tests read.
-  await signUp(page, info, '#/history');
-  for (const lang of ['en', 'nb']) {
-    await page.evaluate(async code => {
-      const { applyLanguage, setPref } = await import('/app/prefs.js');
-      setPref('lang', code);
-      await applyLanguage();
-    }, lang);
-    await expect(page.locator('html')).toHaveAttribute('lang', lang);
-    for (const width of [320, 360, 390, 414]) {
-      await page.setViewportSize({ width, height: 800 });
-      const cut = await page.locator('#bottom-bar span:visible').evaluateAll(els => els.filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent));
-      expect(cut, `${lang} at ${width}px`).toEqual([]);
-    }
-  }
 });

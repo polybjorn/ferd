@@ -1,5 +1,5 @@
 // Layout: site-audit's rules on each screen and dialog, on a desktop and a
-// phone, in both languages. They find what scrolls sideways, is cut off, is
+// phone, in each language. They find what scrolls sideways, is cut off, is
 // drawn over something else, is too small to tap or stands in empty space,
 // and an action row that needs scrolling to reach.
 //
@@ -18,7 +18,7 @@ test.describe.configure({ mode: 'parallel' });
 
 const SITE_AUDIT = process.env.SITE_AUDIT || path.join(__dirname, '..', '..', '..', 'site-audit', 'site-audit.mjs');
 const PROJECTS = ['chromium', 'iphone'];
-const LOCALES = ['en-GB', 'nb-NO'];
+const LOCALES = ['en-GB', 'nb-NO', 'de-DE'];
 // Leaflet places markers and labels by coordinate, so they may meet.
 const IGNORE = '.leaflet-map-pane, .leaflet-control-attribution';
 const IN_VIEW = '.ui-dialog-actions button, #add-body [type=submit]';
@@ -90,7 +90,7 @@ const SCENES = {
   'place': card('places', '.place-card', '.leaflet-popup'),
   'edit place': async (page, phone) => {
     await SCENES.place(page, phone);
-    await page.locator('.leaflet-popup').getByRole('button', { name: /Edit|Rediger/ }).click();
+    await page.locator('.leaflet-popup').locator('.popup-edit').click();
   },
   'route': card('routes', '.route-card', '#route-edit-btn'),
   'edit route': async (page, phone) => {
@@ -160,6 +160,29 @@ async function settled(/** @type {Page} */ page) {
 for (const locale of LOCALES) {
   test.describe(locale, () => {
     test.use({ locale });
+    test('no label in the bar or in Settings is cut short', async ({ page, baseURL }, info) => {
+      test.skip(!isPhone(info), 'only a phone is narrow enough to cut one');
+      await fence(page, /** @type {string} */ (baseURL));
+      await signIn(page);
+      await expect(page.locator('html')).toHaveAttribute('lang', locale.slice(0, 2));
+      const cut = async (/** @type {string} */ where, /** @type {string} */ labels) => {
+        await expect(page.locator(labels).first()).toBeVisible();
+        for (const width of [320, 360, 390, 414]) {
+          await page.setViewportSize({ width, height: 800 });
+          const short = await page.locator(labels).evaluateAll(els => els.filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent));
+          expect.soft(short, `${where} at ${width}px`).toEqual([]);
+        }
+      };
+      await cut('the bar', '#bottom-bar span:visible');
+      await page.setViewportSize({ width: 320, height: 800 });
+      expect.soft(await page.locator('#bottom-bar').evaluate(bar => bar.scrollWidth - bar.clientWidth), 'the bar runs past a 320px screen').toBeLessThanOrEqual(0);
+      for (const name of ['general', 'appearance', 'map']) {
+        await openSettings(page, name);
+        await cut(name, '.settings-row-text > *:visible');
+        await page.goto('/#/places');
+        await page.reload();
+      }
+    });
     for (const [name, open] of [...Object.entries(SCENES), ...Object.entries(SIGNED_OUT)]) {
       test(`${name} is laid out cleanly`, async ({ page, baseURL }, info) => {
         test.skip(!PROJECTS.includes(info.project.name), 'one desktop and one phone project cover both layouts');
