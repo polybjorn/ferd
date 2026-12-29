@@ -256,10 +256,7 @@
 }
 .history-list.gallery .history-image { width: 100%; aspect-ratio: 16 / 9; }
 .history-list.gallery .history-body { padding: var(--ui-space-3) var(--ui-space-4); }
-/* Compact: reserve the thumbnail's width for media-less entries so text
-   aligns; gallery stacks media on top, so no spacer there. */
 .history-image-spacer { flex: 0 0 auto; width: 120px; }
-.history-list.gallery .history-image-spacer { display: none; }
 @media (max-width: 600px) {
   .history-image, .history-image-spacer { width: 88px; }
 }

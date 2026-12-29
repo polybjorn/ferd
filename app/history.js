@@ -11,11 +11,10 @@ import { focusHash } from './router.js';
 import { enterList, openEntry } from './list-column.js';
 import { attachContextMenu } from './context-menu.js';
 import { openAddModal } from './lazy-open.js';
-import { EmptyList, FilterSelect, GroupHeading, IndexControls, ListTabs, ListTop, useFilters, useNavAdd, withCurrent } from './list-controls.js';
+import { EmptyList, EntryPicture, FilterSelect, GroupHeading, IndexControls, ListTabs, ListTop, useFilters, useNavAdd, withCurrent } from './list-controls.js';
 import { Fragment, Stars, html, mountPage, useEffect, useRef } from './view.js';
 import { language, t } from './i18n.js';
 
-const FOCUS_RE = /^(top|bottom|center|left|right|\d{1,3}%\s+\d{1,3}%)$/;
 const RATINGS = ['unrated', '1', '2', '3', '4', '5'];
 
 export function renderHistoryIndex() {
@@ -127,8 +126,8 @@ function dayInYear(date) {
   return new Intl.DateTimeFormat(language() === 'en' ? 'en-GB' : language(), day ? { day: 'numeric', month: 'long' } : { month: 'long' }).format(new Date(year, month - 1, day || 1));
 }
 
-/** @param {{ e: any, view: string, show: Record<string, boolean> }} props */
-function HistoryCard({ e, view, show }) {
+/** @param {{ e: any, view: string, space: boolean, show: Record<string, boolean> }} props */
+function HistoryCard({ e, view, space, show }) {
   const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
   const cur = useRef(e);
   cur.current = e;
@@ -144,20 +143,10 @@ function HistoryCard({ e, view, show }) {
       <span class="row-info history-day">${date && dayInYear(e.date)}</span>
     </div>`;
   }
-  let media;
-  if (e.kind === 'place' && e.image && show.image) {
-    const focus = typeof e.image_focus === 'string' && FOCUS_RE.test(e.image_focus.trim()) ? e.image_focus.trim() : '';
-    media = html`<img class="history-image" src=${e.image} alt="" style=${focus ? 'object-position:' + focus : undefined} loading="lazy"
-      decoding="async" fetchpriority="low" referrerpolicy="no-referrer"
-      onError=${(/** @type {Event} */ ev) => { /** @type {HTMLElement} */ (ev.currentTarget).style.display = 'none'; }} />`;
-  } else if (route) {
-    // Routes have no photo; draw the GPX track, like the Routes list.
-    media = html`<${RouteThumb} className="history-image" file=${route.file} view=${view} />`;
-  } else {
-    // Reserves the thumbnail's width (compact only) so the text lines up
-    // with entries that have one.
-    media = html`<div class="history-image-spacer"></div>`;
-  }
+  // Routes have no photo; draw the GPX track, like the Routes list.
+  const media = route
+    ? html`<${RouteThumb} className="history-image" file=${route.file} view=${view} />`
+    : html`<${EntryPicture} className="history-image" src=${show.image && e.image} focus=${e.image_focus} space=${space} />`;
   return html`<div class="history-card" ref=${ref} onClick=${() => openEntry(e.href)}
     onMouseEnter=${() => liftPlace(e.kind === 'place' ? e.place.id : null)} onMouseLeave=${() => liftPlace(null)}>
     ${media}
@@ -193,6 +182,8 @@ function HistoryPage() {
 
   const view = listView('history');
   const show = { image: getShowField('image'), note: getShowField('note'), rating: getShowField('rating'), date: getShowField('date') };
+  // Every entry counts, not only the filtered ones, so a filter never shifts the text.
+  const space = view === 'compact' && all.some(e => e.route || (show.image && e.image));
   const years = withCurrent(
     [...new Set(all.filter(e => e.date).map(e => e.date.slice(0, 4)))].sort((a, b) => b.localeCompare(a)),
     f.year === 'none' ? 'all' : f.year
@@ -236,7 +227,7 @@ function HistoryPage() {
           ${groups.map(g => html`<div class="history-group fade-in" key=${g.label}>
             <${GroupHeading} className="history-year">${g.label}<//>
             <div class=${view === 'grid' ? 'row-list' : 'history-cards'}>
-              ${g.items.map(e => html`<${HistoryCard} key=${e.key} e=${e} view=${view} show=${show} />`)}
+              ${g.items.map(e => html`<${HistoryCard} key=${e.key} e=${e} view=${view} space=${space} show=${show} />`)}
             </div>
           </div>`)}
           ${view !== 'grid' && shown.some(e => e.route) && html`<${RoutePictureCredit} />`}

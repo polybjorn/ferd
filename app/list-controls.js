@@ -97,6 +97,20 @@ export function Tick({ on, label }) {
     stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`}</span>`;
 }
 
+const FOCUS_RE = /^(top|bottom|center|left|right|\d{1,3}%\s+\d{1,3}%)$/;
+/**
+ * An entry's picture. Without one, or when it fails to load, `space` keeps its
+ * width so the names stay in line with the entries that have one.
+ * @param {{ className: string, src: string | false | undefined, focus: unknown, space: boolean }} props
+ */
+export function EntryPicture({ className, src, focus, space }) {
+  const [failed, setFailed] = useState(/** @type {unknown} */ (null));
+  if (!src || failed === src) return space ? html`<div class=${className + '-spacer'}></div>` : null;
+  const at = typeof focus === 'string' && FOCUS_RE.test(focus.trim()) ? focus.trim() : '';
+  return html`<img class=${className} src=${src} alt="" style=${at ? 'object-position:' + at : undefined} loading="lazy" decoding="async"
+    fetchpriority="low" referrerpolicy="no-referrer" onError=${() => setFailed(src)} />`;
+}
+
 const LIST_LABELS = /** @type {Record<string, string>} */ ({ places: 'lists.places', routes: 'lists.routes', areas: 'lists.areas', history: 'history.title' });
 /**
  * A phone's bar has one Lists item, so the lists it holds are tabs on the

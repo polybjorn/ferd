@@ -12,7 +12,7 @@ import {
   findCatalogUpdate, groupAndSort, isCatalogOrphan, letterBucket, openCatalogBulkUpdateModal,
   openCatalogUpdateModal, placesWithCatalogUpdates,
 } from '../places-list.js';
-import { categoryColour, EmptyList, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, ListTop, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
+import { categoryColour, EmptyList, EntryPicture, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, ListTop, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
 import { enterList, listColumnOpen, openEntry } from '../list-column.js';
 import { listView } from '../history.js';
 import { Fragment, TagIcon, html, mountPage, useEffect, useRef } from '../view.js';
@@ -46,8 +46,6 @@ function placeMatches(p, f, hasUpdate) {
   return true;
 }
 // PLACE-LIST-END
-
-const FOCUS_RE = /^(top|bottom|center|left|right|\d{1,3}%\s+\d{1,3}%)$/;
 
 export function renderPlacesIndex() {
   enterList('places', t('lists.places'));
@@ -85,8 +83,8 @@ function menuItems(p) {
   return items;
 }
 
-/** @param {{ p: any, view: string, showImage: boolean, showNote: boolean }} props */
-function PlaceCard({ p, view, showImage, showNote }) {
+/** @param {{ p: any, view: string, showImage: boolean, space: boolean, showNote: boolean }} props */
+function PlaceCard({ p, view, showImage, space, showNote }) {
   const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
   const place = useRef(p);
   place.current = p;
@@ -99,7 +97,6 @@ function PlaceCard({ p, view, showImage, showNote }) {
     ev.preventDefault();
     if (findCatalogUpdate(p)) openCatalogUpdateModal(p);
   };
-  const focus = typeof p.image_focus === 'string' && FOCUS_RE.test(p.image_focus.trim()) ? p.image_focus.trim() : '';
   const tags = getShowField('tags') && Array.isArray(p.tags) && p.tags.length ? p.tags : null;
   const catalog = p.from_catalog && html`<button type="button" class=${'catalog-mark' + (orphan ? ' orphan' : (upd ? ' update-available' : ''))}
       data-place-slug=${p._slug || ''} onClick=${openUpdate}
@@ -114,10 +111,7 @@ function PlaceCard({ p, view, showImage, showNote }) {
     onClick=${() => openEntry(focusHash('place', p._slug || p.name))}
     onMouseEnter=${() => liftPlace(p.id)} onMouseLeave=${() => liftPlace(null)}>
     ${view === 'grid' ? row : html`
-      ${p.image && showImage
-        ? html`<img class="card-media" src=${p.image} alt="" style=${focus ? 'object-position:' + focus : undefined} loading="lazy" decoding="async"
-            fetchpriority="low" referrerpolicy="no-referrer" onError=${(/** @type {Event} */ e) => { /** @type {HTMLElement} */ (e.currentTarget).style.display = 'none'; }} />`
-        : view === 'compact' && html`<div class="card-media-spacer"></div>`}
+      <${EntryPicture} className="card-media" src=${showImage && p.image} focus=${p.image_focus} space=${space} />
       <div class="card-body">${row}</div>`}
   </div>`;
 }
@@ -150,6 +144,8 @@ function PlacesPage() {
   const all = state.places;
   const view = listView('places');
   const showImage = getShowField('image');
+  // Every place counts, not only the filtered ones, so a filter never shifts the text.
+  const space = view === 'compact' && showImage && all.some((/** @type {any} */ p) => p.image);
   const showNote = getShowField('note');
   const cats = withCurrent(sortedCategorySlugs(Object.keys(state.categoryColors)), f.category);
   const countries = withCurrent([...new Set(all.map((/** @type {any} */ p) => p.country).filter(Boolean))].sort(compareCountries), f.country);
@@ -221,7 +217,7 @@ function PlacesPage() {
               : html`<span>${key}</span>`}
           <//>
           <div class=${view === 'grid' ? 'row-list' : 'ui-grid place-grid'}>
-            ${items.map((/** @type {any} */ p) => html`<${PlaceCard} key=${p.id || p._slug} p=${p} view=${view} showImage=${showImage} showNote=${showNote} />`)}
+            ${items.map((/** @type {any} */ p) => html`<${PlaceCard} key=${p.id || p._slug} p=${p} view=${view} showImage=${showImage} space=${space} showNote=${showNote} />`)}
           </div>
         </div>`;
       })}
