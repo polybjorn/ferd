@@ -395,3 +395,22 @@ test('route and area cards hold extremes too', async ({ page, baseURL }) => {
   }
   expect(fenced.errors).toEqual([]);
 });
+
+test('the map credit button is out of sight behind a docked card', async ({ page, baseURL }, info) => {
+  test.skip(!isPhone(info), 'the button is on a phone');
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page);
+  const button = page.locator('.map-credit-toggle');
+  // The full credit gives way to its button after five seconds.
+  await expect(button).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(async () => {
+    const { state } = await import('/app/core.js');
+    const { openPlacePopup } = await import('/app/map/map-actions.js');
+    openPlacePopup(/** @type {any} */ (state.currentMap), /** @type {any} */ ({ name: 'Here', lat: 60, lon: 7, category: 'nature', tags: [], sources: [] }));
+  });
+  await expect(page.locator('.popup-docked')).toBeVisible();
+  await expect(button).toBeHidden();
+  await page.evaluate(() => import('/app/core.js').then(({ state }) => /** @type {any} */ (state.currentMap).closePopup()));
+  await expect(button).toBeVisible();
+  expect(fenced.errors).toEqual([]);
+});

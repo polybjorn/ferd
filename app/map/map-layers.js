@@ -504,19 +504,24 @@ if (window.L && L.Popup) {
           if (this._docked === this._docks()) return;
           this._docked = !this._docked;
           this.getPane().appendChild(this._container);
+          this._markDocked(this._docked);
           this._showRing();
           this.update();
         };
         dockQuery.addEventListener('change', this._onDock);
       }
       onAdd.call(this, map);
+      this._markDocked(this._docked);
       this._showRing();
     },
     onRemove(/** @type {any} */ map) {
       if (this._onDock) dockQuery.removeEventListener('change', this._onDock);
       if (this._ring) { this._ring.remove(); this._ring = null; }
+      this._markDocked(false);
       onRemove.call(this, map);
     },
+    // For the map's own buttons, which a docked card covers.
+    _markDocked(/** @type {boolean} */ on) { this._map.getContainer().classList.toggle('card-docked', on); },
     // Leaflet closes the open popup before the click it belongs to is handled,
     // so a second tap on the same mark would close its card and open it again.
     getEvents() {

@@ -1331,6 +1331,10 @@ body.signin-only #app {
 @media (max-width: 600px) {
   .credit-collapsed .leaflet-control-attribution { display: none; }
   .credit-collapsed .map-credit-toggle { display: block; }
+  /* A docked card lies over the button, which would show through as the card
+     fades in and out. */
+  .map-credit-toggle { transition: visibility 0s var(--ui-duration-fast); }
+  .card-docked .map-credit-toggle { transition: none; visibility: hidden; }
 }
 /* The credit and its button take turns in the corner, so the one coming in
    grows out of it. Keyframes, because they run as display leaves none, and a
