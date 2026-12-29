@@ -289,6 +289,59 @@ test('the bottom bar coming back does not push the card over its place', async (
   expect(at.pinY, 'the pin, over the card').toBeLessThan(at.top);
 });
 
+test('a second tap on a pin keeps its card, and cards leave the bottom bar as it is', async ({ page, baseURL }, info) => {
+  const fenced = await onMap(page, baseURL);
+  const body = page.locator('body');
+  const tapPin = async () => {
+    const at = await page.evaluate(async () => {
+      const { state } = await import('/app/core.js');
+      const map = /** @type {any} */ (state.currentMap);
+      const place = /** @type {any} */ (state.places)[0];
+      const frame = map.getContainer().getBoundingClientRect();
+      const pin = map.latLngToContainerPoint([place.lat, place.lon]);
+      return { x: frame.left + pin.x, y: frame.top + pin.y };
+    });
+    await (isPhone(info) ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
+  };
+  // Above the middle, so no card has to move the map.
+  await page.evaluate(async () => {
+    const { state } = await import('/app/core.js');
+    const map = /** @type {any} */ (state.currentMap);
+    const place = /** @type {any} */ (state.places)[0];
+    map.setView([place.lat, place.lon], 15, { animate: false });
+    map.panBy([0, innerWidth < 700 ? 100 : -150], { animate: false });
+  });
+  // The wait outlasts the one that tells a tap from a double tap.
+  const settled = () => page.waitForTimeout(500);
+  await settled();
+  await expect(body).toHaveClass(/\bbar-away\b/);
+
+  const card = page.locator('.leaflet-popup');
+  await tapPin();
+  await expect(card).toHaveCount(1);
+  await settled();
+  await expect(body, 'a card opened').toHaveClass(/\bbar-away\b/);
+
+  await card.evaluate(el => { el.dataset.first = 'yes'; });
+  await tapPin();
+  await settled();
+  await expect(card).toHaveCount(1);
+  await expect(card, 'the same card').toHaveAttribute('data-first', 'yes');
+  await expect(body, 'the pin tapped again').toHaveClass(/\bbar-away\b/);
+
+  const frame = await page.locator('#map').boundingBox();
+  if (!frame) throw new Error('the map has no box');
+  const bare = { x: frame.x + frame.width * 0.2, y: frame.y + frame.height * 0.4 };
+  const tapBare = () => (isPhone(info) ? page.touchscreen.tap(bare.x, bare.y) : page.mouse.click(bare.x, bare.y));
+  await tapBare();
+  await expect(card).toHaveCount(0);
+  await settled();
+  await expect(body, 'a card closed').toHaveClass(/\bbar-away\b/);
+  await tapBare();
+  await expect(body, 'a tap on the bare map').not.toHaveClass(/\bbar-away\b/);
+  expect(fenced.errors).toEqual([]);
+});
+
 test('on a phone on its side the card leaves the place in view beside it', async ({ page, baseURL }, info) => {
   test.skip(!isPhone(info), 'for phones');
   await page.setViewportSize({ width: 740, height: 360 });

@@ -237,7 +237,7 @@ function openAreaPopup(map, area, latlng) {
     onEdit: () => { map.closePopup(); openEditAreaModal(area); },
     close: () => map.closePopup(),
   });
-  L.popup({ closeButton: false, card: true }).setLatLng(latlng).setContent(content).openOn(map);
+  L.popup({ closeButton: false, card: true, fillsMap: true }).setLatLng(latlng).setContent(content).openOn(map);
 }
 // Smallest first, so a park inside a county stays reachable.
 /** @param {LeafletMap} map @param {any} e */

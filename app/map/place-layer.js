@@ -11,7 +11,7 @@ function dropCanvas(el) {
 }
 import { getClusterPlaces, placesEnabled, routesEnabled } from '../prefs.js';
 import { applyAreaFilters, MAP_FADE_MS, revealArea } from './area-layer.js';
-import { goToPlace, goToRoute, MARK_HALO, openPlacePopup, placeMarkerRadius } from './map-actions.js';
+import { goToPlace, goToRoute, MARK_HALO, openPlacePopup, placeCardOpen, placeMarkerRadius } from './map-actions.js';
 import { focusHash } from '../router.js';
 import { getMarkerSize, getPinStyle } from '../theme.js';
 import { bindSearchKeys } from './search-keys.js';
@@ -647,7 +647,7 @@ const PlaceCanvasLayer = L.Layer.extend({
     } else {
       const place = target.properties.place;
       setMapHash(focusHash('place', place._slug || place.name));
-      openPlacePopup(this._map, place);
+      if (!placeCardOpen(this._map, place)) openPlacePopup(this._map, place);
     }
   },
 

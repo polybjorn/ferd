@@ -492,7 +492,7 @@ function cardSpan(map) {
 }
 
 if (window.L && L.Popup) {
-  const { onAdd, onRemove, getPane, _updateContent, _updateLayout, _updatePosition, _animateZoom } = L.Popup.prototype;
+  const { onAdd, onRemove, getEvents, getPane, _updateContent, _updateLayout, _updatePosition, _animateZoom } = L.Popup.prototype;
   L.Popup.include({
     // A card with `card` set (popups.js) fits itself, and on a phone docks at
     // the bottom of the map, where it stays put while the map moves under it.
@@ -516,6 +516,14 @@ if (window.L && L.Popup) {
       if (this._onDock) dockQuery.removeEventListener('change', this._onDock);
       if (this._ring) { this._ring.remove(); this._ring = null; }
       onRemove.call(this, map);
+    },
+    // Leaflet closes the open popup before the click it belongs to is handled,
+    // so a second tap on the same mark would close its card and open it again.
+    getEvents() {
+      const events = getEvents.call(this);
+      const { keepOn } = this.options;
+      if (keepOn && events.preclick) events.preclick = (/** @type {any} */ e) => { if (!keepOn(e)) this.close(); };
+      return events;
     },
     _docks() { return !!this.options.card && getPlaceCards() === 'bottom' && dockQuery.matches; },
     getPane(/** @type {any} */ name) {

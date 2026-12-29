@@ -77,6 +77,16 @@ export function placePopupContent(map, place) {
   return cardElement(PlacePopup, { place, onEdit: () => { map.closePopup(); openEditPlaceModal(place); } });
 }
 /**
+ * Whether the open card is this place's. By position, as an edit replaces the
+ * place object under an open card.
+ * @param {LeafletMap} map
+ * @param {Place} place
+ */
+export function placeCardOpen(map, place) {
+  const popup = /** @type {any} */ (map)._popup;
+  return !!popup?.options.ring && popup.isOpen() && popup.getLatLng().equals([place.lat, place.lon]);
+}
+/**
  * @param {LeafletMap} map
  * @param {Place} place
  */
@@ -87,7 +97,11 @@ export function openPlacePopup(map, place) {
   const below = (style === 'tag' ? size * 1.1 : style === 'pin' ? size : radius) + MARK_HALO;
   const gap = L.Popup.prototype.options.offset[1];
   const ring = { radius: radius + MARK_HALO + 3, y: style === 'tag' ? size * 0.55 : 0 };
-  return L.popup({ closeButton: false, card: true, ring, offset: [0, gap - above], belowY: below - gap })
+  const keepOn = (/** @type {any} */ e) => {
+    const hit = state._placeClusterGroup?._hitTest?.(e.containerPoint);
+    return !!hit && !hit.properties.cluster && placeCardOpen(map, hit.properties.place);
+  };
+  return L.popup({ closeButton: false, card: true, ring, keepOn, offset: [0, gap - above], belowY: below - gap })
     .setLatLng([place.lat, place.lon])
     .setContent(placePopupContent(map, place))
     .openOn(map);

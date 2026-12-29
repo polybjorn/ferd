@@ -1,10 +1,11 @@
-// The phone bar gets out of the way while the content moves. Panning or
-// zooming the map sends it down until the map is tapped, so a map being looked
-// at stays fullscreen, and a tap on the bare map sends it down too; a list
-// sends it down while scrolling down and brings it back on scrolling up, and the
-// list's title and controls (ListTop) leave and return with it. A new view
-// always brings both back. CSS acts on the class only at phone width, so a
-// wider screen ignores it.
+// The phone bar gets out of the way while the content moves. Panning or zooming
+// the map sends it down until the map is tapped, so a map being looked at stays
+// fullscreen, and a tap on the bare map sends it down too. A tap that opens or
+// closes a pin's or route's card leaves it as it is. A list sends it down while
+// scrolling down and brings it back on scrolling up, and the list's title and
+// controls (ListTop) leave and return with it. A new view always brings both
+// back. CSS acts on the class only at phone width, so a wider screen ignores
+// it.
 
 // A finger at rest still reports a few pixels of scroll, which would make the
 // bar flicker on and off.
@@ -31,11 +32,12 @@ function onControl(e) {
 export function tuckBarWhileMoving(map) {
   let moved = false;
   let popupOpen = false;
+  let fillsMap = false;
   let popupAtPress = false;
   let openAtPress = false;
   let reveal = 0;
   map.on('movestart', () => { moved = true; clearTimeout(reveal); setAway(true); });
-  map.on('popupopen', () => { popupOpen = true; });
+  map.on('popupopen', (/** @type {any} */ e) => { popupOpen = true; fillsMap = !!e.popup.options.fillsMap; });
   map.on('popupclose', () => { popupOpen = false; });
   const el = map.getContainer();
   // Capture runs this before the credit's own listener on the same element
@@ -60,11 +62,13 @@ export function tuckBarWhileMoving(map) {
     if (openAtPress) return;
     // Routes, pins and areas are found by the map's own click handlers, so a
     // tap reads as bare map only if it opened no popup. One that closed a popup
-    // was aimed at that, and leaves the bar showing.
+    // was aimed at that.
     clearTimeout(reveal);
     reveal = setTimeout(() => {
-      if (body.classList.contains('bar-away')) setAway(false);
-      else if (!popupAtPress && !popupOpen) setAway(true);
+      // An area can fill the screen, and with no bare map left to tap, its card
+      // has to bring the bar back.
+      if (popupOpen && fillsMap) setAway(false);
+      else if (!popupAtPress && !popupOpen) setAway(!body.classList.contains('bar-away'));
     }, DOUBLE_TAP_MS);
   });
 }
