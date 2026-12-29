@@ -1,7 +1,7 @@
 // Leaflet pans the map until a card fits, but at the edge of the world the map
 // is held and cannot pan. The card has to give way there.
 const { test, expect } = require('@playwright/test');
-const { fence, isPhone, openSettings, signIn } = require('./helpers');
+const { fence, isPhone, openSettings, signIn, signUp } = require('./helpers');
 
 /** @type {[string, number, number][]} */
 const EDGES = [
@@ -302,7 +302,9 @@ test('on a phone on its side the card leaves the place in view beside it', async
 
 test('the card setting puts it back at the pin', async ({ page, baseURL }, info) => {
   test.skip(!isPhone(info), 'the setting is for phones');
-  await onMap(page, baseURL);
+  await fence(page, /** @type {string} */ (baseURL));
+  // The setting syncs to the account, so not the demo one the other tests read.
+  await signUp(page, info);
   await openSettings(page, 'appearance');
   await page.locator('[name="place-cards"][value="pin"]').check({ force: true });
   await page.goto('/#/');
