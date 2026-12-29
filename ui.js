@@ -1,4 +1,4 @@
-/* ui.js 1.28.1: the behaviour behind the ui.css blocks that need script,
+/* ui.js 1.28.2: the behaviour behind the ui.css blocks that need script,
    menus, search, dialogs, collapses, popovers and tabs, and a toast and a
    confirm built from them, for an app that wants it rather than its own.
    SPDX-FileCopyrightText: 2026 Bjørn A. Andersen
@@ -1021,7 +1021,9 @@
       });
       dialog.addEventListener("close", () => {
         resolve(dialog.returnValue === "confirm");
-        dialog.remove();
+        const leaving = dialog.getAnimations?.() ?? [];
+        if (!leaving.length) return dialog.remove();
+        Promise.allSettled(leaving.map((a) => a.finished)).then(() => dialog.remove());
       });
       document.body.append(dialog);
       dialog.showModal();

@@ -1,4 +1,4 @@
-/* ui.css 1.28.1 cut to section field field-row control-row hint empty check toggle-row choice-list collapse button button-icon search badge list-item grid kv banner dialog dialog-sheet dialog-top dialog-fullscreen bottom-bar tabs menu toast: shared building blocks for menus, modals and forms.
+/* ui.css 1.28.2 cut to section field field-row control-row hint empty check toggle-row choice-list collapse button button-icon search badge list-item grid kv banner dialog dialog-sheet dialog-top dialog-fullscreen bottom-bar tabs menu toast: shared building blocks for menus, modals and forms.
    SPDX-FileCopyrightText: 2026 Bjørn A. Andersen
    SPDX-License-Identifier: MIT
    From bjorn/ui-foundation; a vendored copy is replaced from a tag there,
@@ -174,8 +174,10 @@
 
    Dialog contract: open a .ui-dialog with showModal(), never show() or the
    open attribute, because only showModal() gives the top layer and an inert
-   page behind. Opening and closing stay the host's code; autofocus on a
-   control decides where focus lands, and without it the first focusable
+   page behind. Opening and closing stay the host's code. Close with close()
+   and, to take the dialog out of the page as well, wait for its
+   getAnimations() to finish, or the way out does not show. An autofocus
+   on a control decides where focus lands, and without it the first focusable
    element takes it. The top layer covers everything outside the dialog, so a
    popover or menu opened from a dialog must mount inside it, with
    position: fixed so the scrolling body does not clip it. A <form> that holds
@@ -1177,6 +1179,7 @@
     margin: auto;
     margin-block-start: var(--ui-dialog-top, auto);
     padding: 0;
+    flex-direction: column;
     overflow: hidden;
     color: var(--ui-text);
     background: var(--ui-dialog-fill, var(--ui-surface));
@@ -1186,7 +1189,6 @@
   }
   .ui-dialog[open] {
     display: flex;
-    flex-direction: column;
     animation: ui-dialog-in var(--ui-duration-fast) ease-out;
   }
   /* Before Chrome 122 and Firefox 120 ::backdrop inherits no custom
@@ -1204,6 +1206,27 @@
   }
   @keyframes ui-dialog-backdrop-in {
     from { opacity: 0; }
+  }
+  /* Closing plays the way in backwards where a closed dialog can stay in the
+     top layer for it; elsewhere it goes at once. The browser's own rules hold
+     only a modal dialog fixed, and it stops being modal the moment it
+     closes. */
+  @supports (overlay: auto) {
+    .ui-dialog:not([open]) {
+      position: fixed;
+      inset-block: 0;
+      opacity: 0;
+      transform: translateY(var(--ui-space-2));
+      pointer-events: none;
+      transition: opacity var(--ui-duration-fast) ease-in, transform var(--ui-duration-fast) ease-in,
+        overlay var(--ui-duration-fast) allow-discrete, display var(--ui-duration-fast) allow-discrete;
+    }
+    .ui-dialog:not([open])::backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--ui-duration-fast) ease-in,
+        overlay var(--ui-duration-fast) allow-discrete, display var(--ui-duration-fast) allow-discrete;
+    }
   }
   /* showModal() leaves the page behind scrollable. Its own rule, because a
      browser without :has or :modal drops the whole rule, and there the page
@@ -1278,6 +1301,14 @@
   .ui-dialog-sheet[open] { animation: ui-sheet-in var(--ui-duration-base) ease-out; }
   @keyframes ui-sheet-in {
     from { transform: translateY(100%); }
+  }
+  @supports (overlay: auto) {
+    .ui-dialog-sheet:not([open]) {
+      opacity: 1;
+      transform: translateY(100%);
+      transition-duration: var(--ui-duration-base);
+    }
+    .ui-dialog-sheet:not([open])::backdrop { transition-duration: var(--ui-duration-base); }
   }
 
   /* block: dialog-top, needs: dialog */
@@ -1697,6 +1728,8 @@
     .ui-menu,
     .ui-popover,
     .ui-toast { animation: none; }
+    .ui-dialog:not([open]),
+    .ui-dialog:not([open])::backdrop,
     .ui-toggle-row > input[type="checkbox"],
     .ui-toggle-row > input[type="checkbox"]::after { transition: none; }
     .ui-collapse,

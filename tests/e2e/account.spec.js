@@ -109,7 +109,7 @@ test('signing out others keeps this session after a confirmation', async ({ page
   await expect(confirm.locator('h2')).toHaveText('Sign out other sessions?');
   // Cancelling leaves every session in place.
   await confirm.getByRole('button', { name: 'Close' }).click();
-  await expect(page.locator('.ui-dialog[open]').filter({ hasText: 'Sign out other sessions?' })).toHaveCount(0);
+  await expect(page.locator('.ui-dialog').filter({ hasText: 'Sign out other sessions?' })).toHaveCount(0);
   expect(await authenticated(first)).toBe(true);
 
   await page.getByRole('button', { name: 'Sign out others' }).click();
