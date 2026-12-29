@@ -84,6 +84,24 @@
     ]
   },
   {
+    "name": "Agra Fort",
+    "lat": 27.17958,
+    "lon": 78.0213,
+    "category": "castle",
+    "tags": [
+      "Mughal",
+      "UNESCO"
+    ],
+    "country": "India",
+    "local_name": "आगरा का क़िला",
+    "note": "Red sandstone fortress of the Mughal emperors",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Agra_03-2016_16_Agra_Fort.jpg/1280px-Agra_03-2016_16_Agra_Fort.jpg",
+    "image_credit": "A.Savin, FAL",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Agra_Fort"
+    ]
+  },
+  {
     "name": "Ait Benhaddou",
     "lat": 31.047,
     "lon": -7.1299,
@@ -98,6 +116,24 @@
     "image_credit": "Holger Uwe Schmitt, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/A%C3%AFt_Benhaddou"
+    ]
+  },
+  {
+    "name": "Ajanta Caves",
+    "lat": 20.55342,
+    "lon": 75.70047,
+    "category": "religious",
+    "tags": [
+      "Cave",
+      "UNESCO"
+    ],
+    "country": "India",
+    "local_name": "अजिंठा लेणी/गुहा",
+    "note": "Buddhist cave temples with ancient paintings",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Ajanta_%2863%29.jpg/1280px-Ajanta_%2863%29.jpg",
+    "image_credit": "Soman, CC BY 2.5",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ajanta_Caves"
     ]
   },
   {
@@ -724,6 +760,23 @@
     ]
   },
   {
+    "name": "Bhimbetka Rock Shelters",
+    "lat": 22.93863,
+    "lon": 77.61438,
+    "category": "ruins",
+    "tags": [
+      "Cave",
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Prehistoric paintings in sandstone shelters",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Bhimbetka_Cave_Paintings.jpg/1280px-Bhimbetka_Cave_Paintings.jpg",
+    "image_credit": "Raveesh Vyas, CC BY-SA 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Bhimbetka_rock_shelters"
+    ]
+  },
+  {
     "name": "Bingling Temple",
     "lat": 35.81056,
     "lon": 103.04833,
@@ -863,6 +916,22 @@
     "image_credit": "Arturdiasr, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Bras%C3%ADlia"
+    ]
+  },
+  {
+    "name": "Brihadisvara Temple",
+    "lat": 10.78306,
+    "lon": 79.1325,
+    "category": "religious",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Great Chola temple at Thanjavur",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Le_temple_de_Brihadishwara_%28Tanjore%2C_Inde%29_%2814354574611%29.jpg/1280px-Le_temple_de_Brihadishwara_%28Tanjore%2C_Inde%29_%2814354574611%29.jpg",
+    "image_credit": "Jean-Pierre Dalbéra from Paris, France, CC BY 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Brihadisvara_Temple"
     ]
   },
   {
@@ -1221,6 +1290,22 @@
     "image_credit": "takwing.kwong, CC BY-SA 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Chengde_Mountain_Resort"
+    ]
+  },
+  {
+    "name": "Chhatrapati Shivaji Terminus",
+    "lat": 18.9398,
+    "lon": 72.8355,
+    "category": "monument",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Victorian Gothic railway station in Mumbai",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Chatrapati_Shivaji_Terminus_Pano.jpg/1280px-Chatrapati_Shivaji_Terminus_Pano.jpg",
+    "image_credit": "Rangan Datta Wiki, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Chhatrapati_Shivaji_Terminus"
     ]
   },
   {
@@ -1614,6 +1699,23 @@
     ]
   },
   {
+    "name": "Dholavira",
+    "lat": 23.88611,
+    "lon": 70.21667,
+    "category": "ruins",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "India",
+    "local_name": "ધોળાવીરા",
+    "note": "Harappan city on an island in the Rann of Kutch",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Dholavira_archaeological_site.jpg/1280px-Dholavira_archaeological_site.jpg",
+    "image_credit": "Bhuppigraphy, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Dholavira"
+    ]
+  },
+  {
     "name": "Dim Cave",
     "lat": 36.5392,
     "lon": 32.1098,
@@ -1910,6 +2012,41 @@
     ]
   },
   {
+    "name": "Elephanta Caves",
+    "lat": 18.96333,
+    "lon": 72.93139,
+    "category": "religious",
+    "tags": [
+      "Cave",
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Shiva cave temple on an island off Mumbai",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Elephanta_Caves%2C_India.jpg/1280px-Elephanta_Caves%2C_India.jpg",
+    "image_credit": "Vyacheslav Argenberg, CC BY 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Elephanta_Caves"
+    ]
+  },
+  {
+    "name": "Ellora Caves",
+    "lat": 20.02639,
+    "lon": 75.17917,
+    "category": "religious",
+    "tags": [
+      "Cave",
+      "Rashtrakuta",
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Buddhist, Hindu and Jain temples cut from rock",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Ellora_Caves%2C_India%2C_Kailasanatha_Temple_2.jpg/1280px-Ellora_Caves%2C_India%2C_Kailasanatha_Temple_2.jpg",
+    "image_credit": "Vyacheslav Argenberg, CC BY 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ellora_Caves"
+    ]
+  },
+  {
     "name": "Ennedi Plateau",
     "lat": 17.04167,
     "lon": 21.86278,
@@ -1993,6 +2130,23 @@
     "image_credit": "David Karnå, CC BY 1.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Eyjafjallaj%C3%B6kull"
+    ]
+  },
+  {
+    "name": "Fatehpur Sikri",
+    "lat": 27.09111,
+    "lon": 77.66111,
+    "category": "city",
+    "tags": [
+      "Mughal",
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Akbar's short-lived red sandstone capital",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Fatehput_Sikiri_Buland_Darwaza_gate_2010.jpg/1280px-Fatehput_Sikiri_Buland_Darwaza_gate_2010.jpg",
+    "image_credit": "Marcin Białek, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Fatehpur_Sikri"
     ]
   },
   {
@@ -2659,6 +2813,23 @@
     ]
   },
   {
+    "name": "Humayun's Tomb",
+    "lat": 28.59326,
+    "lon": 77.2506,
+    "category": "tomb",
+    "tags": [
+      "Mughal",
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Garden tomb that foreshadowed the Taj Mahal",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Humayun_Tomb_UNESCO_world_heritage_site.jpg/1280px-Humayun_Tomb_UNESCO_world_heritage_site.jpg",
+    "image_credit": "Anshrastogi1, CC0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Humayun%27s_tomb"
+    ]
+  },
+  {
     "name": "Humboldt Forum",
     "lat": 52.5175,
     "lon": 13.40278,
@@ -2755,6 +2926,23 @@
     "image_credit": "redlegsfan21, CC BY-SA 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Itsukushima_Shrine"
+    ]
+  },
+  {
+    "name": "Jaipur",
+    "lat": 26.915,
+    "lon": 75.82,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "India",
+    "local_name": "जयपुर",
+    "note": "The Pink City, a planned Rajput capital",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/East_facade_Hawa_Mahal_Jaipur_from_ground_level_%28July_2022%29_-_img_01.jpg/1280px-East_facade_Hawa_Mahal_Jaipur_from_ground_level_%28July_2022%29_-_img_01.jpg",
+    "image_credit": "Chainwit., CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Jaipur"
     ]
   },
   {
@@ -3009,6 +3197,22 @@
     ]
   },
   {
+    "name": "Khajuraho",
+    "lat": 24.85,
+    "lon": 79.93333,
+    "category": "religious",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Temples famed for their intricate sculpture",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Mahadev_Temple_Western_Group_of_Temples_Khajuraho_India_-_panoramio.jpg/1280px-Mahadev_Temple_Western_Group_of_Temples_Khajuraho_India_-_panoramio.jpg",
+    "image_credit": "Hiroki Ogawa, CC BY 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Khajuraho_Group_of_Monuments"
+    ]
+  },
+  {
     "name": "Kilauea",
     "lat": 19.4211,
     "lon": -155.28676,
@@ -3089,6 +3293,22 @@
     "image_credit": "Vegard Ottervig, Public domain",
     "sources": [
       "https://en.wikipedia.org/wiki/Kolossi_Castle"
+    ]
+  },
+  {
+    "name": "Konark Sun Temple",
+    "lat": 19.88744,
+    "lon": 86.0946,
+    "category": "religious",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Temple built as the sun god's stone chariot",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Konark_Sun_Temple_Architecture9.jpg/1280px-Konark_Sun_Temple_Architecture9.jpg",
+    "image_credit": "Dhruv Raj Kashyap, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Konark_Sun_Temple"
     ]
   },
   {
@@ -3290,6 +3510,22 @@
     "image_credit": "Jorge Castro Ruso, CC BY-SA 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Machu_Picchu"
+    ]
+  },
+  {
+    "name": "Mahabodhi Temple",
+    "lat": 24.696,
+    "lon": 84.99136,
+    "category": "religious",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Where the Buddha is said to have awakened",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Mahabodhitemple.jpg/1280px-Mahabodhitemple.jpg",
+    "image_credit": "Bpilgrim, CC BY-SA 2.5",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Mahabodhi_Temple"
     ]
   },
   {
@@ -3744,6 +3980,22 @@
     "image_credit": "Joyofmuseums, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Mystras"
+    ]
+  },
+  {
+    "name": "Nalanda",
+    "lat": 25.1368,
+    "lon": 85.44383,
+    "category": "ruins",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Ruins of an ancient Buddhist university",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Nalanda_The_Great_Stupa.jpg/1280px-Nalanda_The_Great_Stupa.jpg",
+    "image_credit": "Uphogaphy, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Nalanda_mahavihara"
     ]
   },
   {
@@ -4453,6 +4705,22 @@
     ]
   },
   {
+    "name": "Pattadakal",
+    "lat": 15.94833,
+    "lon": 75.81667,
+    "category": "religious",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Chalukya temples in northern and southern styles",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Pattadakal_Virupaksha_Temple.jpg",
+    "image_credit": "Public domain",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pattadakal"
+    ]
+  },
+  {
     "name": "Pena Palace",
     "lat": 38.7876,
     "lon": -9.3907,
@@ -4920,6 +5188,23 @@
     ]
   },
   {
+    "name": "Qutb Minar",
+    "lat": 28.52435,
+    "lon": 77.18525,
+    "category": "monument",
+    "tags": [
+      "Tower",
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Twelfth-century minaret rising over Delhi",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Madrasa_and_tomb_of_Alauddin_Khalji_2.jpg/1280px-Madrasa_and_tomb_of_Alauddin_Khalji_2.jpg",
+    "image_credit": "Akbarzoda, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Qutb_Minar"
+    ]
+  },
+  {
     "name": "Railay Beach",
     "lat": 8.0103,
     "lon": 98.8378,
@@ -4934,6 +5219,22 @@
     "image_credit": "kallerna, CC BY-SA 3.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Railay_Beach"
+    ]
+  },
+  {
+    "name": "Rani ki Vav",
+    "lat": 23.85892,
+    "lon": 72.10162,
+    "category": "monument",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "India",
+    "note": "Richly carved eleventh-century stepwell",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Rani_ki_vav_02.jpg/1280px-Rani_ki_vav_02.jpg",
+    "image_credit": "Bernard Gagnon, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Rani_ki_Vav"
     ]
   },
   {
@@ -4952,6 +5253,24 @@
     "image_credit": "Prioryman, CC BY-SA 3.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Red_Basilica"
+    ]
+  },
+  {
+    "name": "Red Fort",
+    "lat": 28.65583,
+    "lon": 77.24028,
+    "category": "castle",
+    "tags": [
+      "Mughal",
+      "UNESCO"
+    ],
+    "country": "India",
+    "local_name": "लाल क़िला",
+    "note": "Mughal palace fort in Old Delhi",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Red_Fort%2C_Delhi_by_alexfurr.jpg/1280px-Red_Fort%2C_Delhi_by_alexfurr.jpg",
+    "image_credit": "Alex Furr, Attribution",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Red_Fort"
     ]
   },
   {
@@ -5390,6 +5709,23 @@
     "image_credit": "Loco085, CC BY-SA 2.5",
     "sources": [
       "https://en.wikipedia.org/wiki/San_Ignacio_Min%C3%AD"
+    ]
+  },
+  {
+    "name": "Sanchi Stupa",
+    "lat": 23.47944,
+    "lon": 77.73972,
+    "category": "religious",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "India",
+    "local_name": "साँची का स्तूप",
+    "note": "Great Buddhist stupa with carved gateways",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Stupa_1%2C_Sanchi_02.jpg/1280px-Stupa_1%2C_Sanchi_02.jpg",
+    "image_credit": "Bernard Gagnon, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Sanchi_Stupa"
     ]
   },
   {
