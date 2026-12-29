@@ -552,6 +552,7 @@ const STRINGS = {
   'browse.tag': 'Tag',
   'browse.clearFilters': 'Clear filters',
   'browse.source': 'Source',
+  'browse.showMore': 'Show more',
   'browse.selectAll': 'Select all',
   'browse.clearSelection': 'Clear selection',
   'browse.addSelected': 'Add selected',

@@ -48,6 +48,8 @@ export function fetchCatalog(file, get) {
 
 // Above this many, adding asks first.
 const CONFIRM_FROM = 10;
+// Rows drawn at a time: a phone pays for each one.
+const PAGE = 200;
 
 /** @param {any} e */
 const metaOf = e => [e.category && displayCategory(e.category), countryShown(e.country, e.country_code)].filter(Boolean).join(', ');
@@ -85,6 +87,7 @@ function CatalogList({ kind, entries, importable, hint, have, importEntry, after
   const [notes, setNotes] = useState(/** @type {boolean | null} */ (null));
   const [progress, setProgress] = useState(/** @type {{ n: number, total: number } | null} */ (null));
   const [error, setError] = useState('');
+  const [shown, setShown] = useState(PAGE);
   const filters = useRef(/** @type {any} */ ({}));
   const tools = useRef(/** @type {HTMLDivElement | null} */ (null));
   const dims = filterDimensions(entries);
@@ -101,7 +104,7 @@ function CatalogList({ kind, entries, importable, hint, have, importEntry, after
       sels: /** @type {import('../map/map-panel.js').ValueElement[]} */ (dims.map(d => el(d.key))),
       keyById: Object.fromEntries(dims.map(d => [id(d.key), d.key])),
       filters: filters.current, searchInput: el('filter'), searchKey: 'q',
-      onApply: () => setF((/** @type {any} */ prev) => ({ ...prev, ...filters.current })),
+      onApply: () => { setShown(PAGE); setF((/** @type {any} */ prev) => ({ ...prev, ...filters.current })); },
     });
   }, []);
 
@@ -153,7 +156,7 @@ function CatalogList({ kind, entries, importable, hint, have, importEntry, after
   };
 
   /** @param {Event} e */
-  const onSearch = e => { const text = /** @type {HTMLInputElement} */ (e.currentTarget).value; setF((/** @type {any} */ prev) => ({ ...prev, q: text })); };
+  const onSearch = e => { const text = /** @type {HTMLInputElement} */ (e.currentTarget).value; setShown(PAGE); setF((/** @type {any} */ prev) => ({ ...prev, q: text })); };
 
   return html`<div class="ui-dialog-body">
       <div class="catalog-tools" ref=${tools}>
@@ -173,7 +176,7 @@ function CatalogList({ kind, entries, importable, hint, have, importEntry, after
       </div>
       ${hint && html`<p class="ui-hint">${hint}</p>`}
       <div id=${`browse-${kind}s-list`} class=${'catalog-list' + (notes === null ? '' : ' notes-anim' + (notes ? ' show-notes' : ''))}>
-        ${visible.map(({ e, i, had }) => {
+        ${visible.slice(0, shown).map(({ e, i, had }) => {
           const name = e.name || t('common.unnamed');
           const note = (e.note || '').trim();
           const src = sourceOf(e);
@@ -190,6 +193,8 @@ function CatalogList({ kind, entries, importable, hint, have, importEntry, after
             ${src && html`<a href=${src} target="_blank" rel="noopener" class="row-src" onClick=${(/** @type {Event} */ ev) => ev.stopPropagation()}>${t('browse.source')}</a>`}
           </label>`;
         })}
+        ${visible.length > shown && html`<button type="button" class="ui-button ui-button-quiet" id=${id('more')}
+          onClick=${() => setShown(shown + PAGE)}>${t('browse.showMore')}</button>`}
       </div>
       <${ErrorBox} id=${id('error')} msg=${error} />
     </div>

@@ -551,6 +551,7 @@ export const TABLE = {
   'browse.tag': 'Stikkord',
   'browse.clearFilters': 'Fjern filtre',
   'browse.source': 'Kilde',
+  'browse.showMore': 'Vis flere',
   'browse.selectAll': 'Velg alle',
   'browse.clearSelection': 'Fjern valg',
   'browse.addSelected': 'Legg til valgte',
