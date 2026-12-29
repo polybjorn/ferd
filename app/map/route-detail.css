@@ -7,11 +7,6 @@
    --ui-bottom-bar-space clear below its content. */
 @media (max-width: 600px) {
 body[data-view="route"] .detail-layout { padding-bottom: var(--ui-bottom-bar-space); }
-/* Out of flow, so the page's own padding does not lift the list over the bar. */
-body[data-view="route"] .elev-segments-list:not(.collapsed) {
-  max-height: calc(340px + var(--ui-bottom-bar-space));
-  padding-bottom: var(--ui-bottom-bar-space);
-}
 }
 /* Routes detail view */
 .detail-layout {
@@ -78,6 +73,13 @@ body[data-view="route"] .elev-segments-list:not(.collapsed) {
 @media (prefers-reduced-motion: reduce) {
   .map-expand-btn svg { transition: none; }
 }
+.map-edit-btn {
+  display: flex; align-items: center; gap: var(--ui-space-2); height: var(--map-btn-size); padding: 0 var(--ui-space-3);
+  font: inherit; font-size: var(--ui-text-sm); color: var(--text); cursor: pointer;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.map-edit-btn:hover { background: var(--surface2); color: var(--accent); }
+.map-edit-btn svg { width: 16px; height: 16px; }
 /* Preact's mount point for the panel; it adds no box of its own. */
 #route-meta-mount { display: contents; }
 .route-meta-panel {
@@ -153,12 +155,11 @@ body[data-view="route"] .elev-segments-list:not(.collapsed) {
 .route-meta-panel.with-notes { grid-template-columns: 22rem minmax(0, 1fr); }
 }
 /* Multi-track elevation: graph + collapsible segment list. */
-#multi-elevation-container {
+.detail-layout #multi-elevation-container {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  overflow-y: auto;
-  max-height: 50vh;
+  max-height: none;
 }
 .detail-elev-graph .elevation-detached { margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; touch-action: none; }
 .detail-elev-graph .elevation-detached svg { width: 100% !important; display: block; }
@@ -168,7 +169,7 @@ body[data-view="route"] .elev-segments-list:not(.collapsed) {
 .elev-top { fill: var(--surface); pointer-events: none; stroke: var(--track-color, var(--accent)); stroke-width: 2; }
 .detail-elev-graph .elevation-control .area { fill: var(--track-color, var(--accent)); fill-opacity: 0.35; stroke: var(--track-color, var(--accent)); }
 /* Many-segment routes: a fixed graph on top (whole route by default), a
-   master-collapsible segment list below that scrolls inside a fixed area
+   master-collapsible segment list below that scrolls inside a capped area
    so 100+ rows never become a tall wall. Clicking a row swaps the graph. */
 .detail-elev-title, .detail-elev-statbar {
   flex-shrink: 0;
@@ -214,10 +215,6 @@ body[data-view="route"] .elev-segments-list:not(.collapsed) {
 @media (prefers-reduced-motion: reduce) {
   .detail-elev-graph { transition: none !important; }
 }
-/* The host must not clip the absolute dropdown, and overriding the 70vh
-   cap is safe because its in-flow content is just title + graph + toggle. */
-.detail-layout #multi-elevation-container.elev-dropdown-host { flex-shrink: 0; overflow: visible; max-height: none; }
-.elev-segments { position: relative; }
 .elev-segments-toggle {
   width: 100%; text-align: left; cursor: pointer; font: inherit;
   font-size: var(--ui-text-xs); font-weight: 600;
@@ -234,18 +231,20 @@ body[data-view="route"] .elev-segments-list:not(.collapsed) {
 .elev-toggle-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .elev-toggle-count { flex: none; font-weight: 400; }
 .elev-segments-list {
-  position: absolute; top: 100%; left: 0; right: 0; z-index: var(--ui-z-dropdown);
-  max-height: 340px; overflow-y: auto; transition: max-height var(--ui-duration-base) ease;
-  background: var(--surface); border: 1px solid var(--border); border-top: none;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+  display: grid; grid-template-rows: 1fr;
+  transition: grid-template-rows var(--ui-duration-base) ease, visibility var(--ui-duration-base);
 }
-.elev-segments-list.collapsed { max-height: 0; overflow: hidden; border: none; box-shadow: none; }
+.elev-segments-list.collapsed { grid-template-rows: 0fr; visibility: hidden; }
+.seg-rows {
+  min-height: 0; max-height: min(60vh, 26rem); overflow-y: auto;
+  background: var(--surface); border: solid var(--border); border-width: 0 1px;
+}
 .seg-row {
   display: flex; align-items: center; gap: var(--ui-space-2); cursor: pointer;
-  padding: var(--ui-space-1) var(--ui-space-4) var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-xs);
-  color: var(--muted); border-top: 1px solid var(--border);
+  width: 100%; box-sizing: border-box; text-align: left; font: inherit; font-size: var(--ui-text-sm);
+  padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-2) var(--ui-space-2);
+  color: var(--muted); background: none; border: none; border-bottom: 1px solid var(--border);
 }
-.seg-row:first-child { border-top: none; }
 .seg-row:hover { background: var(--surface2); }
 .seg-row.active { background: var(--surface2); color: var(--text); font-weight: 600; }
 .elev-segments .color-dot { background: var(--track-color); width: 8px; height: 3px; border-radius: var(--ui-radius-sm); flex: none; }
@@ -256,11 +255,23 @@ body[data-view="route"] .elev-segments-list:not(.collapsed) {
 .elev-segments .seg-dist, .elev-segments .seg-gain { box-sizing: border-box; text-align: right; margin-left: var(--ui-space-2); padding-left: var(--ui-space-2); border-left: 1px solid var(--border); }
 .elev-segments .seg-dist { width: 5.2rem; }
 .elev-segments .seg-gain { width: 6rem; }
+@media (max-width: 600px) {
+.seg-row { display: grid; grid-template-columns: 1.9rem auto minmax(0, 1fr); row-gap: 0; line-height: 1.3; }
+.elev-segments .seg-stat { grid-column: 3; font-size: var(--ui-text-xs); font-weight: 400; }
+.elev-segments :is(.seg-dist, .seg-gain) { width: auto; }
+.elev-segments .seg-dist { border: none; margin: 0; padding: 0; }
+.elev-segments .seg-gain:empty { display: none; }
+}
+@media (pointer: coarse) {
+.elev-segments-toggle, .seg-row { min-height: var(--ui-touch-target); }
+}
+@media (prefers-reduced-motion: reduce) {
+.elev-segments-list { transition: none; }
+}
 .marker-start, .marker-end { background: none !important; border: none !important; }
 .marker-start { display: flex; align-items: center; justify-content: center; }
 @media (max-width: 900px) {
 .detail-layout { padding: 0; }
-#multi-elevation-container { max-height: 40vh; }
 }
 .map-expand-btn { transition: transform var(--ui-duration-base) ease-out, opacity var(--ui-duration-base) ease-out; }
 } /* @layer app */

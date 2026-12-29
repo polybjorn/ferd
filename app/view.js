@@ -10,8 +10,8 @@ export { Fragment, useEffect, useLayoutEffect, useRef, useState };
 export const html = htm.bind(h);
 
 // Preact owns every child of the dialog, so a view renders its own head and
-// .ui-dialog-body, and a sheet would render its own handle. Unmounting on
-// close runs the effects' cleanups.
+// .ui-dialog-body, and a sheet would render its own handle. Unmounting once
+// it is gone runs the effects' cleanups, and leaves it drawn on its way out.
 // onClose replaces the default close, as it does for openModal.
 /**
  * @param {any} view
@@ -22,7 +22,7 @@ export function openViewModal(view, opts, onClose) {
   return openModal((/** @type {HTMLDialogElement} */ dialog) => {
     dialog.replaceChildren();
     render(view, dialog);
-    dialog.addEventListener('close', () => render(null, dialog));
+    dialog.addEventListener('gone', () => render(null, dialog), { once: true });
   }, onClose, opts);
 }
 

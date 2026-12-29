@@ -1,4 +1,4 @@
-import { GPX_NS } from '../core.js';
+import { GPX_NS, TRACK_COLORS } from '../core.js';
 import { gpxUrlFor } from '../server.js';
 import { TOPO_CREDITS, fetchGpxText } from '../map/index.js';
 import { getRoutePictures } from '../prefs.js';
@@ -7,7 +7,8 @@ import { html, useEffect, usePageVisit, useRef, useState } from '../view.js';
 
 // Split a GPX into separate point arrays, one per track segment (and per
 // track when a track has no <trkseg>). Keeping segments apart stops the
-// picture from drawing a straight line between disjoint paths.
+// picture from drawing a straight line between disjoint paths. `trackOf` names
+// the track each segment belongs to, which decides its color.
 /** @param {string} text */
 function gpxSegments(text) {
   const doc = parseXml(text, 'text/xml');
@@ -26,28 +27,31 @@ function gpxSegments(text) {
     }
     return arr;
   };
+  /** @type {{ lat: number, lon: number }[][]} */
   const segments = [];
+  /** @type {number[]} */
+  const trackOf = [];
   const trks = tags(doc, 'trk');
   for (let i = 0; i < trks.length; i++) {
     const segs = tags(trks[i], 'trkseg');
     if (segs.length) {
       for (let j = 0; j < segs.length; j++) {
         const arr = readPts(segs[j]);
-        if (arr.length) segments.push(arr);
+        if (arr.length) { segments.push(arr); trackOf.push(i); }
       }
     } else {
       const arr = readPts(trks[i]);
-      if (arr.length) segments.push(arr);
+      if (arr.length) { segments.push(arr); trackOf.push(i); }
     }
   }
-  return segments;
+  return { segments, trackOf };
 }
 
 /** A GPX track's length in metres, along the ground. @param {string} text */
 export function trackLength(text) {
   const rad = Math.PI / 180;
   let sum = 0;
-  for (const pts of gpxSegments(text)) {
+  for (const pts of gpxSegments(text).segments) {
     for (let i = 1; i < pts.length; i++) {
       const [a, b] = [pts[i - 1], pts[i]];
       const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2
@@ -71,10 +75,10 @@ function worldPoint(p) {
 /**
  * A track's outline as an SVG path, its longer side 1000 units, with where it
  * lies in the world, or null for a track with nothing to draw. Each segment is
- * its own subpath.
- * @param {{ lat: number, lon: number }[][]} segments
+ * its own subpath, and `parts` holds the same line split by track.
+ * @param {{ lat: number, lon: number }[][]} segments @param {number[]} [trackOf] the track of each segment
  */
-function trackOutline(segments) {
+function trackOutline(segments, trackOf = []) {
   const world = segments.map(seg => seg.map(worldPoint));
   const all = world.flat();
   if (all.length < 2) return null;
@@ -87,9 +91,10 @@ function trackOutline(segments) {
   }
   const unit = Math.max(maxX - minX, maxY - minY, 1e-9) / 1000;
   const at = (/** @type {{ x: number, y: number }} */ p) => [(p.x - minX) / unit, (p.y - minY) / unit];
-  let d = '';
-  for (const seg of world) {
-    let lastX = NaN, lastY = NaN;
+  /** @type {Map<number, string>} */
+  const byTrack = new Map();
+  world.forEach((seg, k) => {
+    let d = '', lastX = NaN, lastY = NaN;
     seg.forEach((p, i) => {
       const [x, y] = at(p);
       // Points under a unit apart are finer than a card can show, and a
@@ -98,13 +103,16 @@ function trackOutline(segments) {
       d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
       lastX = x; lastY = y;
     });
-  }
+    const track = trackOf[k] || 0;
+    byTrack.set(track, (byTrack.get(track) || '') + d);
+  });
+  const parts = [...byTrack].map(([track, d]) => ({ track, d }));
   // The shortest line there is: its round ends make a dot that keeps its size.
   const dot = (/** @type {{ x: number, y: number }} */ p) => {
     const [x, y] = at(p);
     return `M${x.toFixed(1)} ${y.toFixed(1)}h.01`;
   };
-  return { d, start: dot(all[0]), end: dot(all[all.length - 1]), x: minX, y: minY, w: maxX - minX, h: maxY - minY, unit };
+  return { d: parts.map(part => part.d).join(''), parts, start: dot(all[0]), end: dot(all[all.length - 1]), x: minX, y: minY, w: maxX - minX, h: maxY - minY, unit };
 }
 
 // Height over width, as lists.css sets it, and the free edge as a share of the
@@ -170,8 +178,8 @@ const SETTLE_MS = 200;
 const WIDEST = 512;
 
 /**
- * A route's track over a map, or alone, in place of a photo. The line is an
- * SVG, so it keeps its width whatever size the view gives the picture.
+ * A route's track over a map, or alone, in place of a photo. A route of
+ * several tracks has the colors its own page gives them. The line is an SVG, so it keeps its width whatever size the view gives the picture.
  * @param {{ file: string, className: string, view: string }} props
  */
 export function RouteThumb({ file, className, view }) {
@@ -192,7 +200,8 @@ export function RouteThumb({ file, className, view }) {
     fetchGpxText(gpxUrlFor(file)).then((/** @type {string} */ text) => {
       if (!live) return;
       zooms.current = [];
-      setOutline(trackOutline(gpxSegments(text)));
+      const { segments, trackOf } = gpxSegments(text);
+      setOutline(trackOutline(segments, trackOf));
     }).catch(() => { /* leave the empty box */ });
     return () => { live = false; };
   }, [file]);
@@ -232,7 +241,8 @@ export function RouteThumb({ file, className, view }) {
     ${outline && frame && html`<svg viewBox=${`0 0 ${px} ${px * frame.ratio}`} preserveAspectRatio="none">
       <g transform=${place}>
         ${onMap && html`<path class="route-casing" d=${outline.d} />`}
-        <path class="route-line" d=${outline.d} />
+        ${outline.parts.map((/** @type {{ track: number, d: string }} */ { track, d }) => html`<path key=${track} class="route-line" d=${d}
+          style=${outline.parts.length > 1 ? { '--route-line': TRACK_COLORS[track % TRACK_COLORS.length] } : undefined} />`)}
         ${onMap && html`<path class="route-dot-edge" d=${outline.end} /><path class="route-dot route-end" d=${outline.end} />
           <path class="route-dot-edge" d=${outline.start} /><path class="route-dot route-start" d=${outline.start} />`}
       </g>

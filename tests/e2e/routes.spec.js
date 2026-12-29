@@ -201,6 +201,18 @@ test('leaving a route before its elevation chart has loaded raises no error', as
   expect(fenced.errors).toEqual([]);
 });
 
+test('on a phone, the name of an open route goes back like the arrow beside it', async ({ page, baseURL }, info) => {
+  test.skip(!isPhone(info), 'a computer keeps the tabs over an open route');
+  await fence(page, baseURL);
+  await signUp(page, info);
+  await importAndOpen(page, info, 'Back by name', gpx(['Climb']));
+  const name = page.locator('.nav-brand');
+  await expect(name).toContainText('Back by name');
+  // Near its top edge: the whole height of the name answers, not its letters alone.
+  await name.click({ position: { x: 20, y: 3 } });
+  await expect(page).toHaveURL(/#\/routes$/);
+});
+
 test('a route without elevation data shows its length and no graph', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   const name = 'E2E flat route';
@@ -235,8 +247,16 @@ test('a route of several tracks graphs each segment on request', async ({ page, 
 
   const list = page.locator('#elev-seg-list');
   await expect(list).toHaveClass(/collapsed/);
+  const mapBox = () => page.locator('#map').boundingBox();
+  const closed = await mapBox();
   await toggle.locator('.elev-toggle-label').click();
   await expect(list).not.toHaveClass(/collapsed/);
+  // The open list pushes the details down, and the map stays as it was.
+  await expect.poll(() => page.evaluate(() => {
+    const box = (/** @type {string} */ q) => /** @type {Element} */ (document.querySelector(q)).getBoundingClientRect();
+    return box('#elev-seg-list').height > 0 && box('#route-meta-mount > *').top >= box('#elev-seg-list').bottom - 1;
+  })).toBe(true);
+  expect(await mapBox()).toEqual(closed);
   await expect(list.locator('.seg-row')).toHaveCount(3);
   const totals = list.locator('.seg-row').first();
   await expect(totals).toHaveText(/^Whole route/);

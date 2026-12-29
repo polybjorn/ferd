@@ -87,6 +87,8 @@ export const TABLE = {
   'settings.tab.lists': 'Listen',
   'settings.tab.server': 'Server',
   'settings.tab.users': 'Benutzer',
+  'settings.reset': 'Zurücksetzen',
+  'settings.undoReset': 'Rückgängig',
   'settings.about.general': 'Funktionen, Felder, Sprache, Einheiten',
   'settings.about.appearance': 'Design, Markierungen, Routenlinien',
   'settings.about.map': 'Ebenen, Sichtbares, Schaltflächen',

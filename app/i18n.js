@@ -89,6 +89,8 @@ const STRINGS = {
   'settings.tab.lists': 'Lists',
   'settings.tab.server': 'Server',
   'settings.tab.users': 'Users',
+  'settings.reset': 'Reset to defaults',
+  'settings.undoReset': 'Undo reset',
   'settings.about.general': 'Features, fields, language, units',
   'settings.about.appearance': 'Theme, markers, route lines',
   'settings.about.map': 'Layers, what is shown, buttons',

@@ -190,9 +190,15 @@
 .ui-dialog:has(#settings-body) { --ui-dialog-width: 680px; }
 .settings-cols { display: flex; flex: 1; min-height: 0; }
 .settings-cols > .ui-dialog-body { --ui-dialog-padding: var(--ui-space-1) var(--ui-space-4) var(--ui-space-3); flex: 1; min-width: 0; }
-.settings-lead { display: flex; align-items: center; gap: var(--ui-space-1); min-width: 0; }
-.settings-back, .settings-dots { --ui-button-padding: 0; flex: none; width: var(--ui-control-height); }
-.settings-back { margin-left: calc(-1 * var(--ui-space-2)); }
+.settings-lead { display: flex; flex: 1; align-items: center; min-width: 0; }
+.settings-lead > .ui-dialog-title, .settings-page-name { flex: 1; }
+.settings-dots { --ui-button-padding: 0; flex: none; width: var(--ui-control-height); }
+/* The page's name is part of the way back, since that is where people press. */
+.settings-back { --ui-button-padding: 0 var(--ui-space-2) 0 0; --ui-button-text-size: var(--ui-text-md); }
+.settings-back > * { color: var(--text); }
+/* The name starts where the page does: past the list and the body's padding. */
+.settings-lead > .settings-title { flex: 0 0 176px; }
+.settings-page-name { font-size: var(--ui-text-md); }
 .settings-back svg, .settings-dots svg, .settings-nav svg { width: 18px; height: 18px; flex: none; }
 .settings-nav { display: flex; flex: 0 0 176px; flex-direction: column; gap: 2px; padding: var(--ui-space-3) var(--ui-space-2); border-right: 1px solid var(--border); overflow-y: auto; }
 .settings-nav hr { flex: none; margin: var(--ui-space-1) var(--ui-space-3); border: 0; border-top: 1px solid var(--border); }
@@ -429,7 +435,7 @@
   padding-top: var(--ui-space-4);
   border-top: 1px solid var(--border-hover, var(--border));
 }
-.ui-dialog :is([data-panel], .ui-dialog-body) > h3.settings-h:first-child {
+.ui-dialog :is([data-panel], .ui-dialog-body, .catalog-bulk-place:first-child) > h3.settings-h:first-child {
   border-top: none;
   padding-top: 0;
   margin-top: 0;

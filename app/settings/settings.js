@@ -102,20 +102,8 @@ const THEME_LABELS = {
  * @param {string} [page]
  */
 export function openSettingsModal(page) {
-  // Read once, as the dialog opens: a toggle inside it changes some of these,
-  // and the rows they decide stay put until it is opened again.
-  const env = {
-    local: !hasServer(),
-    readOnly: isReadOnly(),
-    placesAvailable: placesAvailable(),
-    routesAvailable: routesAvailable(),
-    placesEnabled: placesEnabled(),
-    routesEnabled: routesEnabled(),
-    logsAvailable: logsAvailable(),
-    sharing: !!(state.auth.publishing_open || state.auth.is_admin),
-  };
   const pages = settingsPages();
-  openViewModal(html`<${SettingsView} pages=${pages} env=${env} first=${page || pages[0].name} />`, { phone: 'fullscreen' });
+  openViewModal(html`<${SettingsView} pages=${pages} first=${page || pages[0].name} />`, { phone: 'fullscreen' });
 }
 
 /**
@@ -130,12 +118,33 @@ export function openSettingsModal(page) {
  * @property {boolean} sharing
  */
 
+/** @returns {SettingsEnv} */
+const readEnv = () => ({
+  local: !hasServer(),
+  readOnly: isReadOnly(),
+  placesAvailable: placesAvailable(),
+  routesAvailable: routesAvailable(),
+  placesEnabled: placesEnabled(),
+  routesEnabled: routesEnabled(),
+  logsAvailable: logsAvailable(),
+  sharing: !!(state.auth.publishing_open || state.auth.is_admin),
+});
+
 const CHEVRON_LEFT = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
 
-/** @param {{ pages: import('./pages.js').SettingsPage[], env: SettingsEnv, first: string }} props */
-function SettingsView({ pages, env, first }) {
+/** @param {{ pages: import('./pages.js').SettingsPage[], first: string }} props */
+function SettingsView({ pages, first }) {
   const phone = usePhone();
   const [tab, setTab] = useState(first);
+  // Read as the dialog opens and after a reset: a toggle inside it changes
+  // some of these, and the rows they decide stay put until then.
+  const [env, setEnv] = useState(readEnv);
+  // The header's Reset compares the page with its defaults, so any control
+  // that changed draws it again.
+  const [, setTouched] = useState(0);
+  // Controls read their value once, so a reset mounts the page anew.
+  const [resets, setResets] = useState(0);
+  const [undo, setUndo] = useState(/** @type {Undo | null} */ (null));
   // A page mounts on its first visit and then stays, so the admin pages fetch
   // nothing until opened and a half-filled form survives a look elsewhere.
   const seen = useRef(/** @type {Set<string>} */ (new Set()));
@@ -159,28 +168,51 @@ function SettingsView({ pages, env, first }) {
     enhanceSelectsIn(body.current);
     if (body.current) body.current.scrollTop = 0;
   }, [tab]);
+  // A reset draws the page's selects again, and stays where it was scrolled.
+  useEffect(() => { enhanceSelectsIn(body.current); }, [resets]);
   const current = /** @type {import('./pages.js').SettingsPage} */ (pages.find(p => p.name === tab));
+  const pagePrefs = preferencesOn(tab, env, phone);
+  const changed = pagePrefs.filter(p => p.get() !== p.def);
+  const redrawn = () => { setEnv(readEnv()); setResets((/** @type {number} */ n) => n + 1); };
+  const reset = () => {
+    const values = changed.map(p => ({ p, value: p.get() }));
+    values.forEach(({ p }) => p.set(p.def));
+    setUndo({ page: tab, values });
+    redrawn();
+  };
+  const undoReset = () => {
+    /** @type {Undo} */ (undo).values.forEach(({ p, value }) => p.set(value));
+    setUndo(null);
+    redrawn();
+  };
+  // One button in one place: after a reset it takes it back, until the page
+  // is changed again or left.
+  const undoable = undo && undo.page === tab;
+  const name = t(current.label);
   const lead = html`<div class="settings-lead">
-    ${phone && html`<button type="button" class="ui-button ui-button-quiet settings-back" ref=${back} aria-label=${t('nav.back')} onClick=${closeModal}>${CHEVRON_LEFT}</button>`}
-    <h2 class="ui-dialog-title">${phone ? t(current.label) : t('auth.settings')}</h2>
+    ${phone
+      ? html`<h2 class="ui-dialog-title"><button type="button" class="ui-button ui-button-quiet settings-back" ref=${back} aria-label=${t('nav.back') + ', ' + name} onClick=${closeModal}>${CHEVRON_LEFT}<span>${name}</span></button></h2>`
+      : html`<h2 class="ui-dialog-title settings-title">${t('auth.settings')}</h2><span class="settings-page-name">${name}</span>`}
+    ${(undoable || changed.length > 0) && html`<button type="button" class="ui-button ui-button-quiet settings-reset" onClick=${undoable ? undoReset : reset}>${t(undoable ? 'settings.undoReset' : 'settings.reset')}</button>`}
   </div>`;
   /** @type {(name: string, body: () => any) => any} */
   const panel = (name, body) => seen.current.has(name) &&
     html`<div key=${name} data-panel=${name} hidden=${name !== tab}>${body()}</div>`;
+  const touched = () => { setUndo(null); setTouched((/** @type {number} */ n) => n + 1); };
   return html`
     <${DialogHead} lead=${lead} />
     <div class="settings-cols" id="settings-body">
       ${!phone && html`<nav class="settings-nav" id="settings-nav" aria-label=${t('auth.settings')}>
         ${pages.map((p, i) => html`
           ${i > 0 && pages[i - 1].group !== p.group && html`<hr key=${p.group} />`}
-          <button type="button" key=${p.name} data-page=${p.name} aria-current=${p.name === tab ? 'page' : undefined} onClick=${() => setTab(p.name)}>
+          <button type="button" key=${p.name} data-page=${p.name} aria-current=${p.name === tab ? 'page' : undefined} onClick=${() => { setTab(p.name); setUndo(null); }}>
             ${t(p.label)}
           </button>`)}
       </nav>`}
-      <div class="ui-dialog-body" ref=${body}>
-        ${panel('general', () => html`<${GeneralPanel} env=${env} onLanguage=${pickLanguage} />`)}
-        ${panel('appearance', () => html`<${AppearancePanel} env=${env} />`)}
-        ${panel('map', () => html`<${MapPanel} />`)}
+      <div class="ui-dialog-body" ref=${body} onChange=${touched}>
+        ${panel('general', () => html`<${GeneralPanel} key=${resets} env=${env} onLanguage=${pickLanguage} />`)}
+        ${panel('appearance', () => html`<${AppearancePanel} key=${resets} env=${env} />`)}
+        ${panel('map', () => html`<${MapPanel} key=${resets} />`)}
         ${panel('lists', () => html`<${ListsPanel} env=${env} />`)}
         ${panel('account', () => html`<${AccountPanel} env=${env} onPasswordChanged=${() => setSessionsVersion((/** @type {number} */ n) => n + 1)} />`)}
         ${panel('security', () => html`<${SecurityPanel} sessionsVersion=${sessionsVersion} />`)}
@@ -324,7 +356,7 @@ function GeneralPanel({ env, onLanguage }) {
     <//>`}
     <${Section} title=${t('settings.general.languageUnits')}>
       <${SelectRow} id="s-language" label=${t('settings.general.language')} options=${LANGUAGES} initial=${getLanguage()} onPick=${onLanguage} />
-      <${ChoiceRow} name="units" label=${t('settings.general.units')} options=${[['imperial', t('settings.general.imperial')], ['metric', t('settings.general.metric')]]} initial=${getUnits()} onPick=${(/** @type {string} */ v) => setPref('units', v)} />
+      <${ChoiceRow} name="units" label=${t('settings.general.units')} options=${[['imperial', t('settings.general.imperial')], ['metric', t('settings.general.metric')]]} ...${choice('units')} />
     <//>`;
 }
 
@@ -373,6 +405,12 @@ const DEFAULT_SHOW = [
   ['s-def-planned', 'planned', 'showPlanned', 'settings.appearance.planned'],
 ];
 
+/** @param {string} status @param {string} stateKey @param {boolean} on */
+function setDefaultShow(status, stateKey, on) {
+  setPref('default-show-' + status, on ? 'true' : 'false');
+  /** @type {any} */ (state)[stateKey] = on;
+}
+
 /** @type {(id: string, key: string, label: string, initial: boolean, check?: boolean) => any} */
 const prefToggle = (id, key, label, initial, check = false) =>
   html`<${Toggle} check=${check} id=${id} label=${label} initial=${initial} onToggle=${(/** @type {boolean} */ on) => setSwitchPref(key, on)} />`;
@@ -381,42 +419,103 @@ const prefCheck = (/** @type {string} */ id, /** @type {string} */ key, /** @typ
 // The pages with route pictures, redrawn so a pick shows under Settings.
 const ROUTE_PICTURE_PAGES = ['#/routes', '#/history'];
 
+/**
+ * A preference as Settings handles it. `set` saves the value and applies it.
+ * @typedef {{ def: string, get: () => string, set: (v: string) => void }} Preference
+ */
+/** @typedef {{ page: string, values: { p: Preference, value: string }[] }} Undo */
+
+/** @type {(key: string, def: string, get: () => string, apply?: (v: string) => void) => Preference} */
+const saved = (key, def, get, apply) => ({ def, get, set: v => { setPref(key, v); if (apply) apply(v); } });
+
+// Those picked from a list of values.
+/** @type {Record<string, Preference>} */
+const CHOICES = {
+  units: saved('units', 'metric', getUnits),
+  theme: saved('theme', 'nord', getStoredTheme, v => applyTheme(v, getStoredMode())),
+  mode: saved('mode', 'system', getStoredMode, v => applyTheme(getStoredTheme(), v)),
+  'pin-style': saved('pin-style', 'ring', getPinStyle, () => refreshPlaceMarkerIcons()),
+  'marker-size': saved('marker-size', 'default', getMarkerSizeKey, () => refreshPlaceMarkerIcons()),
+  'route-weight': saved('route-weight', 'default', getTrailWeightKey, () => refreshTrailWeights()),
+  'place-cards': saved('place-cards', 'bottom', getPlaceCards),
+  'route-pictures': saved('route-pictures', 'muted', getRoutePictures, () => {
+    if (ROUTE_PICTURE_PAGES.includes((location.hash || '').split('?')[0])) wrappedRouter();
+  }),
+  'tile-layer': saved('tile-layer', BASE_LAYER_NAMES[0], getDefaultTileLayer, () => wrappedRouter()),
+  'tile-filter': saved('tile-filter', 'none', getTileFilter, applyTileFilter),
+};
+const choice = (/** @type {string} */ key) => ({ initial: CHOICES[key].get(), onPick: CHOICES[key].set });
+
+/** @type {(def: boolean, get: () => boolean, set: (on: boolean) => void) => Preference} */
+const onOff = (def, get, set) => ({ def: String(def), get: () => String(get()), set: v => set(v === 'true') });
+
+// What a reset of the page covers: what the page shows, but for the language,
+// since the page would turn into one the reader may not know.
+/** @param {string} page @param {SettingsEnv} env @param {boolean} phone @returns {Preference[]} */
+function preferencesOn(page, env, phone) {
+  /** @type {(on: boolean, prefs: Preference[]) => Preference[]} */
+  const when = (on, prefs) => (on ? prefs : []);
+  /** @type {(feat: string, def?: boolean) => Preference} */
+  const secondary = (feat, def = true) => onOff(def, () => featureVisible(feat), on => setSecondaryFeature(feat, on));
+  if (page === 'general') {
+    return [
+      ...when(env.placesAvailable, [onOff(true, placesEnabled, on => setMainFeature('places', on))]),
+      ...when(env.routesAvailable, [onOff(true, routesEnabled, on => setMainFeature('routes', on))]),
+      ...when(env.placesAvailable || env.routesAvailable, [secondary('history')]),
+      ...when(env.placesAvailable, [secondary('catalog'), secondary('countries', false)]),
+      ...when(env.logsAvailable, [secondary('logs', false)]),
+      ...when(!env.readOnly, OPTIONAL_FIELDS.map(([key]) => onOff(true, () => getShowField(key), on => setOptionalField(key, on)))),
+      CHOICES.units,
+    ];
+  }
+  if (page === 'appearance') {
+    return [
+      CHOICES.theme, CHOICES.mode, CHOICES['pin-style'], CHOICES['marker-size'], CHOICES['route-weight'],
+      ...when(env.placesAvailable, [onOff(true, getClusterPlaces, on => setSwitchPref('cluster-places', on))]),
+      ...when(phone, [CHOICES['place-cards']]),
+      ...when(env.routesAvailable, [CHOICES['route-pictures']]),
+    ];
+  }
+  if (page === 'map') {
+    return [
+      ...DEFAULT_SHOW.map(([, status, stateKey]) => onOff(true, () => getDefaultShow(status), on => setDefaultShow(status, stateKey, on))),
+      CHOICES['tile-layer'], CHOICES['tile-filter'],
+      onOff(true, getRememberView, on => setSwitchPref('remember-view', on)),
+      onOff(true, getShowTilePicker, on => setSwitchPref('tile-picker', on)),
+      onOff(true, getShowFilterPanel, on => setSwitchPref('map-filter', on)),
+      onOff(zoomControlsKey() === 'map-zoom', getShowZoomControls, on => setSwitchPref(zoomControlsKey(), on)),
+      onOff(true, getShowExpandButton, on => setSwitchPref('map-expand', on)),
+    ];
+  }
+  return [];
+}
+
 /** @param {{ env: SettingsEnv }} props */
 function AppearancePanel({ env }) {
   const phone = usePhone();
   return html`
     <${Section} title=${t('settings.appearance.theme')}>
-      <${SelectRow} id="s-theme" label=${t('settings.appearance.theme')} options=${THEMES.map(v => [v, THEME_LABELS[v] || v])} initial=${getStoredTheme()}
-          onPick=${(/** @type {string} */ v) => { setPref('theme', v); applyTheme(v, getStoredMode()); }} />
-      <${SelectRow} id="s-mode" label=${t('settings.appearance.mode')} options=${MODES.map(v => [v, t(MODE_LABELS[v])])} initial=${getStoredMode()}
-          onPick=${(/** @type {string} */ v) => { setPref('mode', v); applyTheme(getStoredTheme(), v); }} />
+      <${SelectRow} id="s-theme" label=${t('settings.appearance.theme')} options=${THEMES.map(v => [v, THEME_LABELS[v] || v])} ...${choice('theme')} />
+      <${SelectRow} id="s-mode" label=${t('settings.appearance.mode')} options=${MODES.map(v => [v, t(MODE_LABELS[v])])} ...${choice('mode')} />
     <//>
     <${Section} title=${t('settings.appearance.markers')}>
-      <${SelectRow} id="s-pin-style" label=${t('settings.appearance.pinStyle')} options=${[['dot', t('settings.appearance.pinDot')], ['tag', t('settings.appearance.pinFlag')], ['pin', t('settings.appearance.pinPin')], ['ring', t('settings.appearance.pinRing')]]} initial=${getPinStyle()}
-          onPick=${(/** @type {string} */ v) => { setPref('pin-style', v); refreshPlaceMarkerIcons(); }} />
+      <${SelectRow} id="s-pin-style" label=${t('settings.appearance.pinStyle')} options=${[['dot', t('settings.appearance.pinDot')], ['tag', t('settings.appearance.pinFlag')], ['pin', t('settings.appearance.pinPin')], ['ring', t('settings.appearance.pinRing')]]} ...${choice('pin-style')} />
       ${env.placesAvailable && prefToggle('s-cluster', 'cluster-places', t('settings.appearance.cluster'), getClusterPlaces())}
-      <${ChoiceRow} name="marker-size" label=${t('settings.appearance.markerSize')} options=${[['small', t('settings.appearance.small')], ['default', t('settings.appearance.default')], ['large', t('settings.appearance.large')]]} initial=${getMarkerSizeKey()}
-          onPick=${(/** @type {string} */ v) => { setPref('marker-size', v); refreshPlaceMarkerIcons(); }} />
-      <${ChoiceRow} name="route-weight" label=${t('settings.appearance.routeWeight')} options=${[['thin', t('settings.appearance.thin')], ['default', t('settings.appearance.default')], ['thick', t('settings.appearance.thick')]]} initial=${getTrailWeightKey()}
-          onPick=${(/** @type {string} */ v) => { setPref('route-weight', v); refreshTrailWeights(); }} />
-      ${phone && html`<${ChoiceRow} name="place-cards" label=${t('settings.appearance.placeCards')} options=${[['bottom', t('settings.appearance.cardsBottom')], ['pin', t('settings.appearance.cardsPin')]]} initial=${getPlaceCards()}
-          onPick=${(/** @type {string} */ v) => setPref('place-cards', v)} />`}
-      ${env.routesAvailable && html`<${SelectRow} id="s-route-pictures" label=${t('settings.appearance.routePictures')} options=${[['color', t('settings.appearance.picturesColor')], ['muted', t('settings.appearance.picturesMuted')], ['line', t('settings.appearance.picturesLine')]]} initial=${getRoutePictures()}
-          onPick=${(/** @type {string} */ v) => { setPref('route-pictures', v); if (ROUTE_PICTURE_PAGES.includes((location.hash || '').split('?')[0])) wrappedRouter(); }} />`}
+      <${ChoiceRow} name="marker-size" label=${t('settings.appearance.markerSize')} options=${[['small', t('settings.appearance.small')], ['default', t('settings.appearance.default')], ['large', t('settings.appearance.large')]]} ...${choice('marker-size')} />
+      <${ChoiceRow} name="route-weight" label=${t('settings.appearance.routeWeight')} options=${[['thin', t('settings.appearance.thin')], ['default', t('settings.appearance.default')], ['thick', t('settings.appearance.thick')]]} ...${choice('route-weight')} />
+      ${phone && html`<${ChoiceRow} name="place-cards" label=${t('settings.appearance.placeCards')} options=${[['bottom', t('settings.appearance.cardsBottom')], ['pin', t('settings.appearance.cardsPin')]]} ...${choice('place-cards')} />`}
+      ${env.routesAvailable && html`<${SelectRow} id="s-route-pictures" label=${t('settings.appearance.routePictures')} options=${[['color', t('settings.appearance.picturesColor')], ['muted', t('settings.appearance.picturesMuted')], ['line', t('settings.appearance.picturesLine')]]} ...${choice('route-pictures')} />`}
     <//>`;
 }
 
 function MapPanel() {
   return html`
     <${CheckSection} title=${t('settings.appearance.defaultVisibility')}>
-      ${DEFAULT_SHOW.map(([id, status, stateKey, label]) => html`<${Toggle} check key=${id} id=${id} label=${t(label)} initial=${getDefaultShow(status)}
-        onToggle=${(/** @type {boolean} */ on) => { setPref('default-show-' + status, on ? 'true' : 'false'); /** @type {any} */ (state)[stateKey] = on; }} />`)}
+      ${DEFAULT_SHOW.map(([id, status, stateKey, label]) => html`<${Toggle} check key=${id} id=${id} label=${t(label)} initial=${getDefaultShow(status)} onToggle=${(/** @type {boolean} */ on) => setDefaultShow(status, stateKey, on)} />`)}
     <//>
     <${Section} title=${t('settings.appearance.map')}>
-      <${SelectRow} id="s-tile" label=${t('settings.appearance.tileLayer')} options=${BASE_LAYER_NAMES.map(n => [n, n])} initial=${getDefaultTileLayer()}
-          onPick=${(/** @type {string} */ v) => { setPref('tile-layer', v); wrappedRouter(); }} />
-      <${SelectRow} id="s-tile-filter" label=${t('settings.appearance.tileStyle')} options=${[['none', t('settings.appearance.tileNone')], ['contrast', t('settings.appearance.tileContrast')], ['grayscale', t('settings.appearance.tileGrayscale')], ['muted', t('settings.appearance.tileMuted')], ['sepia', t('settings.appearance.tileSepia')]]} initial=${getTileFilter()}
-          onPick=${(/** @type {string} */ v) => { setPref('tile-filter', v); applyTileFilter(v); }} />
+      <${SelectRow} id="s-tile" label=${t('settings.appearance.tileLayer')} options=${BASE_LAYER_NAMES.map(n => [n, n])} ...${choice('tile-layer')} />
+      <${SelectRow} id="s-tile-filter" label=${t('settings.appearance.tileStyle')} options=${[['none', t('settings.appearance.tileNone')], ['contrast', t('settings.appearance.tileContrast')], ['grayscale', t('settings.appearance.tileGrayscale')], ['muted', t('settings.appearance.tileMuted')], ['sepia', t('settings.appearance.tileSepia')]]} ...${choice('tile-filter')} />
       ${prefToggle('s-remember-view', 'remember-view', t('settings.appearance.rememberView'), getRememberView())}
     <//>
     <${CheckSection} title=${t('settings.appearance.controls')}>

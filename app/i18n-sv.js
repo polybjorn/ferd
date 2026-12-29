@@ -87,6 +87,8 @@ export const TABLE = {
   'settings.tab.lists': 'Listor',
   'settings.tab.server': 'Server',
   'settings.tab.users': 'Användare',
+  'settings.reset': 'Återställ till standard',
+  'settings.undoReset': 'Ångra återställning',
   'settings.about.general': 'Funktioner, fält, språk, enheter',
   'settings.about.appearance': 'Tema, markörer, ruttlinjer',
   'settings.about.map': 'Kartlager, vad som visas, knappar',

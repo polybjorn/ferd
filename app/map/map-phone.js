@@ -123,7 +123,7 @@ export function openSearchView() {
       if (!vv) return;
       let low = vv.height;
       const onResize = function() {
-        if (!dialog.isConnected) { vv.removeEventListener('resize', onResize); return; }
+        if (!dialog.open) { vv.removeEventListener('resize', onResize); return; }
         if (vv.scale > 1.01) return;
         low = Math.min(low, vv.height);
         if (vv.height - low < 120) return;

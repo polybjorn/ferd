@@ -155,9 +155,16 @@ export function wrappedRouter() {
 // when the route was the first page loaded and has nothing in-app behind it.
 let inAppSteps = 0;
 const navBack = document.getElementById('nav-back');
-if (navBack) navBack.addEventListener('click', function() {
+function leaveRoute() {
   if (inAppSteps) history.back(); else location.hash = '#/routes';
-});
+}
+if (navBack) {
+  navBack.addEventListener('click', leaveRoute);
+  // The name beside the small arrow reads as part of it, so it goes back too.
+  document.querySelector('.nav-brand')?.addEventListener('click', function() {
+    if (navBack.getClientRects().length) leaveRoute();
+  });
+}
 window.addEventListener('hashchange', function() {
   inAppSteps++;
   state._navByHash = true;

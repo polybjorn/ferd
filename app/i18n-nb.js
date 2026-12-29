@@ -88,6 +88,8 @@ export const TABLE = {
   'settings.tab.lists': 'Lister',
   'settings.tab.server': 'Server',
   'settings.tab.users': 'Brukere',
+  'settings.reset': 'Tilbakestill til standard',
+  'settings.undoReset': 'Angre tilbakestilling',
   'settings.about.general': 'Funksjoner, felt, språk, enheter',
   'settings.about.appearance': 'Tema, markører, rutelinjer',
   'settings.about.map': 'Kartlag, hva som vises, knapper',

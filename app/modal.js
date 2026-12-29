@@ -94,6 +94,8 @@ phoneQuery.addEventListener('change', () => {
  */
 export function openModal(onMount, onClose, opts) {
   const root = document.getElementById('modal-root');
+  // Dialogs share element ids, so the last one goes before the next is drawn.
+  leaving.forEach(takeDown);
   const dialog = document.createElement('dialog');
   dialog.className = 'ui-dialog';
   /** @type {HTMLElement} */ (root).appendChild(dialog);
@@ -119,7 +121,7 @@ export function openModal(onMount, onClose, opts) {
     const i = modalStack.indexOf(entry);
     if (i === -1) return;
     modalStack.splice(i, 1);
-    dialog.remove();
+    leave(dialog);
     if (modalStack.length === 0) document.removeEventListener('keydown', escClose);
   });
   if (modalStack.length === 1) document.addEventListener('keydown', escClose);
@@ -145,8 +147,36 @@ export function closeTopModal() {
   const entry = modalStack.pop();
   if (!entry) return;
   if (modalStack.length === 0) document.removeEventListener('keydown', escClose);
-  if (entry.backdrop.open) entry.backdrop.close();
-  entry.backdrop.remove();
+  leave(entry.backdrop);
+}
+
+// Dialogs closed but still playing their way out. They are off the stack, so
+// nothing counts them as open.
+/** @type {Set<HTMLDialogElement>} */
+const leaving = new Set();
+
+/** @param {HTMLDialogElement} dialog */
+function takeDown(dialog) {
+  if (!leaving.delete(dialog)) return;
+  dialog.remove();
+  dialog.dispatchEvent(new Event('gone'));
+}
+
+// ui.css moves a closed dialog out where the browser can. The dialog goes
+// from the page once that has ended, or at once where nothing moves.
+/** @param {HTMLDialogElement} dialog */
+function leave(dialog) {
+  leaving.add(dialog);
+  dialog.inert = true;
+  // A drag leaves its own transition on the sheet. Settled before the close,
+  // so a dragged sheet goes on from where the finger let go.
+  dialog.style.transition = '';
+  void dialog.offsetHeight;
+  if (dialog.open) dialog.close();
+  dialog.style.transform = '';
+  const moves = dialog.getAnimations().map(a => a.finished);
+  if (moves.length) Promise.allSettled(moves).then(() => takeDown(dialog));
+  else takeDown(dialog);
 }
 
 // Public alias preserved for the many callers in this file.

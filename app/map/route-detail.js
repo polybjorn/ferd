@@ -1,4 +1,3 @@
-import { render } from 'preact';
 import {
   GPX_NS, ROUTE_COLOR, TRACK_COLORS, displayRegion, formatDistance, formatElevation,
   grpNum, setActiveTab, setCrumb, state,
@@ -11,7 +10,7 @@ import {
   STEADY_LINE, adjustTrailStrokes, applyNonScalingStroke, bindTrailStrokeMotion, fetchGpxText,
   parseGpxTracks, simplifyRouteForZoom,
 } from './route-layer.js';
-import { DIFFICULTIES, linkParts, shownDate } from './popups.js';
+import { DIFFICULTIES, PENCIL, linkParts, shownDate } from './popups.js';
 import { findRouteByKey, openEditTrailMetadataModal, routeIsMoving } from '../routes/route-meta.js';
 import { getTrailWeightFactor } from '../theme.js';
 import { wrappedRouter } from '../router.js';
@@ -184,7 +183,7 @@ export function renderTrailDetail(routeKey) {
 
   const color = ROUTE_COLOR;
 
-  // The meta panel, crumb and Edit button follow the store (RouteMeta, below);
+  // The meta panel and crumb follow the store (RouteMeta, below);
   // the map and graphs are built once for this route's GPX.
   // The old top stats bar is gone; stats live on the elevation header now.
   const navStatsEl = document.getElementById('nav-stats-dynamic');
@@ -295,6 +294,16 @@ export function renderTrailDetail(routeKey) {
     }
   });
   map.addControl(new ExpandControl());
+  const EditControl = L.Control.extend({
+    options: { position: 'bottomleft' },
+    onAdd: function() {
+      const div = L.DomUtil.create('div', 'leaflet-control');
+      mountExtra(vhtml`<${EditButton} routeKey=${routeKey} />`, div);
+      L.DomEvent.disableClickPropagation(div);
+      return div;
+    }
+  });
+  map.addControl(new EditControl());
 
   if (route.plannedFile && route.completed) {
     fetchGpxText(gpxUrlFor(route.plannedFile)).then(sched.live(function(/** @type {string} */ plannedText) {
@@ -550,10 +559,9 @@ function renderMultiTrack(map, route, sched) {
         // collapsible list of segments below. Clicking a segment swaps the
         // graph in place, marks the row active, and highlights that segment
         // on the map; clicking it again returns to the whole-route profile.
-        // The segment list is an absolute dropdown (out of flow) so opening
-        // it never changes the container height: that would resize the
-        // flex-grow map (a visible tile reload) and overflow the 70vh cap.
-        // Its first row is the whole route.
+        // Opening the list pushes the details below it down and holds the map
+        // at its height, since a resize is a visible tile reload. Its first
+        // row is the whole route.
         const hasElevation = !!route.hasElevation;
         mountExtra(vhtml`<${MultiElevation} tracks=${tracks} stats=${allStats} hasElevation=${hasElevation} />`, container);
 
@@ -616,6 +624,7 @@ function renderMultiTrack(map, route, sched) {
           activeSeg = i;
           if (listEl) listEl.querySelectorAll('.seg-row').forEach(function(r) {
             r.classList.toggle('active', segOf(r) === activeSeg);
+            r.setAttribute('aria-pressed', String(segOf(r) === activeSeg));
           });
           if (activeSeg === null) { setGraph(wholeFeat, ROUTE_COLOR, t('routeDetail.wholeRoute'), totalStats(allStats)); highlightSeg(null); }
           else {
@@ -632,9 +641,15 @@ function renderMultiTrack(map, route, sched) {
         const toggle = /** @type {HTMLElement} */ (document.getElementById('elev-seg-toggle'));
         toggle.addEventListener('click', function() {
           const opening = toggle.classList.contains('collapsed');
+          const layout = /** @type {HTMLElement} */ (toggle.closest('.detail-layout'));
+          if (opening) holdMap(layout);
           toggle.classList.toggle('collapsed', !opening);
           toggle.setAttribute('aria-expanded', String(opening));
-          if (listEl) listEl.classList.toggle('collapsed', !opening);
+          if (!listEl) return;
+          listEl.classList.toggle('collapsed', !opening);
+          // Let go only once the list is shut: until then the page is taller
+          // than the screen and the map would drop to its smallest height.
+          if (!opening) Promise.allSettled(listEl.getAnimations().map(a => a.finished)).then(() => releaseMap(layout));
         });
 
         const titleBar = document.getElementById('detail-elev-title');
@@ -698,7 +713,7 @@ function detailKeyInHash() {
 
 // The router unmounts this view, so calling it from one of the view's own
 // effects would tear the view down mid-flush and lose the new page's effects
-// (its Edit button). Rebuild once the flush is done.
+// with it. Rebuild once the flush is done.
 const rebuildLater = () => setTimeout(wrappedRouter, 0);
 
 /** @param {{ children?: any }} props */
@@ -708,9 +723,9 @@ const MOUNTAIN = vhtml`<${RowIcon}><path d="m8 3 4 8 5-5 5 15H2L8 3z"/><//>`;
 const LINK = vhtml`<${RowIcon}><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/><//>`;
 const EXTERNAL = vhtml`<${RowIcon}><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><//>`;
 
-// The detail page's metadata: the facts, tags and notes panel, the crumb and
-// the nav Edit button. They follow the store, so an edit redraws these and
-// leaves the map and graphs (built from the GPX) alone.
+// The detail page's metadata: the facts, tags and notes panel and the crumb.
+// They follow the store, so an edit redraws them and leaves the map and
+// graphs (built from the GPX) alone.
 /** @param {{ routeKey: string }} props */
 function RouteMeta({ routeKey }) {
   routes.value;
@@ -718,16 +733,7 @@ function RouteMeta({ routeKey }) {
   const last = useRef(found);
   if (found) last.current = found;
   const shown = found || last.current;
-  const canEdit = !!(state.auth && state.auth.authenticated) && !isReadOnly();
-  const cur = useRef(shown);
-  cur.current = shown;
   useEffect(() => { setCrumb(shown.route.name, true); }, [shown.route.name]);
-  useEffect(() => {
-    const nav = document.getElementById('nav-actions');
-    if (!nav || !canEdit) return;
-    render(vhtml`<${EditButton} onEdit=${() => openEditTrailMetadataModal(cur.current.route, cur.current.region.name)} />`, nav);
-    return () => render(null, nav);
-  }, [canEdit]);
   // Gone for good (deleted, or removed by a pull): leave the way the delete
   // flow always has, through the router's not-found view. A move is not that,
   // the edit form redirects to the new key.
@@ -758,9 +764,22 @@ function outOfSight(el) {
   return part.scrollHeight > part.clientHeight + 1 || part.scrollWidth > part.clientWidth + 1 ? 1 : 0;
 }
 
+// Something open below the map makes the page taller than the screen. The map
+// keeps the height it had and the page scrolls, since a resize would move it.
+/** @param {HTMLElement} layout */
+function holdMap(layout) {
+  const map = document.getElementById('map');
+  if (!map || layout.classList.contains('details-open')) return;
+  layout.style.setProperty('--map-held', map.getBoundingClientRect().height + 'px');
+  layout.classList.add('details-open');
+}
+/** @param {HTMLElement} layout */
+function releaseMap(layout) {
+  layout.classList.toggle('details-open', !!layout.querySelector('.route-fold.open, .elev-segments-list:not(.collapsed)'));
+}
+
 // One detail that is cut short until it is pressed. Each opens on its own, and
-// only a detail that is actually cut gets a button. The map keeps its height
-// meanwhile and the page scrolls, since a resize would move the map.
+// only a detail that is actually cut gets a button.
 /** @param {{ kind: string, icon?: any, children?: any }} props */
 function Fold({ kind, icon, children }) {
   const row = useRef(/** @type {HTMLElement | null} */ (null));
@@ -786,15 +805,11 @@ function Fold({ kind, icon, children }) {
   useLayoutEffect(() => {
     const layout = layoutEl();
     if (!open || !layout) return;
-    layout.classList.add('details-open');
-    return () => layout.classList.toggle('details-open', !!layout.querySelector('.route-fold.open'));
+    return () => releaseMap(layout);
   }, [open]);
   const toggle = () => {
     const layout = layoutEl();
-    const map = document.getElementById('map');
-    if (!open && layout && map && !layout.classList.contains('details-open')) {
-      layout.style.setProperty('--map-held', map.getBoundingClientRect().height + 'px');
-    }
+    if (!open && layout) holdMap(layout);
     setOpen(!open);
   };
   const word = t(open ? 'popup.less' : 'popup.more');
@@ -846,7 +861,7 @@ function RouteLoading() {
 function RouteDetailLayout({ routeKey, multi, hasElevation }) {
   let elevation;
   if (multi) {
-    elevation = vhtml`<div id="multi-elevation-container" class="elev-dropdown-host"></div>`;
+    elevation = vhtml`<div id="multi-elevation-container"></div>`;
   } else if (hasElevation) {
     // Single-track: same collapsible graph-title + graph as the
     // many-segment view, so single and multi look and behave alike.
@@ -938,26 +953,32 @@ function MultiElevation({ tracks, stats, hasElevation }) {
         <span class="elev-toggle-label" id="elev-toggle-label" dir="auto">${t('routeDetail.wholeRoute')}</span>
         ${tracks && vhtml`<span class="elev-toggle-count">${t('routeDetail.segmentCount', { count: tracks.length })}</span>`}
       </button>
-      ${tracks && stats && vhtml`<div class="elev-segments-list collapsed" id="elev-seg-list">
-        <div class="seg-row" data-seg="" style=${'--track-color:' + ROUTE_COLOR}>
+      ${tracks && stats && vhtml`<div class="elev-segments-list collapsed" id="elev-seg-list"><div class="seg-rows">
+        <button type="button" class="seg-row" data-seg="" style=${'--track-color:' + ROUTE_COLOR}>
           <span class="seg-num"></span><span class="color-dot"></span>
           <span class="seg-name">${t('routeDetail.wholeRoute')}</span>
           <span class="seg-stat"><${StatParts} dist=${total.distance} gain=${gainIfAny(total.gain)} /></span>
-        </div>
+        </button>
         ${tracks.map((track, i) => {
           const { num, name } = partName(track, i);
-          return vhtml`<div class="seg-row" data-seg=${i} style=${'--track-color:' + TRACK_COLORS[i % TRACK_COLORS.length]}>
+          return vhtml`<button type="button" class="seg-row" data-seg=${i} style=${'--track-color:' + TRACK_COLORS[i % TRACK_COLORS.length]}>
             <span class="seg-num">${num || String(i + 1).padStart(padW, '0')}</span><span class="color-dot"></span>
             <span class="seg-name" dir="auto">${name}</span>
             <span class="seg-stat"><${StatParts} dist=${stats[i].distance} gain=${gainIfAny(stats[i].gain)} /></span>
-          </div>`;
-        })}</div>`}
+          </button>`;
+        })}</div></div>`}
     </div>`;
 }
 
-/** @param {{ onEdit: () => void }} props */
-function EditButton({ onEdit }) {
-  return vhtml`<button type="button" id="route-edit-btn" class="nav-action-btn" onClick=${(/** @type {Event} */ e) => { e.preventDefault(); onEdit(); }}>${t('routeDetail.edit')}</button>`;
+/** @param {{ routeKey: string }} props */
+function EditButton({ routeKey }) {
+  routes.value;
+  if (!(state.auth && state.auth.authenticated) || isReadOnly()) return null;
+  const edit = () => {
+    const found = findRouteByKey(routeKey);
+    if (found) openEditTrailMetadataModal(found.route, found.region.name);
+  };
+  return vhtml`<button type="button" id="route-edit-btn" class="map-edit-btn" onClick=${edit}>${PENCIL}${t('routeDetail.edit')}</button>`;
 }
 
 // The expand-map control's two icons; CSS shows the one for its state.

@@ -564,9 +564,8 @@ a:not([class]):hover { text-decoration: underline; }
     height: 100dvh;
     padding-bottom: calc(var(--ui-bottom-bar-space) + var(--ui-space-6));
   }
-  /* The bar's Add takes over from the nav's. A route's Edit stays in its
-     header. */
-  body:not([data-view="route"]) .nav-actions { display: none; }
+  /* The bar's Add takes over from the nav's. */
+  .nav-actions { display: none; }
 
   #app > #map .leaflet-bottom { bottom: var(--ui-bottom-bar-space); }
   /* bar-motion.js sets bar-away while the content moves. The map runs under
@@ -649,6 +648,8 @@ body.nav-float.map-chrome-hidden #map .leaflet-top { top: 0; }
   body.nav-float #nav-brand-text,
   body.nav-float #nav-crumb::before { display: none; }
   body.nav-float #nav-crumb { color: var(--text); }
+  /* The name goes back as well, so it is as tall as the arrow to press. */
+  body.nav-float .nav-brand { line-height: 36px; cursor: pointer; }
 }
 
 /* Catalog updates wait: on the Settings item, and on their row in its page. */

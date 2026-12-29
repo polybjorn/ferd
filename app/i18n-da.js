@@ -87,6 +87,8 @@ export const TABLE = {
   'settings.tab.lists': 'Lister',
   'settings.tab.server': 'Server',
   'settings.tab.users': 'Brugere',
+  'settings.reset': 'Nulstil til standard',
+  'settings.undoReset': 'Fortryd nulstilling',
   'settings.about.general': 'Funktioner, felter, sprog, enheder',
   'settings.about.appearance': 'Tema, markører, rutelinjer',
   'settings.about.map': 'Kortlag, hvad der vises, knapper',

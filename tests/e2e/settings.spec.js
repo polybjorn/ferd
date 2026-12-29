@@ -196,9 +196,44 @@ test('a phone goes from the list of pages to a page and back', async ({ page, ba
   const back = page.locator('.settings-back');
   await expect(back).toBeFocused();
   await expect(page.locator('.ui-dialog-close'), 'the arrow is the one way out').toBeHidden();
-  await back.click();
+  await back.getByText('Map').click();
   await expect(page.locator('.settings-nav [data-page="map"]')).toBeFocused();
   await expect(page.locator('#settings-body')).toHaveCount(0);
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('a page goes back to its defaults, and the same button takes that back', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+  await openSettings(page, '');
+  const reset = page.locator('.settings-reset');
+  const goTo = async (/** @type {string} */ name) => {
+    if (isPhone(info) && await page.locator('.settings-back').count()) await page.locator('.settings-back').click();
+    await page.locator(`.settings-nav:visible [data-page="${name}"]`).click();
+    await expect(page.locator(`#settings-body [data-panel="${name}"]`)).toBeVisible();
+  };
+  for (const name of ['general', 'appearance', 'map']) {
+    await goTo(name);
+    await expect(reset, `a new account has the defaults on ${name}`).toHaveCount(0);
+  }
+
+  await goTo('general');
+  const routes = page.getByRole('group', { name: 'Show in Ferd' }).getByRole('checkbox', { name: 'Routes' });
+  await routes.click();
+  await expect(reset).toHaveText('Reset to defaults');
+  await reset.click();
+  await expect(routes).toBeChecked();
+  await expect(reset).toHaveText('Undo reset');
+  await expect(reset).toBeFocused();
+  await reset.click();
+  await expect(routes).not.toBeChecked();
+  await reset.click();
+  await expect(routes).toBeChecked();
+  await goTo('map');
+  await goTo('general');
+  await expect(reset, 'leaving the page settles the reset').toHaveCount(0);
 
   expect(fenced.external).toEqual([]);
   expect(fenced.errors).toEqual([]);

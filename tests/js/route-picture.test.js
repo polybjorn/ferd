@@ -32,6 +32,14 @@ test('an outline keeps each segment apart and needs two points', () => {
   assert.match(o.start, /^M[\d.]+ [\d.]+h/);
 });
 
+test('a route of several tracks is split by track, two segments of one staying together', () => {
+  const o = ctx.trackOutline([haugesund, [at(59.46, 5.3), at(59.47, 5.31)], [at(59.48, 5.3), at(59.49, 5.31)]], [0, 0, 2]);
+  assert.equal(o.parts.map(p => p.track).join(), '0,2');
+  assert.equal(o.parts[0].d.match(/M/g).length, 2);
+  assert.equal(o.parts.map(p => p.d).join(''), o.d);
+  assert.equal(ctx.trackOutline([haugesund]).parts.length, 1);
+});
+
 test('the whole track lies inside the picture in every view', () => {
   const o = ctx.trackOutline([haugesund]);
   for (const view of ['compact', 'gallery']) {

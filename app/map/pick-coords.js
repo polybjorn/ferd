@@ -2,6 +2,7 @@ import { state } from '../core.js';
 import { t } from '../i18n.js';
 import { openAddModal } from '../lazy-open.js';
 import { openSearchView } from './map-phone.js';
+import { modalStack } from '../modal.js';
 
 // onPick is called with the chosen latlng. If omitted, the default
 // behavior opens the Add modal pre-filled with those coordinates.
@@ -41,7 +42,7 @@ export function enterPickCoordsMode(onPick) {
 document.addEventListener('keydown', function(e) {
   if (e.key !== ' ' && e.code !== 'Space') return;
   if (!state.currentMap) return;
-  if (/** @type {HTMLElement} */ (document.getElementById('modal-root')).children.length) return;
+  if (modalStack.length) return;
   const t = /** @type {HTMLElement} */ (e.target);
   const tag = t && t.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
@@ -56,7 +57,7 @@ document.addEventListener('keydown', function(e) {
 document.addEventListener('keydown', function(e) {
   if (e.key !== 's' && e.key !== 'S') return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (/** @type {HTMLElement} */ (document.getElementById('modal-root')).children.length) return;
+  if (modalStack.length) return;
   const t = /** @type {HTMLElement} */ (e.target);
   const tag = t && t.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
@@ -111,7 +112,7 @@ document.addEventListener('pointerdown', function(e) { lastPointerType = e.point
 document.addEventListener('contextmenu', function(e) {
   if (lastPointerType !== 'touch' && lastPointerType !== 'pen') return;
   if (!state.currentMap) return;
-  if (/** @type {HTMLElement} */ (document.getElementById('modal-root')).children.length) return;
+  if (modalStack.length) return;
   const t = /** @type {HTMLElement} */ (e.target);
   if (!t.closest('.leaflet-container')) return;
   if (t.closest('.leaflet-marker-icon, .leaflet-control, .leaflet-popup, .map-panel')) return;
