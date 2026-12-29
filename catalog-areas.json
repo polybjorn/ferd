@@ -1,5 +1,54 @@
 [
   {
+    "name": "Aldabra Atoll",
+    "relation": 13904477,
+    "country": "Seychelles",
+    "note": "Raised coral atoll with giant tortoises",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Aldabra"
+    ]
+  },
+  {
+    "name": "Alejandro de Humboldt National Park",
+    "relation": 2822775,
+    "country": "Cuba",
+    "local_name": "Parque Nacional Alejandro de Humboldt",
+    "note": "Rainforest in eastern Cuba, rich in endemics",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Alejandro_de_Humboldt_National_Park"
+    ]
+  },
+  {
+    "name": "Anavilhanas National Park",
+    "relation": 3425635,
+    "country": "Brazil",
+    "local_name": "Parque Nacional de Anavilhanas",
+    "note": "River island maze on the Rio Negro",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Anavilhanas_National_Park"
+    ]
+  },
+  {
+    "name": "Andohahela National Park",
+    "relation": 4242110,
+    "country": "Madagascar",
+    "local_name": "Parc national d'Andohahela",
+    "note": "From rainforest to spiny forest in the southeast",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Andohahela_National_Park"
+    ]
+  },
+  {
+    "name": "Andringitra National Park",
+    "relation": 21656798,
+    "country": "Madagascar",
+    "local_name": "Parc national d'Andringitra",
+    "note": "Granite massif with Pic Boby",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Andringitra_National_Park"
+    ]
+  },
+  {
     "name": "Anárjohka National Park",
     "relation": 225600,
     "country": "Norway",
@@ -7,6 +56,43 @@
     "note": "Finnmark wilderness bordering Finland's Lemmenjoki park",
     "sources": [
       "https://en.wikipedia.org/wiki/Anárjohka_National_Park"
+    ]
+  },
+  {
+    "name": "Aïr and Ténéré National Nature Reserve",
+    "relation": 14932422,
+    "country": "Niger",
+    "local_name": "Réserve naturelle nationale de l'Aïr et du Ténéré",
+    "note": "Saharan mountains and dunes",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Aïr_and_Ténéré_National_Nature_Reserve"
+    ]
+  },
+  {
+    "name": "Badingilo National Park",
+    "relation": 2314986,
+    "country": "South Sudan",
+    "note": "Grassland on the white-eared kob migration",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Bandingilo_National_Park"
+    ]
+  },
+  {
+    "name": "Bale Mountains National Park",
+    "relation": 3308124,
+    "country": "Ethiopia",
+    "note": "High moorland, home of the Ethiopian wolf",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Bale_Mountains_National_Park"
+    ]
+  },
+  {
+    "name": "Barberton Makhonjwa Mountains",
+    "relation": 18849064,
+    "country": "South Africa",
+    "note": "Some of the oldest exposed rocks on Earth",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Makhonjwa_Mountains"
     ]
   },
   {
@@ -20,6 +106,15 @@
     ]
   },
   {
+    "name": "Boma National Park",
+    "relation": 2315387,
+    "country": "South Sudan",
+    "note": "Savanna crossed by a great antelope migration",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Boma_National_Park"
+    ]
+  },
+  {
     "name": "Breheimen National Park",
     "relation": 419515,
     "country": "Norway",
@@ -27,6 +122,15 @@
     "note": "Glaciers and mountains in Innlandet and Vestland",
     "sources": [
       "https://en.wikipedia.org/wiki/Breheimen_National_Park"
+    ]
+  },
+  {
+    "name": "Bwindi Impenetrable National Park",
+    "relation": 934542,
+    "country": "Uganda",
+    "note": "Montane forest with mountain gorillas",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Bwindi_Impenetrable_National_Park"
     ]
   },
   {
@@ -46,6 +150,146 @@
     "note": "Largest national park in the UK, in the Scottish Highlands",
     "sources": [
       "https://en.wikipedia.org/wiki/Cairngorms_National_Park"
+    ]
+  },
+  {
+    "name": "Calakmul Biosphere Reserve",
+    "relation": 17351113,
+    "country": "Mexico",
+    "local_name": "Reserva de la Biósfera Calakmul",
+    "note": "Tropical forest around the Maya city",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Calakmul_Biosphere_Reserve"
+    ]
+  },
+  {
+    "name": "Canaima National Park",
+    "relation": 3418408,
+    "country": "Venezuela",
+    "local_name": "Parque Nacional Canaima",
+    "note": "Table mountains and Angel Falls",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Canaima_National_Park"
+    ]
+  },
+  {
+    "name": "Cavernas do Peruaçu National Park",
+    "relation": 2633683,
+    "country": "Brazil",
+    "local_name": "Parque Nacional Cavernas do Peruaçu",
+    "note": "Canyon and caves with rock art",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Cavernas_do_Peruaçu_National_Park"
+    ]
+  },
+  {
+    "name": "Central Suriname Nature Reserve",
+    "relation": 7146620,
+    "country": "Suriname",
+    "local_name": "Centraal Suriname Natuurreservaat",
+    "note": "Untouched rainforest and granite domes",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Central_Suriname_Nature_Reserve"
+    ]
+  },
+  {
+    "name": "Chapada dos Veadeiros National Park",
+    "relation": 7681461,
+    "country": "Brazil",
+    "local_name": "Parque Nacional da Chapada dos Veadeiros",
+    "note": "Cerrado plateau with waterfalls",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Chapada_dos_Veadeiros_National_Park"
+    ]
+  },
+  {
+    "name": "Chiribiquete National Park",
+    "relation": 6637001,
+    "country": "Colombia",
+    "local_name": "Parque Nacional Natural Sierra de Chiribiquete",
+    "note": "Amazon table mountains with rock paintings",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Chiribiquete_National_Park"
+    ]
+  },
+  {
+    "name": "Chirripó National Park",
+    "relation": 10313715,
+    "country": "Costa Rica",
+    "local_name": "Parque Nacional Chirripó",
+    "note": "Costa Rica's highest peak",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Chirripó_National_Park"
+    ]
+  },
+  {
+    "name": "Cocos Island National Park",
+    "relation": 6195069,
+    "country": "Costa Rica",
+    "local_name": "Parque Nacional Isla del Coco",
+    "note": "Remote Pacific island known for sharks",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Cocos_Island"
+    ]
+  },
+  {
+    "name": "Coiba National Park",
+    "relation": 19362170,
+    "country": "Panama",
+    "local_name": "Parque Nacional Coiba",
+    "note": "Pacific island and marine park",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Coiba"
+    ]
+  },
+  {
+    "name": "Comoé National Park",
+    "relation": 9450443,
+    "country": "Ivory Coast",
+    "local_name": "Parc National de la Comoé",
+    "note": "Savanna and gallery forest along the Comoé",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Comoé_National_Park"
+    ]
+  },
+  {
+    "name": "Darién National Park",
+    "relation": 3256775,
+    "country": "Panama",
+    "local_name": "Parque Nacional Darién",
+    "note": "Rainforest on the Colombian border",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Darién_National_Park"
+    ]
+  },
+  {
+    "name": "Descobrimento National Park",
+    "relation": 2639410,
+    "country": "Brazil",
+    "local_name": "Parque Nacional do Descobrimento",
+    "note": "Atlantic Forest on Bahia's Discovery Coast",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Descobrimento_National_Park"
+    ]
+  },
+  {
+    "name": "Dja Faunal Reserve",
+    "relation": 1187248,
+    "country": "Cameroon",
+    "local_name": "Réserve de Faune du Dja",
+    "note": "Rainforest almost encircled by the Dja River",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Dja_Faunal_Reserve"
+    ]
+  },
+  {
+    "name": "Djoudj National Bird Sanctuary",
+    "relation": 5344007,
+    "country": "Senegal",
+    "local_name": "Parc National des Oiseaux du Djoudj",
+    "note": "Senegal delta wetland for migrating birds",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Djoudj_National_Bird_Sanctuary"
     ]
   },
   {
@@ -69,6 +313,26 @@
     ]
   },
   {
+    "name": "El Pinacate and Gran Desierto de Altar Biosphere Reserve",
+    "relation": 7575970,
+    "country": "Mexico",
+    "local_name": "Reserva de la Biosfera El Pinacate y Gran Desierto de Altar",
+    "note": "Volcanic craters and dunes in Sonora",
+    "sources": [
+      "https://en.wikipedia.org/wiki/El_Pinacate_y_Gran_Desierto_de_Altar_Biosphere_Reserve"
+    ]
+  },
+  {
+    "name": "Emas National Park",
+    "relation": 2525280,
+    "country": "Brazil",
+    "local_name": "Parque Nacional das Emas",
+    "note": "Cerrado grassland with rheas and maned wolves",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Emas_National_Park"
+    ]
+  },
+  {
     "name": "Femundsmarka National Park",
     "relation": 13346761,
     "country": "Norway",
@@ -76,6 +340,16 @@
     "note": "Lakes and marshes beside Lake Femunden",
     "sources": [
       "https://en.wikipedia.org/wiki/Femundsmarka_National_Park"
+    ]
+  },
+  {
+    "name": "Fernando de Noronha Marine National Park",
+    "relation": 13934492,
+    "country": "Brazil",
+    "local_name": "Parque Nacional Marinho de Fernando de Noronha",
+    "note": "Atlantic islands with dolphins and reefs",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Fernando_de_Noronha"
     ]
   },
   {
@@ -119,6 +393,45 @@
     ]
   },
   {
+    "name": "Galápagos National Park",
+    "relation": 447664,
+    "country": "Ecuador",
+    "local_name": "Parque Nacional Galápagos",
+    "note": "The islands behind Darwin's theory",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Galápagos_National_Park"
+    ]
+  },
+  {
+    "name": "Garamba National Park",
+    "relation": 401345,
+    "country": "Democratic Republic of the Congo",
+    "local_name": "Parc National de la Garamba",
+    "note": "Savanna with elephants and giraffes",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Garamba_National_Park"
+    ]
+  },
+  {
+    "name": "Great Himalayan National Park",
+    "relation": 8815513,
+    "country": "India",
+    "note": "Himalayan valleys in Himachal Pradesh",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Great_Himalayan_National_Park"
+    ]
+  },
+  {
+    "name": "Guanacaste Conservation Area",
+    "relation": 12209656,
+    "country": "Costa Rica",
+    "local_name": "Área de Conservación Guanacaste",
+    "note": "Dry forest to cloud forest and coast",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Area_de_Conservación_Guanacaste_World_Heritage_Site"
+    ]
+  },
+  {
     "name": "Hallingskarvet National Park",
     "relation": 13357361,
     "country": "Norway",
@@ -136,6 +449,95 @@
     "note": "Mountain plateau with Europe's largest wild reindeer herd",
     "sources": [
       "https://en.wikipedia.org/wiki/Hardangervidda_National_Park"
+    ]
+  },
+  {
+    "name": "Huascarán National Park",
+    "relation": 3805257,
+    "country": "Peru",
+    "local_name": "Parque Nacional Huascarán",
+    "note": "The Cordillera Blanca and Peru's highest peak",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Huascarán_National_Park"
+    ]
+  },
+  {
+    "name": "Ichkeul National Park",
+    "relation": 8307763,
+    "country": "Tunisia",
+    "local_name": "الحديقة الوطنية بإشكل",
+    "note": "Lake and marshes for wintering waterbirds",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Lake_Ichkeul"
+    ]
+  },
+  {
+    "name": "Iguazú National Park",
+    "relation": 3519998,
+    "country": "Argentina",
+    "local_name": "Parque Nacional Iguazú",
+    "note": "Argentine side of the Iguazu Falls",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Iguazú_National_Park"
+    ]
+  },
+  {
+    "name": "Iguaçu National Park",
+    "relation": 2639206,
+    "country": "Brazil",
+    "local_name": "Parque Nacional do Iguaçu",
+    "note": "Brazilian side of the Iguazu Falls",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Iguaçu_National_Park"
+    ]
+  },
+  {
+    "name": "Ischigualasto and Talampaya Natural Parks",
+    "relation": 8785216,
+    "country": "Argentina",
+    "local_name": "Parques Naturales de Ischigualasto y Talampaya",
+    "note": "Triassic fossils and red rock canyons",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ischigualasto_Provincial_Park"
+    ]
+  },
+  {
+    "name": "iSimangaliso Wetland Park",
+    "relation": 2844183,
+    "country": "South Africa",
+    "note": "Lakes, dunes and coast with hippos",
+    "sources": [
+      "https://en.wikipedia.org/wiki/ISimangaliso_Wetland_Park"
+    ]
+  },
+  {
+    "name": "Ivindo National Park",
+    "relation": 12335567,
+    "country": "Gabon",
+    "local_name": "Parc national d'Ivindo",
+    "note": "Rainforest rivers and the Kongou Falls",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ivindo_National_Park"
+    ]
+  },
+  {
+    "name": "Jaú National Park",
+    "relation": 3425638,
+    "country": "Brazil",
+    "local_name": "Parque Nacional do Jaú",
+    "note": "Blackwater river basin in the Amazon",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Jaú_National_Park"
+    ]
+  },
+  {
+    "name": "Jiuzhaigou Valley",
+    "relation": 7516592,
+    "country": "China",
+    "local_name": "九寨沟",
+    "note": "Turquoise lakes and waterfalls in Sichuan",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Jiuzhaigou"
     ]
   },
   {
@@ -179,6 +581,72 @@
     ]
   },
   {
+    "name": "Kahuzi-Biéga National Park",
+    "relation": 404447,
+    "country": "Democratic Republic of the Congo",
+    "local_name": "Parc National de Kahuzi-Biega",
+    "note": "Forest with eastern lowland gorillas",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Kahuzi-Biéga_National_Park"
+    ]
+  },
+  {
+    "name": "Kaziranga National Park",
+    "relation": 9483703,
+    "country": "India",
+    "note": "Floodplain with the one-horned rhinoceros",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Kaziranga_National_Park"
+    ]
+  },
+  {
+    "name": "Keoladeo National Park",
+    "relation": 15743640,
+    "country": "India",
+    "note": "Bird wetland at Bharatpur",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Keoladeo_National_Park"
+    ]
+  },
+  {
+    "name": "Khangchendzonga National Park",
+    "relation": 3895850,
+    "country": "India",
+    "note": "Peaks and glaciers around Kangchenjunga",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Khangchendzonga_National_Park"
+    ]
+  },
+  {
+    "name": "Kilimanjaro National Park",
+    "relation": 20640966,
+    "country": "Tanzania",
+    "note": "Africa's highest mountain",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Kilimanjaro_National_Park"
+    ]
+  },
+  {
+    "name": "La Amistad International Park (Costa Rica)",
+    "relation": 10313716,
+    "country": "Costa Rica",
+    "local_name": "Parque Internacional La Amistad",
+    "note": "Talamanca mountain forest",
+    "sources": [
+      "https://en.wikipedia.org/wiki/La_Amistad_International_Park"
+    ]
+  },
+  {
+    "name": "La Amistad International Park (Panama)",
+    "relation": 10313717,
+    "country": "Panama",
+    "local_name": "Parque Internacional La Amistad",
+    "note": "Talamanca mountain forest",
+    "sources": [
+      "https://en.wikipedia.org/wiki/La_Amistad_International_Park"
+    ]
+  },
+  {
     "name": "Lake District National Park",
     "relation": 287917,
     "country": "United Kingdom",
@@ -198,6 +666,16 @@
     ]
   },
   {
+    "name": "Lençóis Maranhenses National Park",
+    "relation": 7458131,
+    "country": "Brazil",
+    "local_name": "Parque Nacional dos Lençóis Maranhenses",
+    "note": "White dunes with rainwater lagoons",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Lençóis_Maranhenses_National_Park"
+    ]
+  },
+  {
     "name": "Lierne National Park",
     "relation": 13346736,
     "country": "Norway",
@@ -205,6 +683,16 @@
     "note": "Park in Trøndelag along the Swedish border",
     "sources": [
       "https://en.wikipedia.org/wiki/Lierne_National_Park"
+    ]
+  },
+  {
+    "name": "Lobéké National Park",
+    "relation": 12334810,
+    "country": "Cameroon",
+    "local_name": "Parc National de Lobéké",
+    "note": "Rainforest in the Sangha Trinational",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Lobéké_National_Park"
     ]
   },
   {
@@ -228,6 +716,46 @@
     ]
   },
   {
+    "name": "Lopé National Park",
+    "relation": 5853893,
+    "country": "Gabon",
+    "local_name": "Parc national de la Lopé",
+    "note": "Savanna and rainforest with rock engravings",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Lopé_National_Park"
+    ]
+  },
+  {
+    "name": "Los Alerces National Park",
+    "relation": 2620953,
+    "country": "Argentina",
+    "local_name": "Parque Nacional Los Alerces",
+    "note": "Ancient alerce trees and glacial lakes",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Los_Alerces_National_Park"
+    ]
+  },
+  {
+    "name": "Los Glaciares National Park",
+    "relation": 3642560,
+    "country": "Argentina",
+    "local_name": "Parque Nacional Los Glaciares",
+    "note": "Perito Moreno Glacier and Fitz Roy",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Los_Glaciares_National_Park"
+    ]
+  },
+  {
+    "name": "Los Katíos National Park",
+    "relation": 10377668,
+    "country": "Colombia",
+    "local_name": "Parque Nacional Natural Los Katíos",
+    "note": "Rainforest and wetland next to Darién",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Los_Katíos_National_Park"
+    ]
+  },
+  {
     "name": "Láhko National Park",
     "relation": 3359847,
     "country": "Norway",
@@ -238,6 +766,112 @@
     ]
   },
   {
+    "name": "Machu Picchu Historic Sanctuary",
+    "relation": 3891114,
+    "country": "Peru",
+    "local_name": "Santuario Histórico de Machu Picchu",
+    "note": "Cloud forest around the Inca citadel",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Historic_Sanctuary_of_Machu_Picchu"
+    ]
+  },
+  {
+    "name": "Malpelo Fauna and Flora Sanctuary",
+    "relation": 13958890,
+    "country": "Colombia",
+    "local_name": "Santuario de Fauna y Flora Malpelo",
+    "note": "Pacific marine reserve known for sharks",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Malpelo_Island"
+    ]
+  },
+  {
+    "name": "Mana Pools National Park",
+    "relation": 6182892,
+    "country": "Zimbabwe",
+    "note": "Zambezi floodplain with elephants",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Mana_Pools_National_Park"
+    ]
+  },
+  {
+    "name": "Manovo-Gounda St. Floris National Park",
+    "relation": 14080130,
+    "country": "Central African Republic",
+    "local_name": "Parc National du Manovo-Gounda St. Floris",
+    "note": "Savanna and floodplains in the north",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Manovo-Gounda_St._Floris_National_Park"
+    ]
+  },
+  {
+    "name": "Manu National Park",
+    "relation": 11256967,
+    "country": "Peru",
+    "local_name": "Parque Nacional del Manu",
+    "note": "From Andean grassland to Amazon rainforest",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Manu_National_Park"
+    ]
+  },
+  {
+    "name": "Masoala National Park",
+    "relation": 106763,
+    "country": "Madagascar",
+    "local_name": "Parc National de Masoala",
+    "note": "Rainforest and reefs on a northeast peninsula",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Masoala_National_Park"
+    ]
+  },
+  {
+    "name": "Monarch Butterfly Biosphere Reserve",
+    "relation": 936172,
+    "country": "Mexico",
+    "local_name": "Reserva de la Biosfera Mariposa Monarca",
+    "note": "Wintering forests of the monarch butterfly",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Monarch_Butterfly_Biosphere_Reserve"
+    ]
+  },
+  {
+    "name": "Moremi Game Reserve",
+    "relation": 13979637,
+    "country": "Botswana",
+    "note": "Wildlife reserve in the Okavango Delta",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Moremi_Game_Reserve"
+    ]
+  },
+  {
+    "name": "Morne Trois Pitons National Park",
+    "relation": 19350192,
+    "country": "Dominica",
+    "note": "Volcanic peaks and the Boiling Lake",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Morne_Trois_Pitons_National_Park"
+    ]
+  },
+  {
+    "name": "Mosi-oa-Tunya National Park",
+    "relation": 9387624,
+    "country": "Zambia",
+    "note": "Zambian side of Victoria Falls",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Mosi-oa-Tunya_National_Park"
+    ]
+  },
+  {
+    "name": "Mount Nimba Strict Nature Reserve",
+    "relation": 21148160,
+    "country": "Guinea",
+    "local_name": "Réserve naturelle intégrale du Mont Nimba",
+    "note": "Mountain ridge on the Ivorian border",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Mount_Nimba_Strict_Nature_Reserve"
+    ]
+  },
+  {
     "name": "Møysalen National Park",
     "relation": 241698,
     "country": "Norway",
@@ -245,6 +879,44 @@
     "note": "Coastal alpine landscape on the island of Hinnøya",
     "sources": [
       "https://en.wikipedia.org/wiki/Møysalen_National_Park"
+    ]
+  },
+  {
+    "name": "Namib-Naukluft National Park",
+    "relation": 4150085,
+    "country": "Namibia",
+    "note": "Red dunes of the Namib and Sossusvlei",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Namib-Naukluft_National_Park"
+    ]
+  },
+  {
+    "name": "Ngorongoro Conservation Area",
+    "relation": 21319325,
+    "country": "Tanzania",
+    "note": "Volcanic crater full of wildlife",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ngorongoro_Conservation_Area"
+    ]
+  },
+  {
+    "name": "Niokolo-Koba National Park",
+    "relation": 3213964,
+    "country": "Senegal",
+    "local_name": "Parc National du Niokolo-Koba",
+    "note": "Savanna and forest along the Gambia River",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Niokolo-Koba_National_Park"
+    ]
+  },
+  {
+    "name": "Noel Kempff Mercado National Park",
+    "relation": 421231,
+    "country": "Bolivia",
+    "local_name": "Parque Nacional Noel Kempff Mercado",
+    "note": "The Huanchaca plateau and its waterfalls",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Noel_Kempff_Mercado_National_Park"
     ]
   },
   {
@@ -268,6 +940,83 @@
     ]
   },
   {
+    "name": "Nouabalé-Ndoki National Park",
+    "relation": 12416802,
+    "country": "Republic of the Congo",
+    "local_name": "Parc National de Nouabalé-Ndoki",
+    "note": "Rainforest in the Sangha Trinational",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Nouabalé-Ndoki_National_Park"
+    ]
+  },
+  {
+    "name": "Nyerere National Park",
+    "relation": 14784881,
+    "country": "Tanzania",
+    "note": "Rufiji River wilderness, once part of Selous",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Nyerere_National_Park"
+    ]
+  },
+  {
+    "name": "Nyungwe National Park",
+    "relation": 1707121,
+    "country": "Rwanda",
+    "note": "Montane rainforest with chimpanzees",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Nyungwe_Forest"
+    ]
+  },
+  {
+    "name": "Odzala-Kokoua National Park",
+    "relation": 5885230,
+    "country": "Republic of the Congo",
+    "local_name": "Parc National d'Odzala-Kokoua",
+    "note": "Rainforest with western lowland gorillas",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Odzala-Kokoua_National_Park"
+    ]
+  },
+  {
+    "name": "Okapi Wildlife Reserve",
+    "relation": 401017,
+    "country": "Democratic Republic of the Congo",
+    "local_name": "Réserve de faune à okapis",
+    "note": "Ituri rainforest, home of the okapi",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Okapi_Wildlife_Reserve"
+    ]
+  },
+  {
+    "name": "Pantanal Matogrossense National Park",
+    "relation": 10721586,
+    "country": "Brazil",
+    "local_name": "Parque Nacional do Pantanal Matogrossense",
+    "note": "Seasonally flooded wetland",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pantanal_Matogrossense_National_Park"
+    ]
+  },
+  {
+    "name": "Pendjari National Park",
+    "relation": 2695742,
+    "country": "Benin",
+    "local_name": "Parc National de la Pendjari",
+    "note": "Savanna with elephants and lions",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pendjari_National_Park"
+    ]
+  },
+  {
+    "name": "Pitons Management Area",
+    "relation": 9662837,
+    "country": "Saint Lucia",
+    "note": "Twin volcanic spires above the sea",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pitons_(Saint_Lucia)"
+    ]
+  },
+  {
     "name": "Raet National Park",
     "relation": 7081983,
     "country": "Norway",
@@ -285,6 +1034,16 @@
     "note": "Mountain park in Sørfold, Nordland",
     "sources": [
       "https://en.wikipedia.org/wiki/Rago_National_Park"
+    ]
+  },
+  {
+    "name": "Ranomafana National Park",
+    "relation": 5185264,
+    "country": "Madagascar",
+    "local_name": "Parc national de Ranomafana",
+    "note": "Hill rainforest with the golden bamboo lemur",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ranomafana_National_Park"
     ]
   },
   {
@@ -328,6 +1087,45 @@
     ]
   },
   {
+    "name": "Rwenzori Mountains National Park",
+    "relation": 4576934,
+    "country": "Uganda",
+    "note": "Glaciated peaks on the Congo border",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Rwenzori_Mountains_National_Park"
+    ]
+  },
+  {
+    "name": "Río Abiseo National Park",
+    "relation": 6421151,
+    "country": "Peru",
+    "local_name": "Parque Nacional del Río Abiseo",
+    "note": "Cloud forest with pre-Inca ruins",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Rio_Abiseo_National_Park"
+    ]
+  },
+  {
+    "name": "Río Plátano Biosphere Reserve",
+    "relation": 556290,
+    "country": "Honduras",
+    "local_name": "Reserva de la Biosfera del Río Plátano",
+    "note": "Mosquitia rainforest and coast",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Río_Plátano_Biosphere_Reserve"
+    ]
+  },
+  {
+    "name": "Salonga National Park",
+    "relation": 401019,
+    "country": "Democratic Republic of the Congo",
+    "local_name": "Parc National de la Salonga",
+    "note": "Vast rainforest with bonobos",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Salonga_National_Park"
+    ]
+  },
+  {
     "name": "Saltfjellet-Svartisen National Park",
     "relation": 241701,
     "country": "Norway",
@@ -338,6 +1136,16 @@
     ]
   },
   {
+    "name": "Sangay National Park",
+    "relation": 207400,
+    "country": "Ecuador",
+    "local_name": "Parque Nacional Sangay",
+    "note": "Active volcanoes from highland to rainforest",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Sangay_National_Park"
+    ]
+  },
+  {
     "name": "Seiland National Park",
     "relation": 13336023,
     "country": "Norway",
@@ -345,6 +1153,62 @@
     "note": "Most of the island of Seiland, with two glaciers",
     "sources": [
       "https://en.wikipedia.org/wiki/Seiland_National_Park"
+    ]
+  },
+  {
+    "name": "Serengeti National Park",
+    "relation": 4475047,
+    "country": "Tanzania",
+    "note": "Plains of the great wildebeest migration",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Serengeti_National_Park"
+    ]
+  },
+  {
+    "name": "Serra da Bocaina National Park",
+    "relation": 2634128,
+    "country": "Brazil",
+    "local_name": "Parque Nacional da Serra da Bocaina",
+    "note": "Forested mountains above Paraty",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Serra_da_Bocaina_National_Park"
+    ]
+  },
+  {
+    "name": "Sian Ka'an Biosphere Reserve",
+    "relation": 7771089,
+    "country": "Mexico",
+    "local_name": "Reserva de la Biosfera Sian Ka'an",
+    "note": "Wetlands and reef coast south of Tulum",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Sian_Kaʼan_Biosphere_Reserve"
+    ]
+  },
+  {
+    "name": "Sibiloi National Park",
+    "relation": 21067618,
+    "country": "Kenya",
+    "note": "Fossil beds on the shore of Lake Turkana",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Sibiloi_National_Park"
+    ]
+  },
+  {
+    "name": "Silent Valley National Park",
+    "relation": 21130741,
+    "country": "India",
+    "note": "Old rainforest in the Western Ghats",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Silent_Valley_National_Park"
+    ]
+  },
+  {
+    "name": "Simien Mountains National Park",
+    "relation": 3308134,
+    "country": "Ethiopia",
+    "note": "Escarpments with geladas and walia ibex",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Simien_Mountains_National_Park"
     ]
   },
   {
@@ -378,6 +1242,15 @@
     ]
   },
   {
+    "name": "Sundarbans National Park",
+    "relation": 13617703,
+    "country": "India",
+    "note": "Mangrove delta with tigers",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Sundarbans_National_Park"
+    ]
+  },
+  {
     "name": "Sør-Spitsbergen National Park",
     "relation": 253371,
     "country": "Norway",
@@ -388,6 +1261,36 @@
     ]
   },
   {
+    "name": "Taï National Park",
+    "relation": 3588120,
+    "country": "Ivory Coast",
+    "local_name": "Parc National de Taï",
+    "note": "Old West African rainforest",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Taï_National_Park"
+    ]
+  },
+  {
+    "name": "Tehuacán-Cuicatlán Biosphere Reserve",
+    "relation": 921653,
+    "country": "Mexico",
+    "local_name": "Reserva de la Biosfera Tehuacán-Cuicatlán",
+    "note": "Cactus forests in a dry highland valley",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Tehuacán-Cuicatlán_Biosphere_Reserve"
+    ]
+  },
+  {
+    "name": "Tikal National Park",
+    "relation": 546717,
+    "country": "Guatemala",
+    "local_name": "Parque Nacional Tikal",
+    "note": "Rainforest around the Maya city",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Tikal"
+    ]
+  },
+  {
     "name": "Triglav National Park",
     "relation": 2868142,
     "country": "Slovenia",
@@ -395,6 +1298,25 @@
     "note": "The Julian Alps around Triglav, Slovenia's highest peak",
     "sources": [
       "https://en.wikipedia.org/wiki/Triglav_National_Park"
+    ]
+  },
+  {
+    "name": "uKhahlamba-Drakensberg Park",
+    "relation": 1443024,
+    "country": "South Africa",
+    "note": "Basalt escarpment with San rock art",
+    "sources": [
+      "https://en.wikipedia.org/wiki/UKhahlamba-Drakensberg_Park"
+    ]
+  },
+  {
+    "name": "Valdés Peninsula",
+    "relation": 8761830,
+    "country": "Argentina",
+    "local_name": "Península Valdés",
+    "note": "Coast with right whales and sea lions",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Valdés_Peninsula"
     ]
   },
   {
@@ -418,6 +1340,35 @@
     ]
   },
   {
+    "name": "Victoria Falls National Park",
+    "relation": 9387766,
+    "country": "Zimbabwe",
+    "note": "Zimbabwean side of Victoria Falls",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Victoria_Falls_National_Park"
+    ]
+  },
+  {
+    "name": "Virunga National Park",
+    "relation": 404784,
+    "country": "Democratic Republic of the Congo",
+    "local_name": "Parc National des Virunga",
+    "note": "Volcanoes, gorillas and Lake Edward",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Virunga_National_Park"
+    ]
+  },
+  {
+    "name": "W National Park (Niger)",
+    "relation": 2695663,
+    "country": "Niger",
+    "local_name": "Parc National du W du Niger",
+    "note": "Savanna at the bends of the Niger River",
+    "sources": [
+      "https://en.wikipedia.org/wiki/W_National_Park"
+    ]
+  },
+  {
     "name": "Ytre Hvaler National Park",
     "relation": 271073,
     "country": "Norway",
@@ -425,6 +1376,16 @@
     "note": "Norway's first marine national park",
     "sources": [
       "https://en.wikipedia.org/wiki/Ytre_Hvaler_National_Park"
+    ]
+  },
+  {
+    "name": "Zahamena National Park",
+    "relation": 21656797,
+    "country": "Madagascar",
+    "local_name": "Parc national de Zahamena",
+    "note": "Eastern rainforest with many lemurs",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Zahamena_National_Park"
     ]
   },
   {

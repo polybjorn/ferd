@@ -205,4 +205,6 @@ The other Norwegian national parks were added on 2026-12-29 and are not in the t
 
 Five of the register's 48 parks are left out because OpenStreetMap maps each as a single way, not a relation, so there is no relation ID to list: Fulufjellet, Gutulia, Indre Wijdefjorden, Sassen-Bünsow Land and Ånderdalen.
 
+National parks and reserves in natural and mixed World Heritage sites in Latin America, Africa, China and India are listed one per relation, so a site with several parks can have several entries. Sites are left out where OpenStreetMap has no relation that covers the park: none was found, its outline does not close or sits in child relations, or it covers only part of the park or a much larger area. Among them are the Okavango Delta (Moremi Game Reserve is in), Lake Malawi, Tassili n'Ajjer and, in China, every site but Jiuzhaigou.
+
 Local-only mode lists the areas without an import action, as for routes.
