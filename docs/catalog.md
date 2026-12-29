@@ -5,7 +5,7 @@ The catalog is a shared list of places, routes and areas users can browse and im
 - **Shipped baseline** - `catalog.json`, `catalog-routes.json` and `catalog-areas.json` at the repo root, community-curated via PRs, ship with every Ferd instance.
 - **Local additions** - `catalog.local.json`, `catalog-routes.local.json` and `catalog-areas.local.json` in `<data_dir>`, per-instance, gitignored, kept by the instance admin.
 
-`GET /api/catalog`, `/api/catalog/routes` and `/api/catalog/areas` return the merge. Local entries win on `name` collisions. Admins can leave the whole baseline out (Settings -> Admin -> Include shipped catalog, or `POST /api/admin/settings/catalog-baseline`), and all three lists then hold only the local entries. Place entries also carry `_source: "shipped"|"local"`, and admins can hide single shipped places; see [api.md](api.md#admin) for the full endpoint surface.
+`GET /api/catalog`, `/api/catalog/routes` and `/api/catalog/areas` return the merge. Local entries win on `name` collisions. Admins can leave the whole baseline out (Settings -> Server -> Include shipped catalog, or `POST /api/admin/settings/catalog-baseline`), and all three lists then hold only the local entries. Place entries also carry `_source: "shipped"|"local"`, and admins can hide single shipped places; see [api.md](api.md#admin) for the full endpoint surface.
 
 Users browse via the Add modal's Browse tab in the Places list. Importing an entry stamps `from_catalog: <name>` on the saved place so the Browse list can hide already-imported entries and the Places list can show a bookmark indicator.
 

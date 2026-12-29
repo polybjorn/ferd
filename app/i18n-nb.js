@@ -546,7 +546,7 @@ export const TABLE = {
 
   'browse.loading': 'Laster katalogen…',
   'browse.allImported': 'Du har importert alt i katalogen.',
-  'browse.empty': 'Katalogen har ingen oppføringer ennå. En administrator kan legge til noen fra Innstillinger › Admin › Katalog.',
+  'browse.empty': 'Katalogen har ingen oppføringer ennå. En administrator kan legge til noen fra Innstillinger › Server › Katalog.',
   'browse.filters': 'Filtre',
   'browse.tag': 'Stikkord',
   'browse.clearFilters': 'Fjern filtre',
