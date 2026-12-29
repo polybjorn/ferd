@@ -120,6 +120,20 @@
     ]
   },
   {
+    "name": "Akershus Fortress",
+    "lat": 59.9061,
+    "lon": 10.73767,
+    "category": "castle",
+    "country": "Norway",
+    "local_name": "Akershus festning",
+    "note": "Medieval fortress and castle above Oslo harbor",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/I12_095_Akershus_Festning.jpg/1280px-I12_095_Akershus_Festning.jpg",
+    "image_credit": "Falk2, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Akershus_Fortress"
+    ]
+  },
+  {
     "name": "Al Wahbah Crater",
     "lat": 22.9069,
     "lon": 41.1375,
@@ -393,6 +407,20 @@
     ]
   },
   {
+    "name": "Arctic Cathedral",
+    "lat": 69.64803,
+    "lon": 18.98742,
+    "category": "religious",
+    "country": "Norway",
+    "local_name": "Ishavskatedralen",
+    "note": "A-framed white church of 1965 across the sound in Tromsø",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Arctic_Cathedral.JPG/1280px-Arctic_Cathedral.JPG",
+    "image_credit": "Jma, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Arctic_Cathedral"
+    ]
+  },
+  {
     "name": "Art Gallery of New South Wales",
     "lat": -33.8686,
     "lon": 151.2172,
@@ -651,6 +679,21 @@
     ]
   },
   {
+    "name": "Bergen Cathedral",
+    "lat": 60.39385,
+    "lon": 5.33095,
+    "category": "religious",
+    "country": "Norway",
+    "local_name": "Bergen domkirke",
+    "note": "Cathedral with a cannonball still lodged in its tower",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/1/18/Bergen_domkirken_edit.jpg",
+    "image_focus": "top",
+    "image_credit": "Morten Dreier, CC BY-SA 2.5",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Bergen_Cathedral"
+    ]
+  },
+  {
     "name": "Berlin Cathedral",
     "lat": 52.51917,
     "lon": 13.40111,
@@ -756,6 +799,21 @@
     "image_credit": "Amingholami, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Borazjan_Castle"
+    ]
+  },
+  {
+    "name": "Borgund Stave Church",
+    "lat": 61.0472,
+    "lon": 7.81229,
+    "category": "religious",
+    "country": "Norway",
+    "local_name": "Borgund stavkyrkje",
+    "note": "12th-century stave church with dragon heads, in Lærdal",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/2018_Borgund_Stave_Church.jpg/1280px-2018_Borgund_Stave_Church.jpg",
+    "image_focus": "center",
+    "image_credit": "mendhak, CC BY-SA 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Borgund_Stave_Church"
     ]
   },
   {
@@ -1622,6 +1680,20 @@
     ]
   },
   {
+    "name": "Eidsborg Stave Church",
+    "lat": 59.46457,
+    "lon": 8.02199,
+    "category": "religious",
+    "country": "Norway",
+    "local_name": "Eidsborg stavkyrkje",
+    "note": "Shingle-clad 13th-century stave church in Telemark",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Eidsborg_stavkirke_i_Tokke.jpg/1280px-Eidsborg_stavkirke_i_Tokke.jpg",
+    "image_credit": "Henrik Dvergsdal, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Eidsborg_Stave_Church"
+    ]
+  },
+  {
     "name": "Eiffel Tower",
     "lat": 48.8584,
     "lon": 2.2945,
@@ -1891,6 +1963,19 @@
     ]
   },
   {
+    "name": "Galdhøpiggen",
+    "lat": 61.63647,
+    "lon": 8.31244,
+    "category": "nature",
+    "country": "Norway",
+    "note": "Highest mountain in Norway and Northern Europe",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/4/41/Galdhopiggen_2004.jpg",
+    "image_credit": "Jojo, Public domain",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Galdh%C3%B8piggen"
+    ]
+  },
+  {
     "name": "Garni Temple",
     "lat": 40.11242,
     "lon": 44.73028,
@@ -1923,6 +2008,23 @@
     "image_credit": "Diego Delso, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Geghard"
+    ]
+  },
+  {
+    "name": "Geirangerfjord",
+    "lat": 62.10314,
+    "lon": 7.09886,
+    "category": "nature",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Norway",
+    "local_name": "Geirangerfjorden",
+    "note": "Deep fjord lined by the Seven Sisters waterfalls",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Geirangerfjord_waterfall.jpg",
+    "image_credit": "Vasile Cotovanu from Zürich, Switzerland, CC BY 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Geirangerfjord"
     ]
   },
   {
@@ -1982,6 +2084,21 @@
     "image_credit": "さかおり, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Ginzan_Onsen"
+    ]
+  },
+  {
+    "name": "Gol Stave Church",
+    "lat": 59.90801,
+    "lon": 10.68333,
+    "category": "religious",
+    "country": "Norway",
+    "local_name": "Gol stavkirke",
+    "note": "Stave church moved to the Norsk Folkemuseum in Oslo",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/9/98/Gol_stavkirke%2C_vinter.JPG",
+    "image_focus": "top",
+    "image_credit": "Agtfjott, CC BY-SA 2.5",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Gol_Stave_Church"
     ]
   },
   {
@@ -2182,6 +2299,20 @@
     "image_credit": "Flickr user: kntrty https://www.flickr.com/photos/kntrty/, CC BY 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Hashima_Island"
+    ]
+  },
+  {
+    "name": "Heddal Stave Church",
+    "lat": 59.57956,
+    "lon": 9.17629,
+    "category": "religious",
+    "country": "Norway",
+    "local_name": "Heddal stavkirke",
+    "note": "Largest of the Norwegian stave churches",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Stavechurch-heddal.jpg/1280px-Stavechurch-heddal.jpg",
+    "image_credit": "Micha L. Rieser, Attribution",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Heddal_Stave_Church"
     ]
   },
   {
@@ -2478,6 +2609,20 @@
     ]
   },
   {
+    "name": "Jostedal Glacier",
+    "lat": 61.67993,
+    "lon": 7.03324,
+    "category": "nature",
+    "country": "Norway",
+    "local_name": "Jostedalsbreen",
+    "note": "Largest glacier on the European mainland",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/P1000290Jostedalsbreen.JPG/1280px-P1000290Jostedalsbreen.JPG",
+    "image_credit": "G.Lanting, CC BY 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Jostedal_Glacier"
+    ]
+  },
+  {
     "name": "Jvari Monastery",
     "lat": 41.8381,
     "lon": 44.7339,
@@ -2579,6 +2724,20 @@
     "image_credit": "Aerdemsenturk, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Kaunos"
+    ]
+  },
+  {
+    "name": "Kaupanger Stave Church",
+    "lat": 61.1842,
+    "lon": 7.23345,
+    "category": "religious",
+    "country": "Norway",
+    "local_name": "Kaupanger stavkyrkje",
+    "note": "Stave church by the Sognefjord, still in parish use",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Kaupanger_stavkyrkje_2018_take5.jpg/1280px-Kaupanger_stavkyrkje_2018_take5.jpg",
+    "image_credit": "Bjørn Erik Pedersen, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Kaupanger_Stave_Church"
     ]
   },
   {
@@ -3505,6 +3664,23 @@
     ]
   },
   {
+    "name": "National Theatre, Oslo",
+    "lat": 59.9143,
+    "lon": 10.73425,
+    "category": "monument",
+    "tags": [
+      "Theatre"
+    ],
+    "country": "Norway",
+    "local_name": "Nationaltheatret",
+    "note": "Norway's main stage for drama, opened in 1899",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/NOR-2016-Oslo-National_Theatre.jpg/1280px-NOR-2016-Oslo-National_Theatre.jpg",
+    "image_credit": "Godot13, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/National_Theatre_(Oslo)"
+    ]
+  },
+  {
     "name": "Natural History Museum",
     "lat": 51.4967,
     "lon": -0.1764,
@@ -3631,6 +3807,21 @@
     ]
   },
   {
+    "name": "North Cape",
+    "lat": 71.17101,
+    "lon": 25.78307,
+    "category": "nature",
+    "country": "Norway",
+    "local_name": "Nordkapp",
+    "note": "Sea cliff with a globe monument, far north on Magerøya",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Cabo_Norte%2C_Noruega%2C_2019-09-03%2C_DD_16.jpg/1280px-Cabo_Norte%2C_Noruega%2C_2019-09-03%2C_DD_16.jpg",
+    "image_focus": "50% 35%",
+    "image_credit": "Diego Delso, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/North_Cape_(Norway)"
+    ]
+  },
+  {
     "name": "Nungwi Beach",
     "lat": -5.7269,
     "lon": 39.2983,
@@ -3644,6 +3835,23 @@
     "image_credit": "Nina R from Africa, CC BY 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Nungwi"
+    ]
+  },
+  {
+    "name": "Nærøyfjord",
+    "lat": 60.94324,
+    "lon": 6.92991,
+    "category": "nature",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Norway",
+    "local_name": "Nærøyfjorden",
+    "note": "Narrow arm of the Sognefjord between steep walls",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/N%C3%A6r%C3%B8yfjorden_mot_Gudvangen.jpg/1280px-N%C3%A6r%C3%B8yfjorden_mot_Gudvangen.jpg",
+    "image_credit": "mcxurxo, CC BY 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/N%C3%A6r%C3%B8yfjord"
     ]
   },
   {
@@ -3675,6 +3883,52 @@
     "image_credit": "663highland, CC BY 2.5",
     "sources": [
       "https://en.wikipedia.org/wiki/Osaka_Castle"
+    ]
+  },
+  {
+    "name": "Oslo Cathedral",
+    "lat": 59.91251,
+    "lon": 10.74701,
+    "category": "religious",
+    "country": "Norway",
+    "local_name": "Oslo domkirke",
+    "note": "Cathedral of 1697 by Stortorvet square",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/2012.11.09.Oslodomkirke.jpg/1280px-2012.11.09.Oslodomkirke.jpg",
+    "image_focus": "top",
+    "image_credit": "Nina Aldin Thune, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Oslo_Cathedral"
+    ]
+  },
+  {
+    "name": "Oslo City Hall",
+    "lat": 59.91208,
+    "lon": 10.73372,
+    "category": "monument",
+    "country": "Norway",
+    "local_name": "Oslo rådhus",
+    "note": "Twin-towered brick hall where the Peace Prize is awarded",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Oslo_r%C3%A5dhus2.jpg/1280px-Oslo_r%C3%A5dhus2.jpg",
+    "image_credit": "Ranveig, CC SA 1.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Oslo_City_Hall"
+    ]
+  },
+  {
+    "name": "Oslo Opera House",
+    "lat": 59.90752,
+    "lon": 10.75268,
+    "category": "monument",
+    "tags": [
+      "Theatre"
+    ],
+    "country": "Norway",
+    "local_name": "Operahuset",
+    "note": "Marble-roofed opera house you can walk on",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Full_Opera_by_night.jpg/1280px-Full_Opera_by_night.jpg",
+    "image_credit": "Rafał Konieczny, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Oslo_Opera_House"
     ]
   },
   {
@@ -3999,6 +4253,20 @@
     "image_credit": "Lettkemann, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Predjama_Castle"
+    ]
+  },
+  {
+    "name": "Preikestolen",
+    "lat": 58.98778,
+    "lon": 6.19044,
+    "category": "nature",
+    "country": "Norway",
+    "note": "Flat cliff top 600 m above the Lysefjord",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Preikestolen_Norge.jpg/1280px-Preikestolen_Norge.jpg",
+    "image_focus": "center",
+    "image_credit": "Stefan Krause, Germany, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Preikestolen"
     ]
   },
   {
@@ -4352,6 +4620,38 @@
     ]
   },
   {
+    "name": "Ringebu Stave Church",
+    "lat": 61.50933,
+    "lon": 10.17299,
+    "category": "religious",
+    "country": "Norway",
+    "local_name": "Ringebu stavkirke",
+    "note": "Stave church with a red spire in Gudbrandsdalen",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Ringebu_Stave_Church.jpg/1280px-Ringebu_Stave_Church.jpg",
+    "image_credit": "Christian David, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ringebu_Stave_Church"
+    ]
+  },
+  {
+    "name": "Rock carvings at Alta",
+    "lat": 69.94677,
+    "lon": 23.18924,
+    "category": "ruins",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Norway",
+    "local_name": "Helleristningene i Alta",
+    "note": "Thousands of prehistoric rock carvings by the Alta Museum",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Alta-Carvings-2012-07-17-12-15-018.jpg",
+    "image_focus": "center",
+    "image_credit": "Karl Brodowsky, CC BY-SA 3.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Rock_carvings_at_Alta"
+    ]
+  },
+  {
     "name": "Rock Sculpture of Decebalus",
     "lat": 44.64118,
     "lon": 22.29125,
@@ -4458,6 +4758,20 @@
     ]
   },
   {
+    "name": "Royal Palace, Oslo",
+    "lat": 59.9172,
+    "lon": 10.72763,
+    "category": "palace",
+    "country": "Norway",
+    "local_name": "Det kongelige slott",
+    "note": "The monarch's residence at the top of Karl Johans gate",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Slottet_i_Oslo_1.jpg/1280px-Slottet_i_Oslo_1.jpg",
+    "image_credit": "Andreas Haldorsen, CC BY-SA 4.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Royal_Palace,_Oslo"
+    ]
+  },
+  {
     "name": "Russian Museum",
     "lat": 59.93859,
     "lon": 30.33222,
@@ -4472,6 +4786,22 @@
     "image_credit": "Екатерина Борисова, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Russian_Museum"
+    ]
+  },
+  {
+    "name": "Røros",
+    "lat": 62.57459,
+    "lon": 11.38362,
+    "category": "city",
+    "tags": [
+      "UNESCO"
+    ],
+    "country": "Norway",
+    "note": "Timber-built copper mining town",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/RorosViewFromSlagHeaps.jpg/1280px-RorosViewFromSlagHeaps.jpg",
+    "image_credit": "China_Crisis, CC BY-SA 2.5",
+    "sources": [
+      "https://en.wikipedia.org/wiki/R%C3%B8ros"
     ]
   },
   {
@@ -5155,6 +5485,20 @@
     ]
   },
   {
+    "name": "Stavanger Cathedral",
+    "lat": 58.96957,
+    "lon": 5.73341,
+    "category": "religious",
+    "country": "Norway",
+    "local_name": "Stavanger domkirke",
+    "note": "12th-century cathedral in the middle of Stavanger",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Stavanger_domkirke_IMG_5880.jpg/1280px-Stavanger_domkirke_IMG_5880.jpg",
+    "image_credit": "Mathieu Marquer from Paris, FRANCE, CC BY-SA 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Stavanger_Cathedral"
+    ]
+  },
+  {
     "name": "Stonehenge",
     "lat": 51.17889,
     "lon": -1.82611,
@@ -5168,6 +5512,20 @@
     "image_credit": "garethwiscombe, CC BY 2.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Stonehenge"
+    ]
+  },
+  {
+    "name": "Stortinget",
+    "lat": 59.91306,
+    "lon": 10.74,
+    "category": "monument",
+    "country": "Norway",
+    "local_name": "Stortingsbygningen",
+    "note": "The Norwegian parliament building of 1866",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Stortinget%2C_Oslo%2C_Norway_%28cropped%29.jpg/1280px-Stortinget%2C_Oslo%2C_Norway_%28cropped%29.jpg",
+    "image_credit": "gcardinal, CC BY 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Storting"
     ]
   },
   {
@@ -5696,6 +6054,21 @@
     ]
   },
   {
+    "name": "Tromsø Cathedral",
+    "lat": 69.64875,
+    "lon": 18.95682,
+    "category": "religious",
+    "country": "Norway",
+    "local_name": "Tromsø domkirke",
+    "note": "Wooden Gothic Revival cathedral of 1861",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Tromso-domkirke.jpg",
+    "image_focus": "top",
+    "image_credit": "KEBman, Public domain",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Troms%C3%B8_Cathedral"
+    ]
+  },
+  {
     "name": "Troy",
     "lat": 39.9574,
     "lon": 26.2389,
@@ -5761,6 +6134,20 @@
     "image_credit": "Superbass, CC BY-SA 4.0",
     "sources": [
       "https://en.wikipedia.org/wiki/Urnes_Stave_Church"
+    ]
+  },
+  {
+    "name": "Uvdal Stave Church",
+    "lat": 60.26514,
+    "lon": 8.83478,
+    "category": "religious",
+    "country": "Norway",
+    "local_name": "Uvdal stavkirke",
+    "note": "Painted stave church on a hillside in Numedal",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Uvdal_stavkirke_20150723_200136.jpg/1280px-Uvdal_stavkirke_20150723_200136.jpg",
+    "image_credit": "Elena Giglia from Torino, Italia, CC BY 2.0",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Uvdal_Stave_Church"
     ]
   },
   {

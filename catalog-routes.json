@@ -18,6 +18,16 @@
     ]
   },
   {
+    "name": "Kjerag Trail",
+    "relation": 1661032,
+    "country": "Norway",
+    "local_name": "Kjerag",
+    "note": "National tourist trail above the Lysefjord to Kjeragbolten",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Kjerag"
+    ]
+  },
+  {
     "name": "Kungsleden",
     "relation": 1657661,
     "country": "Sweden",
@@ -27,12 +37,41 @@
     ]
   },
   {
+    "name": "Preikestolen Trail",
+    "relation": 4270259,
+    "country": "Norway",
+    "local_name": "Preikestolen",
+    "note": "National tourist trail to Pulpit Rock and back",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Preikestolen"
+    ]
+  },
+  {
     "name": "Tour du Mont Blanc",
     "relation": 124456,
     "country": "France",
     "note": "Loop round the Mont Blanc massif through three countries",
     "sources": [
       "https://en.wikipedia.org/wiki/Tour_du_Mont_Blanc"
+    ]
+  },
+  {
+    "name": "Trolltunga Trail",
+    "relation": 4270209,
+    "country": "Norway",
+    "local_name": "Trolltunga",
+    "note": "National tourist trail from Skjeggedal to Trolltunga",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Trolltunga"
+    ]
+  },
+  {
+    "name": "Valldalsleden",
+    "relation": 11218584,
+    "country": "Norway",
+    "note": "Pilgrim path over the mountains from Valldal to Dovre",
+    "sources": [
+      "https://pilegrimsleden.no/en/valldalsleden"
     ]
   },
   {

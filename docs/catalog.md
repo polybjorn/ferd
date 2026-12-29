@@ -168,6 +168,12 @@ Measured on 2026-11-14 against the public Overpass instance, every shipped route
 | GR 20 | 101692 | 9,128 | 3,694 | 144 KiB | 47 s |
 | Tour du Mont Blanc | 124456 | 17,033 | 3,047 | 119 KiB | 33 s |
 | West Highland Way | 16287 | 6,702 | 1,819 | 73 KiB | 31 s |
+| Kjerag Trail | 1661032 | 484 | 89 | 4 KiB | 1 s |
+| Preikestolen Trail | 4270259 | 1,302 | 197 | 8 KiB | 1 s |
+| Trolltunga Trail | 4270209 | 1,183 | 235 | 10 KiB | 1 s |
+| Valldalsleden | 11218584 | 5,925 | 1,586 | 62 KiB | 1 s |
+
+The four Norwegian rows were measured on 2026-12-29.
 
 Local-only mode reads the bundled file and lists the routes without an import action, since nothing there can fetch the geometry.
 
