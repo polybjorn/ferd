@@ -387,3 +387,5 @@ export function AreaPopup({ area, visited, places, routes, onEdit, close, relayo
   <//>`;
 }
 // POPUP-VIEWS-END
+
+export { DIFFICULTIES, linkParts, shownDate };

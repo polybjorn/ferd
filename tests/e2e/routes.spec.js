@@ -75,15 +75,21 @@ test('imports a GPX route and draws its elevation graph', async ({ page, baseURL
   const graph = page.locator('#elevation-container');
   await expect(graph).toBeVisible();
   await expect(graph.locator('svg path.area')).toHaveAttribute('d', /\d/);
-  const stats = page.locator('#single-elev-stats');
-  await expect(stats.locator('.seg-dist')).toHaveText(/\d/);
-  await expect(stats.locator('.seg-gain')).toHaveText(/^\+\d/);
+  const figures = page.locator('.elev-figure');
+  await expect(figures).toHaveText([/\d kmDistance$/, /\d mClimb$/, /\d mDescent$/, /\d mHighest$/]);
+  // Each axis carries its unit on the last number only.
+  await expect(graph.locator('.x.axis .tick text').last()).toHaveText(/\d km$/);
+  await expect(graph.locator('.x.axis .tick text').first()).toHaveText(/\d$/);
+  await expect(graph.locator('.y.axis .tick text').last()).toHaveText(/\d m$/);
+  await expect(graph.locator('.elev-top')).toHaveCount(1);
 
   // The title collapses the graph, and the expand control hides it all.
   const title = page.locator('#single-elev-title');
   await expect(title).toHaveAttribute('title', 'Show or hide the graph');
   await title.click();
   await expect(graph).toHaveClass(/collapsed/);
+  await expect(title).toHaveAttribute('aria-expanded', 'false');
+  await expect(figures).toHaveCount(4);
   await title.click();
   await expect(graph).not.toHaveClass(/collapsed/);
   const expand = page.locator('.map-expand-btn');
@@ -203,10 +209,8 @@ test('a route without elevation data shows its length and no graph', async ({ pa
 
   await expect(page.locator('.no-elevation-notice')).toHaveText('No elevation data available for this route');
   await expect(page.locator('#elevation-container')).toHaveCount(0);
-  const stats = page.locator('#single-elev-stats');
-  await expect(stats.locator('.seg-dist')).toHaveText(/\d/);
-  await expect(stats.locator('.seg-gain')).toHaveCount(0);
-  await expect(page.locator('.route-meta-line')).toContainText('Planned');
+  await expect(page.locator('.elev-figure')).toHaveText([/\d kmDistance$/]);
+  await expect(page.locator('.route-status')).toHaveText('Planned');
 
   await deleteOpenRoute(page);
   expect(fenced.external).toEqual([]);
@@ -220,19 +224,24 @@ test('a route of several tracks graphs each segment on request', async ({ page, 
   await importAndOpen(page, info, name, gpx(['01: First leg', 'Second leg <b>']));
 
   const toggle = page.locator('#elev-seg-toggle');
-  await expect(toggle.locator('.elev-toggle-label')).toHaveText('Elevation by segment (2)');
-  const title = page.locator('#detail-elev-title-text');
+  await expect(toggle.locator('.elev-toggle-label')).toHaveText('Whole route');
+  await expect(toggle.locator('.elev-toggle-count')).toHaveText('2 segments');
+  const title = toggle.locator('.elev-toggle-label');
   await expect(title).toHaveText('Whole route');
   await expect(page.locator('#detail-elev-graph svg path.area')).toHaveAttribute('d', /\d/);
-  const totals = page.locator('#elev-toggle-stats');
-  await expect(totals).toHaveClass(/active/);
-  await expect(totals.locator('.seg-gain')).toHaveText(/^\+\d/);
+  const distance = page.locator('.elev-figure b').first();
+  await expect(distance).toHaveText(/\d/);
+  const whole = await distance.textContent();
 
   const list = page.locator('#elev-seg-list');
   await expect(list).toHaveClass(/collapsed/);
   await toggle.locator('.elev-toggle-label').click();
   await expect(list).not.toHaveClass(/collapsed/);
-  const rows = list.locator('.seg-row');
+  await expect(list.locator('.seg-row')).toHaveCount(3);
+  const totals = list.locator('.seg-row').first();
+  await expect(totals).toHaveText(/^Whole route/);
+  await expect(totals).toHaveClass(/active/);
+  const rows = list.locator('.seg-row[data-seg]:not([data-seg=""])');
   await expect(rows).toHaveCount(2);
   // A leading number moves to the # column; a name without one is numbered.
   await expect(rows.nth(0).locator('.seg-num')).toHaveText('01');
@@ -244,11 +253,12 @@ test('a route of several tracks graphs each segment on request', async ({ page, 
   await expect(rows.nth(1)).toHaveClass(/active/);
   await expect(totals).not.toHaveClass(/active/);
   await expect(title).toHaveText('Second leg <b>');
+  await expect(distance).not.toHaveText(whole || '');
   await rows.nth(1).click();
   await expect(rows.nth(1)).not.toHaveClass(/active/);
   await expect(title).toHaveText('Whole route');
   await rows.nth(0).click();
-  await expect(title).toHaveText('01: First leg');
+  await expect(title).toHaveText('First leg');
   await totals.click();
   await expect(title).toHaveText('Whole route');
   await expect(totals).toHaveClass(/active/);
@@ -309,4 +319,59 @@ test('a route with one broken point still draws', async ({ page, baseURL }, info
   const name = 'E2E broken point route';
   await importAndOpen(page, info, name, gpx([name]).replace('</trkseg>', '<trkpt lat="46.48"></trkpt></trkseg>'));
   await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(1);
+});
+
+test('long details are cut short and open one at a time, and the map stays put', async ({ page, baseURL }, info) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  const name = 'E2E long route';
+  await signUp(page, info);
+  await importAndOpen(page, info, name, gpx([name]));
+  await expect(page.locator('.elev-figure b').first()).toHaveText(/\d/);
+  const more = page.locator('.route-more');
+  await expect(more).toHaveCount(0);
+
+  await page.evaluate(async () => {
+    const { routes } = await import(/** @type {any} */ ('/app/store.js'));
+    const next = structuredClone(routes.value);
+    Object.assign(next.regions[0].routes[0], {
+      notes: 'Take the first boat and walk back over the ridge. '.repeat(40) + 'x'.repeat(300),
+      tags: Array.from({ length: 40 }, (_, i) => 'tag number ' + i),
+      source: 'https://' + 'very-long-name.'.repeat(8) + 'example/route', difficulty: 'moderate',
+      completed: true, date_completed: '2024-07-28', rating: 5,
+    });
+    next.regions[0].name = 'Region' + 'withoutanyspace'.repeat(12);
+    routes.value = next;
+  });
+  await expect(more).toHaveCount(3);
+  const button = (/** @type {string} */ kind) => page.locator('.route-' + kind + ' .route-more');
+  await expect(button('tags')).toHaveText(/^\+\d+$/);
+  const map = page.locator('#map');
+  const layout = page.locator('.detail-layout');
+  const wide = () => layout.evaluate(el => el.scrollWidth - el.clientWidth);
+  const folded = await page.locator('.route-meta-panel').evaluate(el => el.clientHeight);
+  expect(folded).toBeLessThan(200);
+  expect(await wide()).toBe(0);
+  const before = await map.boundingBox();
+
+  for (const kind of ['region', 'tags', 'notes']) {
+    // A short screen has to scroll to the button first; pressing it may not.
+    await button(kind).evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const scrolled = await map.boundingBox();
+    await button(kind).click();
+    await expect(button(kind)).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.route-fold.open')).toHaveCount(1);
+    expect(await map.boundingBox()).toEqual(scrolled);
+    expect(await wide()).toBe(0);
+    const cut = await page.locator(`.route-${kind} .route-cut`).evaluate(el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+    expect(cut).toBe(false);
+
+    await button(kind).click();
+    await expect(page.locator('.route-fold.open')).toHaveCount(0);
+    await layout.evaluate(el => { el.scrollTop = 0; });
+    expect(await map.boundingBox()).toEqual(before);
+    expect(await page.locator('.route-meta-panel').evaluate(el => el.clientHeight)).toBe(folded);
+  }
+
+  expect(fenced.external).toEqual([]);
+  expect(fenced.errors).toEqual([]);
 });

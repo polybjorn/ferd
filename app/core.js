@@ -254,12 +254,6 @@ export function displayRegion(name) {
   return name || t('region.none');
 }
 
-/** @param {string} url */
-export function domainFromUrl(url) {
-  try { return new URL(url).hostname.replace(/^www\./, ''); }
-  catch { return url; }
-}
-
 /**
  * Lowercase, with accented letters written plain: "Fjøs" gives "fjos".
  * @param {string} s

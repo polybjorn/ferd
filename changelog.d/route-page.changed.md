@@ -1,0 +1,3 @@
+- An open route shows its distance, climb, descent and highest point above the chart, and they follow the segment you select
+- The elevation chart marks the highest point and has its units next to the numbers
+- Route details leave out what is empty, and a long note, tag list or region is cut short until you press it

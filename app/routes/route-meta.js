@@ -8,8 +8,6 @@ import { t, compareNames } from '../i18n.js';
 import { DialogHead, ErrorBox, Field, RadioPills, html, openViewModal, useState } from '../view.js';
 import { editRoutePlan, routeMetaValues } from './route-payload.js';
 
-export const DIFFICULTY_LABELS = { easy: 'Easy', moderate: 'Moderate', hard: 'Hard', expert: 'Expert' };
-
 /** @param {any} route */
 function routeMetadataKey(route) {
   // The manifest keys metadata by the on-disk region directory, not the

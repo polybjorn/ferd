@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import {
-  GPX_NS, ROUTE_COLOR, TRACK_COLORS, displayRegion, domainFromUrl, formatDistance,
-  formatElevation, setActiveTab, setCrumb, state,
+  GPX_NS, ROUTE_COLOR, TRACK_COLORS, displayRegion, formatDistance, formatElevation,
+  grpNum, setActiveTab, setCrumb, state,
 } from '../core.js';
 import { gpxUrlFor, isReadOnly } from '../server.js';
 import { collapseCreditOnPhone } from './map-panel.js';
@@ -11,12 +11,15 @@ import {
   STEADY_LINE, adjustTrailStrokes, applyNonScalingStroke, bindTrailStrokeMotion, fetchGpxText,
   parseGpxTracks, simplifyRouteForZoom,
 } from './route-layer.js';
-import { DIFFICULTY_LABELS, findRouteByKey, openEditTrailMetadataModal, routeIsMoving } from '../routes/route-meta.js';
+import { DIFFICULTIES, linkParts, shownDate } from './popups.js';
+import { findRouteByKey, openEditTrailMetadataModal, routeIsMoving } from '../routes/route-meta.js';
 import { getTrailWeightFactor } from '../theme.js';
 import { wrappedRouter } from '../router.js';
 import { t } from '../i18n.js';
 import { routes } from '../store.js';
-import { AppError, Stars, html as vhtml, mountExtra, mountPage, useEffect, useRef } from '../view.js';
+import {
+  AppError, Stars, TagIcon, html as vhtml, mountExtra, mountPage, useEffect, useLayoutEffect, useRef, useState,
+} from '../view.js';
 import { parseXml } from '../trusted-types.js';
 
 /** @typedef {import('./route-layer.js').LeafletMap} LeafletMap */
@@ -191,12 +194,12 @@ export function renderTrailDetail(routeKey) {
   mountPage(vhtml`<${RouteDetailLayout} routeKey=${routeKey} multi=${isMultiTrack} hasElevation=${!!route.hasElevation} />`);
   // Any multi-segment route: a fixed graph on top (whole route by default)
   // over a collapsible segment list. renderMultiTrack fills this in after the
-  // GPX parses, so render a same-height shell now (title + 174px graph +
+  // GPX parses, so render a same-height shell now (title + graph +
   // toggle bar). Otherwise the container is 0-height until the parse lands,
   // the flex-grow map fills the gap, and populating it shrinks + re-fits the
   // map - a jarring "reload" a second or two in.
   const multiEl = document.getElementById('multi-elevation-container');
-  if (multiEl) mountExtra(vhtml`<${MultiElevation} />`, multiEl);
+  if (multiEl) mountExtra(vhtml`<${MultiElevation} hasElevation=${!!route.hasElevation} />`, multiEl);
 
   const dvt = state.config.default_view_routes || DEFAULT_CONFIG.default_view_routes;
   const map = createMap();
@@ -313,6 +316,98 @@ export function renderTrailDetail(routeKey) {
   else renderSingleTrack(map, route, color, sched);
 }
 
+// The unit goes on the last number of an axis, in the reader's own number
+// format; the library writes en-US numbers and hangs the unit off the axis end.
+/** @param {SVGGElement} group @param {(n: string) => string} withUnit */
+function dressTicks(group, withUnit) {
+  const ticks = [...group.querySelectorAll('.tick text')];
+  ticks.forEach((el, i) => {
+    const raw = (el.textContent || '').replace(/,/g, '');
+    const n = grpNum(Number(raw), (raw.split('.')[1] || '').length);
+    el.textContent = i === ticks.length - 1 ? withUnit(n) : n;
+  });
+  return /** @type {SVGTextElement | undefined} */ (ticks[ticks.length - 1]);
+}
+
+/** @param {any} chart */
+function dressChart(chart) {
+  const { distance, altitude } = chart._props.axes;
+  const { xAttr, yAttr } = chart.options;
+  const far = isImperial() ? 'unit.mi' : 'unit.km';
+  const high = isImperial() ? 'unit.ft' : 'unit.m';
+  if (distance) Object.assign(distance, {
+    label: '',
+    onAxisMount(/** @type {SVGGElement} */ group) {
+      const last = dressTicks(group, n => t(far, { n }));
+      if (!last) return;
+      const at = Number(/translate\(([-\d.]+)/.exec(last.parentElement?.getAttribute('transform') || '')?.[1] || 0);
+      const over = at + last.getComputedTextLength() / 2 - chart._width() - CHART_MARGINS.right + 4;
+      if (over > 0) last.setAttribute('x', String(-over));
+    },
+  });
+  if (altitude) Object.assign(altitude, {
+    label: '',
+    onAxisMount(/** @type {SVGGElement} */ group) {
+      dressTicks(group, n => t(high, { n }));
+      let top = null;
+      for (const item of chart._data || []) if (!top || item[yAttr] > top[yAttr]) top = item;
+      if (!top) return;
+      const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      ring.setAttribute('class', 'elev-top');
+      ring.setAttribute('r', '3.5');
+      ring.setAttribute('cx', String(chart._x(top[xAttr])));
+      ring.setAttribute('cy', String(chart._y(top[yAttr])));
+      group.append(ring);
+    },
+  });
+  chart._props.tooltipItems = {
+    here: {
+      name: 'here', order: 1,
+      value: (/** @type {any} */ item) => t(high, { n: grpNum(Math.round(item[yAttr])) }) + ', ' + t(far, { n: grpNum(item[xAttr], 1) }),
+    },
+  };
+}
+
+// The library keeps 62px under the plot for legends this page does not show;
+// .detail-elev-graph crops what the axis numbers leave of it.
+const CHART_MARGINS = { top: 16, right: 20, bottom: 62, left: 60 };
+
+/** @param {LeafletMap} map @param {string} div @param {any} polyline */
+function addElevationControl(map, div, polyline) {
+  const control = L.control.elevation({
+    theme: 'custom-theme', detached: true, elevationDiv: div, height: 200, imperial: isImperial(),
+    margins: { ...CHART_MARGINS, left: isImperial() ? 72 : CHART_MARGINS.left },
+    slope: false, speed: false, acceleration: false, time: false,
+    legend: false, summary: false, ruler: false, downloadLink: false, closeBtn: false,
+    almostOver: false, distanceMarkers: false, autofitBounds: false, fitBounds: false,
+    polyline,
+  });
+  control.on('elechart_init', () => {
+    const chart = control._chart;
+    const update = chart.update;
+    // The library registers its axes again before every redraw.
+    chart.update = function(/** @type {any} */ props) { dressChart(chart); return update.call(chart, props); };
+  });
+  return control.addTo(map);
+}
+
+/** @param {HTMLElement} title @param {HTMLElement} graph @param {boolean} open */
+function showGraph(title, graph, open) {
+  title.classList.toggle('collapsed', !open);
+  title.setAttribute('aria-expanded', String(open));
+  graph.classList.toggle('collapsed', !open);
+}
+
+// The title bar hides the graph and the map grows into the space.
+/** @param {HTMLElement} title @param {HTMLElement} graph */
+function wireGraphToggle(title, graph) {
+  const toggle = () => showGraph(title, graph, title.classList.contains('collapsed'));
+  title.addEventListener('click', toggle);
+  title.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+  });
+}
+
 /**
  * @param {LeafletMap} map
  * @param {import('../core.js').ManifestRoute} route
@@ -320,34 +415,15 @@ export function renderTrailDetail(routeKey) {
  * @param {MapScheduler} sched
  */
 function renderSingleTrack(map, route, color, sched) {
-  // Collapsible graph title, mirroring the multi-segment view: clicking it
-  // hides the chart and the map grows to fill the space.
-  const sTitle = document.getElementById('single-elev-title');
-  const sGraph = document.getElementById('elevation-container');
-  if (sTitle && sGraph) {
-    const toggleGraph = function() {
-      const c = sTitle.classList.toggle('collapsed');
-      sGraph.classList.toggle('collapsed', c);
-    };
-    sTitle.addEventListener('click', toggleGraph);
-    sTitle.addEventListener('keydown', function(/** @type {KeyboardEvent} */ e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGraph(); }
-    });
-  }
+  const title = document.getElementById('single-elev-title');
+  const graph = document.getElementById('elevation-container');
+  if (title && graph) wireGraphToggle(title, graph);
   /** @type {any} */
   let elevationControl = null;
+  let maxEle = -Infinity;
   if (route.hasElevation) {
-    elevationControl = L.control.elevation({
-      theme: 'custom-theme',
-      detached: true,
-      elevationDiv: '#elevation-container',
-      height: 200,
-      imperial: isImperial(),
-      slope: false, speed: false, acceleration: false, time: false,
-      legend: false, summary: false, ruler: false, downloadLink: false, closeBtn: false,
-      almostOver: false, distanceMarkers: false, autofitBounds: false, fitBounds: false,
-      polyline: { ...STEADY_LINE, color: color, opacity: 0.9, weight: 5 * getTrailWeightFactor() },
-    }).addTo(map);
+    elevationControl = addElevationControl(map, '#elevation-container',
+      { ...STEADY_LINE, color: color, opacity: 0.9, weight: 5 * getTrailWeightFactor() });
     state.currentElevation = elevationControl;
   }
 
@@ -411,11 +487,10 @@ function renderSingleTrack(map, route, color, sched) {
     simplifyRouteForZoom(gpx, map.getZoom());
     map.on('zoomend', function() { simplifyRouteForZoom(gpx, map.getZoom()); });
 
-    const dist = gpx.get_distance();
-    const gain = route.hasElevation ? gpx.get_elevation_gain() : undefined;
-    // Length + climb columns, matching the multi-segment header format.
-    const sStatsEl = document.getElementById('single-elev-stats');
-    if (sStatsEl) mountExtra(vhtml`<${StatParts} dist=${dist} gain=${gain} />`, sStatsEl);
+    const figures = document.getElementById('elev-figures');
+    /** @type {TrackStats} */
+    const stats = { distance: gpx.get_distance(), gain: gpx.get_elevation_gain(), loss: gpx.get_elevation_loss(), maxEle };
+    if (figures) mountExtra(vhtml`<${Figures} stats=${stats} hasElevation=${!!route.hasElevation} />`, figures);
   })).on('addline', sched.live(function(/** @type {any} */ e) {
     if (!elevationControl) return;
     // For a very large track, stride the elevation series the same way the
@@ -423,6 +498,7 @@ function renderSingleTrack(map, route, color, sched) {
     // stores elevation in each latlng's meta.ele.
     const raw = e.line.getLatLngs();
     const flat = Array.isArray(raw) && Array.isArray(raw[0]) ? [].concat.apply([], raw) : raw;
+    for (const ll of flat) if (ll.meta && ll.meta.ele != null && ll.meta.ele > maxEle) maxEle = ll.meta.ele;
     // Snapshot the coordinates now: addData defers until the chart's
     // modules load, and by then simplifyRouteForZoom has swapped the
     // line's latlngs for thinned copies that carry no meta.ele.
@@ -451,7 +527,6 @@ function renderMultiTrack(map, route, sched) {
         addGpxWaypoints(map, parseGpxWaypoints(xmlText), startLL, endLL);
       }
 
-      const elevHeight = 200;
       /** @type {TrackStats[]} */
       const allStats = [];
       const bounds = L.latLngBounds();
@@ -459,20 +534,6 @@ function renderMultiTrack(map, route, sched) {
       const detailPolylines = [];
 
       const container = document.getElementById('multi-elevation-container');
-
-      /** @param {string} divSel */
-      function makeElevationControl(divSel) {
-        return L.control.elevation({
-          theme: 'custom-theme', detached: true,
-          elevationDiv: divSel,
-          height: elevHeight,
-          imperial: isImperial(),
-          slope: false, speed: false, acceleration: false, time: false,
-          legend: false, summary: false, ruler: false, downloadLink: false, closeBtn: false,
-          almostOver: false, distanceMarkers: false, autofitBounds: false, fitBounds: false,
-          polyline: false,
-        }).addTo(map);
-      }
 
       // Map polylines + per-segment stats for every track.
       for (let i = 0; i < tracks.length; i++) {
@@ -492,9 +553,9 @@ function renderMultiTrack(map, route, sched) {
         // The segment list is an absolute dropdown (out of flow) so opening
         // it never changes the container height: that would resize the
         // flex-grow map (a visible tile reload) and overflow the 70vh cap.
-        // The whole-route totals live on the toggle bar (right side) and act
-        // as the click-to-show-whole-route control.
-        mountExtra(vhtml`<${MultiElevation} tracks=${tracks} stats=${allStats} />`, container);
+        // Its first row is the whole route.
+        const hasElevation = !!route.hasElevation;
+        mountExtra(vhtml`<${MultiElevation} tracks=${tracks} stats=${allStats} hasElevation=${hasElevation} />`, container);
 
         // Whole-route and per-segment elevation features (strided).
         /** @type {number[][]} */
@@ -511,18 +572,21 @@ function renderMultiTrack(map, route, sched) {
           return f;
         }
 
-        const graphCtrl = makeElevationControl('#detail-elev-graph');
-        state.currentElevation = graphCtrl;
+        const graphCtrl = hasElevation ? addElevationControl(map, '#detail-elev-graph', false) : null;
+        if (graphCtrl) state.currentElevation = graphCtrl;
+        const figures = document.getElementById('elev-figures');
+        const labelEl = document.getElementById('elev-toggle-label');
         /**
          * @param {ElevFeature | null} feat
          * @param {string} color
          * @param {string} title
+         * @param {TrackStats} stats
          */
-        function setGraph(feat, color, title) {
-          const div = document.getElementById('detail-elev-graph');
-          if (div) div.style.setProperty('--track-color', color);
-          const titleEl = document.getElementById('detail-elev-title-text');
-          if (titleEl) titleEl.textContent = title;
+        function setGraph(feat, color, title, stats) {
+          if (container) container.style.setProperty('--track-color', color);
+          if (labelEl) labelEl.textContent = title;
+          if (figures) mountExtra(vhtml`<${Figures} stats=${stats} hasElevation=${hasElevation} />`, figures);
+          if (!graphCtrl) return;
           try { graphCtrl.clear(); } catch {}
           if (feat) graphCtrl.addData(feat);
         }
@@ -541,7 +605,9 @@ function renderMultiTrack(map, route, sched) {
         }
 
         const listEl = document.getElementById('elev-seg-list');
-        const toggleStatsEl = document.getElementById('elev-toggle-stats');
+        // The whole route's row carries no number.
+        /** @param {Element} row */
+        const segOf = row => { const seg = row.getAttribute('data-seg'); return seg ? Number(seg) : null; };
         /** @type {number | null} */
         let activeSeg = null;
         /** @param {number | null} i */
@@ -549,18 +615,16 @@ function renderMultiTrack(map, route, sched) {
           if (i === activeSeg) i = null;   // click the active row to clear
           activeSeg = i;
           if (listEl) listEl.querySelectorAll('.seg-row').forEach(function(r) {
-            r.classList.toggle('active', parseInt(r.getAttribute('data-seg') || '', 10) === activeSeg);
+            r.classList.toggle('active', segOf(r) === activeSeg);
           });
-          // Whole-route state is reflected on the toggle-bar totals.
-          if (toggleStatsEl) toggleStatsEl.classList.toggle('active', activeSeg === null);
-          if (activeSeg === null) { setGraph(wholeFeat, ROUTE_COLOR, t('routeDetail.wholeRoute')); highlightSeg(null); }
+          if (activeSeg === null) { setGraph(wholeFeat, ROUTE_COLOR, t('routeDetail.wholeRoute'), totalStats(allStats)); highlightSeg(null); }
           else {
-            setGraph(segFeat(activeSeg), TRACK_COLORS[activeSeg % TRACK_COLORS.length], tracks[activeSeg].name);
+            setGraph(segFeat(activeSeg), TRACK_COLORS[activeSeg % TRACK_COLORS.length], partName(tracks[activeSeg], activeSeg).name, allStats[activeSeg]);
             highlightSeg(activeSeg);
           }
         }
         if (listEl) listEl.querySelectorAll('.seg-row').forEach(function(row) {
-          row.addEventListener('click', function() { selectSeg(parseInt(row.getAttribute('data-seg') || '', 10)); });
+          row.addEventListener('click', function() { selectSeg(segOf(row)); });
         });
         // Default: whole-route profile.
         selectSeg(null);
@@ -569,40 +633,20 @@ function renderMultiTrack(map, route, sched) {
         toggle.addEventListener('click', function() {
           const opening = toggle.classList.contains('collapsed');
           toggle.classList.toggle('collapsed', !opening);
+          toggle.setAttribute('aria-expanded', String(opening));
           if (listEl) listEl.classList.toggle('collapsed', !opening);
         });
-        // Clicking the totals shows the whole route without toggling the list.
-        if (toggleStatsEl) toggleStatsEl.addEventListener('click', function(/** @type {Event} */ e) {
-          e.stopPropagation();
-          selectSeg(null);
-        });
 
-        // The title bar collapses the graph itself; the map grows to fill
-        // the reclaimed space. Instant (not animated) so the map resizes
-        // once instead of thrashing tiles through a height transition.
         const titleBar = document.getElementById('detail-elev-title');
         const graphDiv = document.getElementById('detail-elev-graph');
-        const expandGraph = function() {
-          if (titleBar) titleBar.classList.remove('collapsed');
-          if (graphDiv) graphDiv.classList.remove('collapsed');
-        };
-        if (titleBar && graphDiv) {
-          const toggleGraph = function() {
-            const collapsed = titleBar.classList.toggle('collapsed');
-            graphDiv.classList.toggle('collapsed', collapsed);
-          };
-          titleBar.addEventListener('click', toggleGraph);
-          titleBar.addEventListener('keydown', function(/** @type {KeyboardEvent} */ e) {
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGraph(); }
-          });
-        }
+        if (titleBar && graphDiv) wireGraphToggle(titleBar, graphDiv);
 
         // Clicking a segment on the map selects it (same as its list row),
         // revealing the graph if it was collapsed.
         detailPolylines.forEach(function(pl, i) {
           pl.on('click', function(/** @type {any} */ e) {
             if (e.originalEvent) L.DomEvent.stopPropagation(e.originalEvent);
-            expandGraph();
+            if (titleBar && graphDiv) showGraph(titleBar, graphDiv, true);
             selectSeg(i);
           });
         });
@@ -657,8 +701,12 @@ function detailKeyInHash() {
 // (its Edit button). Rebuild once the flush is done.
 const rebuildLater = () => setTimeout(wrappedRouter, 0);
 
-// The same icon as map-popups.js's EXTERNAL_ICON_SVG, which Leaflet takes as a string.
-const ExternalIcon = () => vhtml`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>`;
+/** @param {{ children?: any }} props */
+const RowIcon = ({ children }) => vhtml`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${children}</svg>`;
+const PIN = vhtml`<${RowIcon}><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/><//>`;
+const MOUNTAIN = vhtml`<${RowIcon}><path d="m8 3 4 8 5-5 5 15H2L8 3z"/><//>`;
+const LINK = vhtml`<${RowIcon}><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/><//>`;
+const EXTERNAL = vhtml`<${RowIcon}><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><//>`;
 
 // The detail page's metadata: the facts, tags and notes panel, the crumb and
 // the nav Edit button. They follow the store, so an edit redraws these and
@@ -697,7 +745,69 @@ function RouteMeta({ routeKey }) {
   }, [files]);
   if (!found) return null;
 
-  const { route, region } = found;
+  return vhtml`<${RouteDetails} route=${found.route} region=${found.region.name} />`;
+}
+
+const CHEVRON = vhtml`<${RowIcon}><path d="m6 9 6 6 6-6"/><//>`;
+
+/** How much of a folded text is out of sight: tags are counted, other text is 0 or 1. @param {HTMLElement} el */
+function outOfSight(el) {
+  const tags = /** @type {HTMLElement[]} */ ([...el.querySelectorAll('.route-tag')]);
+  if (tags.length > 1) return tags.filter(tag => tag.offsetTop > tags[0].offsetTop).length;
+  const part = tags[0] || el;
+  return part.scrollHeight > part.clientHeight + 1 || part.scrollWidth > part.clientWidth + 1 ? 1 : 0;
+}
+
+// One detail that is cut short until it is pressed. Each opens on its own, and
+// only a detail that is actually cut gets a button. The map keeps its height
+// meanwhile and the page scrolls, since a resize would move the map.
+/** @param {{ kind: string, icon?: any, children?: any }} props */
+function Fold({ kind, icon, children }) {
+  const row = useRef(/** @type {HTMLElement | null} */ (null));
+  const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(0);
+  const layoutEl = () => /** @type {HTMLElement | null} */ (row.current && row.current.closest('.detail-layout'));
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el || open) return;
+    // Measured without its button, whose line a note can use for text instead.
+    const measure = () => {
+      el.classList.remove('cut');
+      const count = outOfSight(/** @type {HTMLElement} */ (el.querySelector('.route-cut')));
+      el.classList.toggle('cut', count > 0);
+      setHidden(count);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [open, hidden, children]);
+  useLayoutEffect(() => {
+    const layout = layoutEl();
+    if (!open || !layout) return;
+    layout.classList.add('details-open');
+    return () => layout.classList.toggle('details-open', !!layout.querySelector('.route-fold.open'));
+  }, [open]);
+  const toggle = () => {
+    const layout = layoutEl();
+    const map = document.getElementById('map');
+    if (!open && layout && map && !layout.classList.contains('details-open')) {
+      layout.style.setProperty('--map-held', map.getBoundingClientRect().height + 'px');
+    }
+    setOpen(!open);
+  };
+  const word = t(open ? 'popup.less' : 'popup.more');
+  const count = kind === 'tags' && !open ? '+' + hidden : '';
+  return vhtml`<div class=${'route-fold route-' + kind + (icon ? ' route-fact' : '') + (hidden ? ' cut' : '') + (open ? ' open' : '')} ref=${row}>
+    ${icon}<div class="route-cut" dir="auto">${children}</div>
+    ${hidden ? vhtml`<button type="button" class="route-more" aria-expanded=${open ? 'true' : 'false'}
+      aria-label=${icon ? word + (count && ' ' + count) : null} onClick=${toggle}>${icon ? count : word}${CHEVRON}</button>` : null}
+  </div>`;
+}
+
+/** @param {{ route: import('../core.js').ManifestRoute, region: string }} props */
+function RouteDetails({ route, region }) {
   let href = '';
   if (route.source) {
     try {
@@ -705,23 +815,22 @@ function RouteMeta({ routeKey }) {
       if (u.protocol === 'http:' || u.protocol === 'https:') href = u.href;
     } catch {}
   }
-  const tagsOn = getShowField('tags') && Array.isArray(route.tags) && route.tags.length > 0;
-  const notes = !!route.notes && getShowField('note');
-  const facts = [
-    vhtml`<span class="fact"><span class="dot" style=${'background:' + (route.completed ? 'var(--status-completed)' : 'var(--status-planned)')}></span>${t(route.completed ? 'routes.completed' : 'routes.planned')}</span>`,
-    vhtml`<span class="fact">${displayRegion(region.name)}</span>`,
-  ];
-  if (route.difficulty) facts.push(vhtml`<span class="fact">${DIFFICULTY_LABELS[route.difficulty] || route.difficulty}</span>`);
-  if (route.rating && getShowField('rating')) facts.push(vhtml`<span class="fact"><${Stars} rating=${route.rating} /></span>`);
-  if (route.date_completed && getShowField('date')) facts.push(vhtml`<span class="fact">${route.date_completed}</span>`);
-  // Source link moved here from the removed top stats bar.
-  if (href) facts.push(vhtml`<a class="fact fact-source" href=${href} target="_blank" rel="noopener noreferrer">${domainFromUrl(/** @type {string} */ (route.source)) + ' '}<span><${ExternalIcon} /></span></a>`);
-  return vhtml`<div class="route-meta-panel">
-    <div class="route-meta-header">
-      <div class="route-meta-line">${facts}</div>
-      ${tagsOn && vhtml`<div class="route-meta-tags">${/** @type {string[]} */ (route.tags).map((/** @type {string} */ tag) => vhtml`<span class="ui-badge ui-badge-pill tag" key=${tag}>${'#' + tag}</span>`)}</div>`}
+  const day = route.completed ? shownDate(route.date_completed) : '';
+  const difficulty = route.difficulty && (DIFFICULTIES[route.difficulty] ? t(DIFFICULTIES[route.difficulty]) : route.difficulty);
+  const tags = getShowField('tags') && Array.isArray(route.tags) ? route.tags : [];
+  const notes = getShowField('note') && route.notes;
+  const link = href && vhtml`<a class="route-source" href=${href} target="_blank" rel="noopener noreferrer"
+    title=${linkParts(href).host} aria-label=${t('popup.source') + ': ' + linkParts(href).host}><span class="route-host">${linkParts(href).host}</span>${EXTERNAL}</a>`;
+  return vhtml`<div class=${'route-meta-panel' + (notes ? ' with-notes' : '')}>
+    <div class="route-facts">
+      <div class="route-fact route-status"><span class=${'dot' + (route.completed ? ' done' : '')}></span><span>${t(route.completed ? 'popup.completed' : 'popup.planned')}${day ? ' ' + day : ''}</span>
+        ${route.rating && getShowField('rating') ? vhtml`<${Stars} rating=${route.rating} />` : null}</div>
+      ${region ? vhtml`<${Fold} kind="region" icon=${PIN}>${displayRegion(region)}<//>` : null}
+      ${difficulty || link ? vhtml`<div class="route-fact">${difficulty ? vhtml`${MOUNTAIN}<span class="route-difficulty">${difficulty}</span>` : LINK}${link}</div>` : null}
+      ${tags.length ? vhtml`<${Fold} kind="tags" icon=${vhtml`<${TagIcon} />`}>${tags.map((tag, i) =>
+        vhtml`<span class="route-tag">${tag}${i < tags.length - 1 ? ',' : ''}</span> `)}<//>` : null}
     </div>
-    ${notes && vhtml`<div class="route-meta-notes"><span class="route-meta-notes-label">${t('routeDetail.notes')}</span>${route.notes}</div>`}
+    ${notes ? vhtml`<${Fold} kind="notes">${notes}<//>` : null}
   </div>`;
 }
 
@@ -741,11 +850,10 @@ function RouteDetailLayout({ routeKey, multi, hasElevation }) {
   } else if (hasElevation) {
     // Single-track: same collapsible graph-title + graph as the
     // many-segment view, so single and multi look and behave alike.
-    elevation = vhtml`<div class="detail-elev-title" id="single-elev-title" role="button" tabindex="0" title=${t('routeDetail.toggleGraph')}><span class="detail-elev-title-text">${t('routeDetail.elevation')}</span><span class="seg-stat" id="single-elev-stats"></span></div>
+    elevation = vhtml`<${GraphTitle} id="single-elev-title" />
       <div class="detail-elev-graph" id="elevation-container" style=${'--track-color:' + ROUTE_COLOR}></div>`;
   } else {
-    elevation = vhtml`<div class="detail-elev-statbar"><span class="seg-stat" id="single-elev-stats"></span></div>
-      <div class="no-elevation-notice">${t('routeDetail.noElevation')}</div>`;
+    elevation = vhtml`<${NoElevationBar} />`;
   }
   return vhtml`<div class="detail-layout">
     <div id="map"></div>
@@ -754,10 +862,57 @@ function RouteDetailLayout({ routeKey, multi, hasElevation }) {
   </div>`;
 }
 
-// Length and climb, the columns of the elevation headers and segment rows.
+// The numbers of the route, or of the selected segment. Without stats it holds
+// their place while the GPX loads.
+/** @param {{ stats?: TrackStats, hasElevation: boolean }} props */
+function Figures({ stats, hasElevation }) {
+  /** @type {Array<[string, string]>} */
+  const all = [['routeDetail.distance', stats ? formatDistance(stats.distance) : '']];
+  if (hasElevation && (!stats || Number.isFinite(stats.maxEle))) {
+    all.push(
+      ['routeDetail.climb', stats ? formatElevation(stats.gain) : ''],
+      ['routeDetail.descent', stats ? formatElevation(stats.loss) : ''],
+      ['routeDetail.highest', stats ? formatElevation(stats.maxEle) : ''],
+    );
+  }
+  return vhtml`${all.map(([label, value]) => vhtml`<span class="elev-figure" key=${label}><b>${value || '\u00a0'}</b><span>${t(label)}</span></span>`)}`;
+}
+
+/** @param {{ id?: string }} props */
+function GraphTitle({ id }) {
+  return vhtml`<div class="detail-elev-title" id=${id} role="button" tabindex="0" aria-expanded="true" title=${t('routeDetail.toggleGraph')}>
+    <span class="elev-figures" id="elev-figures"><${Figures} hasElevation=${true} /></span></div>`;
+}
+
+function NoElevationBar() {
+  return vhtml`<div class="detail-elev-statbar"><span class="elev-figures" id="elev-figures"><${Figures} hasElevation=${false} /></span>
+    <span class="no-elevation-notice">${t('routeDetail.noElevation')}</span></div>`;
+}
+
+/** @param {TrackStats[]} all @returns {TrackStats} */
+function totalStats(all) {
+  const total = { distance: 0, gain: 0, loss: 0, maxEle: -Infinity };
+  for (const s of all) {
+    total.distance += s.distance;
+    total.gain += s.gain;
+    total.loss += s.loss;
+    total.maxEle = Math.max(total.maxEle, s.maxEle);
+  }
+  return total;
+}
+
+// GPX track names often carry their own leading number ("001: ..."). It goes in
+// the # column; a name without one is numbered by its place.
+/** @param {GpxTrack} track @param {number} i */
+function partName(track, i) {
+  const m = /^\s*(\d{1,3})[:.)]\s+(.+)$/.exec(track.name || '');
+  return m ? { num: m[1], name: m[2] } : { num: '', name: track.name || t('routeDetail.segment', { n: i + 1 }) };
+}
+
+// Length and climb, the columns of the segment rows.
 /** @param {{ dist: number, gain?: number | undefined }} props */
 function StatParts({ dist, gain }) {
-  return vhtml`<span class="seg-dist">${formatDistance(dist)}</span>${gain != null && vhtml`<span class="seg-gain">+${formatElevation(gain)}</span>`}`;
+  return vhtml`<span class="seg-dist">${formatDistance(dist)}</span><span class="seg-gain">${gain != null && '+' + formatElevation(gain)}</span>`;
 }
 
 /** @param {number} n */
@@ -767,39 +922,36 @@ const gainIfAny = n => (n > 0 ? n : undefined);
 // without tracks it is the same-height shell the page shows while the GPX
 // parses; renderMultiTrack renders it again with them and then wires the
 // rows, the toggle and the graph to the map.
-/** @param {{ tracks?: GpxTrack[], stats?: TrackStats[] }} props */
-function MultiElevation({ tracks, stats }) {
-  if (!tracks || !stats) {
-    return vhtml`<div class="detail-elev-title"><span class="detail-elev-title-text">${t('routeDetail.wholeRoute')}</span></div>
-      <div class="detail-elev-graph"></div>
-      <div class="elev-segments"><button type="button" class="elev-segments-toggle collapsed"><span class="elev-toggle-label">${t('routeDetail.bySegment')}</span></button></div>`;
-  }
-  const totalDist = stats.reduce((a, s) => a + s.distance, 0);
-  const totalGain = stats.reduce((a, s) => a + Math.max(s.gain, 0), 0);
-  // GPX track names often carry their own leading number ("001: ...").
-  // Pull it into a dedicated # column and strip it from the name;
-  // fall back to the row index when a name has no number prefix.
-  const padW = String(tracks.length).length;
-  const rows = tracks.map((track, i) => {
-    const tc = TRACK_COLORS[i % TRACK_COLORS.length];
-    const m = /^\s*(\d{1,3})[:.)]\s+(.+)$/.exec(track.name || '');
-    const num = m ? m[1] : String(i + 1).padStart(padW, '0');
-    const name = m ? m[2] : track.name || t('routeDetail.segment', { n: i + 1 });
-    return vhtml`<div class="seg-row" data-seg=${i} style=${'--track-color:' + tc}>
-      <span class="seg-num">${num}</span>
-      <span class="color-dot" style=${'background:' + tc}></span>
-      <span class="seg-name">${name}</span>
-      <span class="seg-stat"><${StatParts} dist=${stats[i].distance} gain=${gainIfAny(stats[i].gain)} /></span>
-    </div>`;
-  });
-  return vhtml`<div class="detail-elev-title" id="detail-elev-title" role="button" tabindex="0" title=${t('routeDetail.toggleGraph')}><span class="detail-elev-title-text" id="detail-elev-title-text">${t('routeDetail.wholeRoute')}</span></div>
-    <div class="detail-elev-graph" id="detail-elev-graph" style=${'--track-color:' + ROUTE_COLOR}></div>
+/** @param {{ tracks?: GpxTrack[], stats?: TrackStats[], hasElevation: boolean }} props */
+function MultiElevation({ tracks, stats, hasElevation }) {
+  const ready = !!(tracks && stats);
+  const head = hasElevation
+    ? vhtml`<${GraphTitle} key=${ready ? 'title' : 'shell'} id="detail-elev-title" />
+      <div class="detail-elev-graph" id="detail-elev-graph"></div>`
+    : vhtml`<${NoElevationBar} key=${ready ? 'title' : 'shell'} />`;
+  const padW = String((tracks || []).length).length;
+  const total = totalStats(stats || []);
+  return vhtml`${head}
     <div class="elev-segments">
-      <button type="button" class="elev-segments-toggle collapsed" id="elev-seg-toggle">
-        <span class="elev-toggle-label">${t('routeDetail.bySegmentCount', { count: tracks.length })}</span>
-        <span class="seg-stat elev-toggle-stats" id="elev-toggle-stats" title=${t('routeDetail.showWholeRoute')}><${StatParts} dist=${totalDist} gain=${gainIfAny(totalGain)} /></span>
+      <button type="button" class="elev-segments-toggle collapsed" id="elev-seg-toggle" aria-expanded="false">
+        <span class="color-dot"></span>
+        <span class="elev-toggle-label" id="elev-toggle-label" dir="auto">${t('routeDetail.wholeRoute')}</span>
+        ${tracks && vhtml`<span class="elev-toggle-count">${t('routeDetail.segmentCount', { count: tracks.length })}</span>`}
       </button>
-      <div class="elev-segments-list collapsed" id="elev-seg-list">${rows}</div>
+      ${tracks && stats && vhtml`<div class="elev-segments-list collapsed" id="elev-seg-list">
+        <div class="seg-row" data-seg="" style=${'--track-color:' + ROUTE_COLOR}>
+          <span class="seg-num"></span><span class="color-dot"></span>
+          <span class="seg-name">${t('routeDetail.wholeRoute')}</span>
+          <span class="seg-stat"><${StatParts} dist=${total.distance} gain=${gainIfAny(total.gain)} /></span>
+        </div>
+        ${tracks.map((track, i) => {
+          const { num, name } = partName(track, i);
+          return vhtml`<div class="seg-row" data-seg=${i} style=${'--track-color:' + TRACK_COLORS[i % TRACK_COLORS.length]}>
+            <span class="seg-num">${num || String(i + 1).padStart(padW, '0')}</span><span class="color-dot"></span>
+            <span class="seg-name" dir="auto">${name}</span>
+            <span class="seg-stat"><${StatParts} dist=${stats[i].distance} gain=${gainIfAny(stats[i].gain)} /></span>
+          </div>`;
+        })}</div>`}
     </div>`;
 }
 
