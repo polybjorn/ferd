@@ -287,6 +287,45 @@ class EndpointTests(unittest.TestCase):
     self.assertEqual(self.c_off.request("GET", "/api/catalog/routes"), (200, {"entries": [STUB_ENTRY], "importable": False}))
     self.assertEqual(self.anon.request("GET", "/api/catalog/routes")[0], 401)
 
+  def test_local_entries_and_the_shipped_baseline(self):
+    for kind, stub, post, fname in (
+        ("routes", STUB_ENTRY, "gpx", "catalog-routes.local.json"),
+        ("areas", STUB_AREA, "geometry", "catalog-areas.local.json")):
+      with self.subTest(kind=kind):
+        path = self.server.data_dir / fname
+        self.addCleanup(path.unlink, missing_ok=True)
+        own = dict(stub, name="Own", relation=99)
+        override = dict(stub, note="local")
+
+        def listed(kind=kind):
+          status, body = self.c.request("GET", f"/api/catalog/{kind}")
+          self.assertEqual(status, 200, body)
+          return body["entries"]
+
+        def imports(relation, kind=kind, post=post):
+          return self.c.request("POST", f"/api/catalog/{kind}/{post}", {"relation": relation})[0]
+
+        def baseline(mode):
+          self.assertEqual(self.c.request("POST", "/api/admin/settings/catalog-baseline", {"mode": mode})[0], 200)
+
+        self.addCleanup(baseline, "open")
+        path.write_text(json.dumps([own]))
+        self.assertEqual(listed(), [own, stub])
+        path.write_text(json.dumps([override]))
+        self.assertEqual(listed(), [override], "a local entry wins by name")
+        path.write_text(json.dumps([own]))
+        baseline("closed")
+        self.assertEqual(listed(), [own])
+        self.assertEqual(imports(stub["relation"]), 404, "a left-out entry cannot be imported")
+        self.assertNotEqual(imports(99), 404, "a local entry can")
+        path.unlink()
+        self.assertEqual(listed(), [])
+        baseline("open")
+        path.write_text(json.dumps([{"name": "No relation"}]))
+        status, body = self.c.request("GET", f"/api/catalog/{kind}")
+        self.assertEqual(status, 500)
+        self.assertIn(fname, body["error"])
+
   def test_gpx(self):
     status, body = self.c.request("POST", "/api/catalog/routes/gpx", {"relation": 1})
     self.assertEqual(status, 200, body)

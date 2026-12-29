@@ -176,6 +176,7 @@ These are not config but the API and frontend assume they exist at these paths. 
 | Preferences (`/api/me/prefs`, in `app.db`) | API | Per-user UI preferences that should follow the account across browsers. |
 | Category labels (`/api/me/category-labels`, `/api/u/<u>/category-labels`, in `app.db`) | API | Per-user category map, `{slug: {label, color?, order?}}`: display label, palette index, and position in Manage categories. Edited from Settings -> Lists -> Categories. |
 | `catalog.local.json` | API (`/api/catalog`, `/api/admin/catalog/*`) | This instance's own catalog additions, merged with the shipped `catalog.json` at read time. Admin-managed from Manage catalog; see [catalog.md](catalog.md). |
+| `catalog-routes.local.json`, `catalog-areas.local.json` | API (`/api/catalog/routes`, `/api/catalog/areas` and their imports) | This instance's own routes and areas for the catalog, merged with the shipped files at read time. Written by hand; see [catalog.md](catalog.md#local-additions). |
 | `site-config.json` | Browser (fetched at boot) | Site-wide config: brand, feature flags, default view. |
 
 For the place object and route metadata schemas (what fields are valid in a place and in route metadata), see [api.md > Common shapes](api.md#common-shapes).

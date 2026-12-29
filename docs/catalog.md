@@ -1,11 +1,11 @@
 # Site catalog
 
-The catalog is a shared list of places users can browse and import into their own map. It comes from two sources, merged at read time:
+The catalog is a shared list of places, routes and areas users can browse and import into their own map. Each kind comes from two sources, merged at read time:
 
-- **Shipped baseline** - `catalog.json` at the repo root, community-curated via PRs, ships with every Ferd instance.
-- **Local additions** - `<data_dir>/catalog.local.json`, per-instance, gitignored, managed by the instance admin.
+- **Shipped baseline** - `catalog.json`, `catalog-routes.json` and `catalog-areas.json` at the repo root, community-curated via PRs, ship with every Ferd instance.
+- **Local additions** - `catalog.local.json`, `catalog-routes.local.json` and `catalog-areas.local.json` in `<data_dir>`, per-instance, gitignored, kept by the instance admin.
 
-`GET /api/catalog` returns the merge. Local entries win on `name` collisions. Each entry carries `_source: "shipped"|"local"`. Admins can suppress individual shipped entries (hide) or the entire baseline (`POST /api/admin/settings/catalog-baseline`); see [api.md](api.md#admin) for the full endpoint surface.
+`GET /api/catalog`, `/api/catalog/routes` and `/api/catalog/areas` return the merge. Local entries win on `name` collisions. Admins can leave the whole baseline out (Settings -> Admin -> Include shipped catalog, or `POST /api/admin/settings/catalog-baseline`), and all three lists then hold only the local entries. Place entries also carry `_source: "shipped"|"local"`, and admins can hide single shipped places; see [api.md](api.md#admin) for the full endpoint surface.
 
 Users browse via the Add modal's Browse tab in the Places list. Importing an entry stamps `from_catalog: <name>` on the saved place so the Browse list can hide already-imported entries and the Places list can show a bookmark indicator.
 
@@ -142,9 +142,17 @@ Designation, Landscape, and Type are listed in full; Civilization is illustrativ
 
 ## Local additions
 
-Admins curate the per-instance catalog from the in-app Manage catalog modal, which calls the admin endpoints listed in [api.md](api.md#admin). Promoted places have their visit-only fields (`visited`, `date_visited`, `rating`) stripped on the way in - the catalog describes a place, not a personal visit.
+Admins curate the per-instance places catalog from the in-app Manage catalog modal, which calls the admin endpoints listed in [api.md](api.md#admin). Promoted places have their visit-only fields (`visited`, `date_visited`, `rating`) stripped on the way in - the catalog describes a place, not a personal visit.
 
 The `CATEGORY_VOCAB` and `TAG_VOCAB` controls cover only the shipped `catalog.json` (the test reads that file). Local additions are not vocab-restricted, so an admin can use any category or tag there.
+
+Local routes and areas have no in-app editor. Write `catalog-routes.local.json` or `catalog-areas.local.json` in `<data_dir>` by hand: a JSON array of entries with the fields under [Route catalog](#route-catalog), in any order. For example:
+
+```json
+[{"name": "West Highland Way", "relation": 16287, "country": "United Kingdom"}]
+```
+
+The server reads the files on each request, so an edit needs no restart. An entry with a missing or unknown field makes that list fail with an error naming the file.
 
 ## Route catalog
 
@@ -175,7 +183,7 @@ Measured on 2026-11-14 against the public Overpass instance, every shipped route
 
 The four Norwegian rows were measured on 2026-12-29.
 
-Local-only mode reads the bundled file and lists the routes without an import action, since nothing there can fetch the geometry.
+Local-only mode reads the bundled file, with no local additions, and lists the routes without an import action, since nothing there can fetch the geometry.
 
 ## Area catalog
 

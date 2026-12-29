@@ -11,6 +11,8 @@ __pycache__/
 places.json
 routes.json
 catalog.local.json
+catalog-routes.local.json
+catalog-areas.local.json
 catalog-drafts.json
 .catalog.lock
 gpx

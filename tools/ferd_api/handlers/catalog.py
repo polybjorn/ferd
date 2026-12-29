@@ -1,4 +1,4 @@
-"""CatalogMixin: the shipped catalog and the admin catalog endpoints."""
+"""CatalogMixin: the site catalogs and the admin catalog endpoints."""
 
 from __future__ import annotations
 
@@ -244,12 +244,26 @@ class CatalogMixin:
     self._send_json(HTTPStatus.OK, {"ok": True, "name": name, "hidden": body["hidden"]})
 
   def _osm_catalog(self, fname: str, validate) -> list:
-    """A shipped OSM relation catalog (`catalog-routes.json` or
-    `catalog-areas.json`), every entry validated. A bad entry is a repo bug,
-    so it fails the request rather than being skipped."""
-    path = Path(self.cfg["static_dir"] or ".").resolve() / fname
-    entries = load_json_file(path, expected_type=list, required=False, label=fname) or []
-    return [validate(e) for e in entries]
+    """An OSM relation catalog, routes or areas, merged like the places one:
+    the server's own `<data_dir>/<stem>.local.json`, then the shipped `fname`
+    (`catalog-routes.json` or `catalog-areas.json`) unless the
+    `catalog_baseline` setting is closed. Local entries win by name. Every
+    entry is validated, and a bad one fails the request rather than being
+    skipped."""
+    def read(directory: str, name: str) -> list:
+      path = Path(directory).resolve() / name
+      entries = load_json_file(path, expected_type=list, required=False, label=name)
+      try:
+        return [validate(e) for e in entries]
+      except ValidationError as e:
+        raise ValidationError(f"{name}: {e}")
+
+    local = read(self.cfg["data_dir"], fname.replace(".json", ".local.json"))
+    if not catalog_baseline_open(self.conn):
+      return local
+    names = {e["name"] for e in local}
+    shipped = read(self.cfg["static_dir"] or ".", fname)
+    return local + [e for e in shipped if e["name"] not in names]
 
   def _osm_catalog_get(self, fname: str, validate):
     """List an OSM relation catalog. `importable` is false when the instance
@@ -260,14 +274,14 @@ class CatalogMixin:
     try:
       entries = self._osm_catalog(fname, validate)
     except ValidationError as e:
-      return self._error(HTTPStatus.INTERNAL_SERVER_ERROR, f"{fname}: {e}")
+      return self._error(HTTPStatus.INTERNAL_SERVER_ERROR, str(e))
     self._send_json(HTTPStatus.OK, {"entries": entries, "importable": bool(self.cfg.get("overpass_url"))})
 
   def _osm_catalog_import(self, fname: str, validate, kind: str, run):
     """Fetch one catalog entry's relation from Overpass and answer what
     `run(entry, url)` makes of it. Nothing is stored here: the client saves the
     answer through its ordinary write, so the offline store and the server see
-    the same change. Body: {relation}. Only relations in the catalog file are
+    the same change. Body: {relation}. Only relations the catalog lists are
     fetched, and one at a time per process, so a client cannot point this
     server at arbitrary OSM data or queue up Overpass requests."""
     user = self._require_user()
@@ -282,7 +296,7 @@ class CatalogMixin:
     try:
       entry = next((e for e in self._osm_catalog(fname, validate) if e["relation"] == body.get("relation")), None)
     except ValidationError as e:
-      return self._error(HTTPStatus.INTERNAL_SERVER_ERROR, f"{fname}: {e}")
+      return self._error(HTTPStatus.INTERNAL_SERVER_ERROR, str(e))
     if entry is None:
       return self._error(HTTPStatus.NOT_FOUND, f"relation is not in the {kind} catalog")
     if not _IMPORT_LOCK.acquire(blocking=False):
