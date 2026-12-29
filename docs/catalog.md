@@ -201,4 +201,8 @@ Measured on 2026-11-14 against the public Overpass instance, every shipped area 
 | Lake District National Park | 287917 | 8,769 | 2,864 | 66 KiB | 37 s |
 | Triglav National Park | 2868142 | 3,172 | 2,070 | 48 KiB | 37 s |
 
+The other Norwegian national parks were added on 2026-12-29 and are not in the table. The list and the names were checked against Naturbase, the Norwegian Environment Agency's register (NLOD 2.0). All 43 Norwegian parks in the catalog fit at 5 m, with no open ring and an area within 2% of Naturbase's.
+
+Five of the register's 48 parks are left out because OpenStreetMap maps each as a single way, not a relation, so there is no relation ID to list: Fulufjellet, Gutulia, Indre Wijdefjorden, Sassen-Bünsow Land and Ånderdalen.
+
 Local-only mode lists the areas without an import action, as for routes.

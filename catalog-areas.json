@@ -1,11 +1,131 @@
 [
   {
+    "name": "Anárjohka National Park",
+    "relation": 225600,
+    "country": "Norway",
+    "local_name": "Anárjohka nasjonalpark",
+    "note": "Finnmark wilderness bordering Finland's Lemmenjoki park",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Anárjohka_National_Park"
+    ]
+  },
+  {
+    "name": "Blåfjella-Skjækerfjella National Park",
+    "relation": 269948,
+    "country": "Norway",
+    "local_name": "Blåfjella-Skjækerfjella nasjonalpark",
+    "note": "Large mountain wilderness in Trøndelag",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Blåfjella–Skjækerfjella_National_Park"
+    ]
+  },
+  {
+    "name": "Breheimen National Park",
+    "relation": 419515,
+    "country": "Norway",
+    "local_name": "Breheimen nasjonalpark",
+    "note": "Glaciers and mountains in Innlandet and Vestland",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Breheimen_National_Park"
+    ]
+  },
+  {
+    "name": "Børgefjell National Park",
+    "relation": 13339089,
+    "country": "Norway",
+    "local_name": "Børgefjell nasjonalpark",
+    "note": "Undeveloped mountain wilderness on the Swedish border",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Børgefjell_National_Park"
+    ]
+  },
+  {
     "name": "Cairngorms National Park",
     "relation": 9838401,
     "country": "United Kingdom",
     "note": "Largest national park in the UK, in the Scottish Highlands",
     "sources": [
       "https://en.wikipedia.org/wiki/Cairngorms_National_Park"
+    ]
+  },
+  {
+    "name": "Dovre National Park",
+    "relation": 13361045,
+    "country": "Norway",
+    "local_name": "Dovre nasjonalpark",
+    "note": "Mountains in Innlandet, up to the summit of Fokstuhøe",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Dovre_National_Park"
+    ]
+  },
+  {
+    "name": "Dovrefjell-Sunndalsfjella National Park",
+    "relation": 269937,
+    "country": "Norway",
+    "local_name": "Dovrefjell-Sunndalsfjella nasjonalpark",
+    "note": "Enlarged successor to the old Dovrefjell National Park",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Dovrefjell–Sunndalsfjella_National_Park"
+    ]
+  },
+  {
+    "name": "Femundsmarka National Park",
+    "relation": 13346761,
+    "country": "Norway",
+    "local_name": "Femundsmarka nasjonalpark",
+    "note": "Lakes and marshes beside Lake Femunden",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Femundsmarka_National_Park"
+    ]
+  },
+  {
+    "name": "Folgefonna National Park",
+    "relation": 13357362,
+    "country": "Norway",
+    "local_name": "Folgefonna nasjonalpark",
+    "note": "National park on the Folgefonna peninsula in Vestland",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Folgefonna_National_Park"
+    ]
+  },
+  {
+    "name": "Forlandet National Park",
+    "relation": 13375529,
+    "country": "Norway",
+    "local_name": "Forlandet nasjonalpark",
+    "note": "Prins Karls Forland in Svalbard and the sea around it",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Forlandet_National_Park"
+    ]
+  },
+  {
+    "name": "Forollhogna National Park",
+    "relation": 13346697,
+    "country": "Norway",
+    "local_name": "Forollhogna nasjonalpark",
+    "note": "Important range for wild reindeer",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Forollhogna_National_Park"
+    ]
+  },
+  {
+    "name": "Færder National Park",
+    "relation": 6841965,
+    "country": "Norway",
+    "local_name": "Færder nasjonalpark",
+    "note": "Mostly marine park off Nøtterøy and Tjøme",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Færder_National_Park"
+    ]
+  },
+  {
+    "name": "Hallingskarvet National Park",
+    "relation": 13357361,
+    "country": "Norway",
+    "local_name": "Hallingskarvet nasjonalpark",
+    "note": "Mountain park in Hol, Ulvik and Aurland",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Hallingskarvet_National_Park"
     ]
   },
   {
@@ -19,6 +139,26 @@
     ]
   },
   {
+    "name": "Jomfruland National Park",
+    "relation": 6878090,
+    "country": "Norway",
+    "local_name": "Jomfruland nasjonalpark",
+    "note": "The islands of Jomfruland and Stråholmen, mostly sea",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Jomfruland_National_Park"
+    ]
+  },
+  {
+    "name": "Jostedalsbreen National Park",
+    "relation": 269940,
+    "country": "Norway",
+    "local_name": "Jostedalsbreen nasjonalpark",
+    "note": "The largest glacier on the European mainland",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Jostedalsbreen_National_Park"
+    ]
+  },
+  {
     "name": "Jotunheimen National Park",
     "relation": 269939,
     "country": "Norway",
@@ -26,6 +166,16 @@
     "note": "Norway's highest mountains, Galdhøpiggen among them",
     "sources": [
       "https://en.wikipedia.org/wiki/Jotunheimen_National_Park"
+    ]
+  },
+  {
+    "name": "Junkerdal National Park",
+    "relation": 241700,
+    "country": "Norway",
+    "local_name": "Junkerdal nasjonalpark",
+    "note": "Park in Saltdal and Fauske along the Swedish border",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Junkerdal_National_Park"
     ]
   },
   {
@@ -38,6 +188,206 @@
     ]
   },
   {
+    "name": "Langsua National Park",
+    "relation": 3088105,
+    "country": "Norway",
+    "local_name": "Langsua nasjonalpark",
+    "note": "Protected area in the hills and mountains of Innlandet",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Langsua_National_Park"
+    ]
+  },
+  {
+    "name": "Lierne National Park",
+    "relation": 13346736,
+    "country": "Norway",
+    "local_name": "Lierne nasjonalpark",
+    "note": "Park in Trøndelag along the Swedish border",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Lierne_National_Park"
+    ]
+  },
+  {
+    "name": "Lofotodden National Park",
+    "relation": 9672728,
+    "country": "Norway",
+    "local_name": "Lofotodden nasjonalpark",
+    "note": "On the island of Moskenesøya in Lofoten",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Lofotodden_National_Park"
+    ]
+  },
+  {
+    "name": "Lomsdal-Visten National Park",
+    "relation": 13339064,
+    "country": "Norway",
+    "local_name": "Lomsdal-Visten nasjonalpark",
+    "note": "National park in Nordland, established in 2009",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Lomsdal–Visten_National_Park"
+    ]
+  },
+  {
+    "name": "Láhko National Park",
+    "relation": 3359847,
+    "country": "Norway",
+    "local_name": "Láhko nasjonalpark",
+    "note": "Norway's largest area of karst and caves",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Láhko_National_Park"
+    ]
+  },
+  {
+    "name": "Møysalen National Park",
+    "relation": 241698,
+    "country": "Norway",
+    "local_name": "Møysalen nasjonalpark",
+    "note": "Coastal alpine landscape on the island of Hinnøya",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Møysalen_National_Park"
+    ]
+  },
+  {
+    "name": "Nordre Isfjorden National Park",
+    "relation": 13375530,
+    "country": "Norway",
+    "local_name": "Nordre Isfjorden nasjonalpark",
+    "note": "Across Isfjorden from Barentsburg, in Svalbard",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Nordre_Isfjorden_National_Park"
+    ]
+  },
+  {
+    "name": "Nordvest-Spitsbergen National Park",
+    "relation": 13375523,
+    "country": "Norway",
+    "local_name": "Nordvest-Spitsbergen nasjonalpark",
+    "note": "North-western Spitsbergen and nearby islands, Svalbard",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Nordvest-Spitsbergen_National_Park"
+    ]
+  },
+  {
+    "name": "Raet National Park",
+    "relation": 7081983,
+    "country": "Norway",
+    "local_name": "Raet nasjonalpark",
+    "note": "Mostly marine park off Arendal, Grimstad and Tvedestrand",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Raet_National_Park"
+    ]
+  },
+  {
+    "name": "Rago National Park",
+    "relation": 241699,
+    "country": "Norway",
+    "local_name": "Rago nasjonalpark",
+    "note": "Mountain park in Sørfold, Nordland",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Rago_National_Park"
+    ]
+  },
+  {
+    "name": "Reinheimen National Park",
+    "relation": 6317426,
+    "country": "Norway",
+    "local_name": "Reinheimen nasjonalpark",
+    "note": "Mountain area in Møre og Romsdal and Innlandet",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Reinheimen_National_Park"
+    ]
+  },
+  {
+    "name": "Reisa National Park",
+    "relation": 241695,
+    "country": "Norway",
+    "local_name": "Reisa nasjonalpark",
+    "note": "National park in Nordreisa, Troms",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Reisa_National_Park"
+    ]
+  },
+  {
+    "name": "Rohkunborri National Park",
+    "relation": 1556823,
+    "country": "Norway",
+    "local_name": "Rohkunborri nasjonalpark",
+    "note": "Park in Bardu, Troms, along the Swedish border",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Rohkunborri_National_Park"
+    ]
+  },
+  {
+    "name": "Rondane National Park",
+    "relation": 13361039,
+    "country": "Norway",
+    "local_name": "Rondane nasjonalpark",
+    "note": "Norway's oldest national park, with peaks above 2,000 m",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Rondane_National_Park"
+    ]
+  },
+  {
+    "name": "Saltfjellet-Svartisen National Park",
+    "relation": 241701,
+    "country": "Norway",
+    "local_name": "Saltfjellet-Svartisen nasjonalpark",
+    "note": "Mountain park in Nordland",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Saltfjellet–Svartisen_National_Park"
+    ]
+  },
+  {
+    "name": "Seiland National Park",
+    "relation": 13336023,
+    "country": "Norway",
+    "local_name": "Seiland nasjonalpark",
+    "note": "Most of the island of Seiland, with two glaciers",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Seiland_National_Park"
+    ]
+  },
+  {
+    "name": "Sjunkhatten National Park",
+    "relation": 453740,
+    "country": "Norway",
+    "local_name": "Sjunkhatten nasjonalpark",
+    "note": "Mountains and sea near Bodø, in Nordland",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Sjunkhatten_National_Park"
+    ]
+  },
+  {
+    "name": "Skarvan and Roltdalen National Park",
+    "relation": 13346683,
+    "country": "Norway",
+    "local_name": "Skarvan og Roltdalen nasjonalpark",
+    "note": "National park in Trøndelag, near the Swedish border",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Skarvan_and_Roltdalen_National_Park"
+    ]
+  },
+  {
+    "name": "Stabbursdalen National Park",
+    "relation": 13336045,
+    "country": "Norway",
+    "local_name": "Stabbursdalen nasjonalpark",
+    "note": "Home of the world's northernmost pine forest",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Stabbursdalen_National_Park"
+    ]
+  },
+  {
+    "name": "Sør-Spitsbergen National Park",
+    "relation": 253371,
+    "country": "Norway",
+    "local_name": "Sør-Spitsbergen nasjonalpark",
+    "note": "The largely ice-covered south of Spitsbergen, Svalbard",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Sør-Spitsbergen_National_Park"
+    ]
+  },
+  {
     "name": "Triglav National Park",
     "relation": 2868142,
     "country": "Slovenia",
@@ -45,6 +395,66 @@
     "note": "The Julian Alps around Triglav, Slovenia's highest peak",
     "sources": [
       "https://en.wikipedia.org/wiki/Triglav_National_Park"
+    ]
+  },
+  {
+    "name": "Van Mijenfjorden National Park",
+    "relation": 13334631,
+    "country": "Norway",
+    "local_name": "Van Mijenfjorden nasjonalpark",
+    "note": "Southern Nordenskiöld Land in Svalbard",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Nordenskiöld_Land_National_Park"
+    ]
+  },
+  {
+    "name": "Varangerhalvøya National Park",
+    "relation": 13336028,
+    "country": "Norway",
+    "local_name": "Varangerhalvøya nasjonalpark",
+    "note": "The Varanger Peninsula in north-eastern Finnmark",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Varangerhalvøya_National_Park"
+    ]
+  },
+  {
+    "name": "Ytre Hvaler National Park",
+    "relation": 271073,
+    "country": "Norway",
+    "local_name": "Ytre Hvaler nasjonalpark",
+    "note": "Norway's first marine national park",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ytre_Hvaler_National_Park"
+    ]
+  },
+  {
+    "name": "Østmarka National Park",
+    "relation": 16822853,
+    "country": "Norway",
+    "local_name": "Østmarka nasjonalpark",
+    "note": "Forest park east of Oslo, established in 2023",
+    "sources": [
+      "https://no.wikipedia.org/wiki/Østmarka_nasjonalpark"
+    ]
+  },
+  {
+    "name": "Øvre Dividal National Park",
+    "relation": 13336031,
+    "country": "Norway",
+    "local_name": "Øvre Dividal nasjonalpark",
+    "note": "Inland valley landscape in Målselv, Troms",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Øvre_Dividal_National_Park"
+    ]
+  },
+  {
+    "name": "Øvre Pasvik National Park",
+    "relation": 226997,
+    "country": "Norway",
+    "local_name": "Øvre Pasvik nasjonalpark",
+    "note": "Southern part of the Pasvik valley in Finnmark",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Øvre_Pasvik_National_Park"
     ]
   }
 ]
