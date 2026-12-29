@@ -14,7 +14,7 @@ Ferd vendors the third-party libraries listed below under `vendor/`. Each retain
 
 ### leaflet-gpx
 - Purpose: parses GPX files and renders the tracks, waypoints, and start/end markers as Leaflet layers.
-- Version: 2.2.0
+- Version: 2.3.0, with one local change: `get_duration_string_iso` strips every quote mark, not only the first (upstream #186, on the 3.x line only)
 - Upstream: https://github.com/mpetazzoni/leaflet-gpx
 - License: BSD-2-Clause
 - Copyright: (c) Maxime Petazzoni and contributors

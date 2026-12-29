@@ -288,3 +288,25 @@ test.describe('with the service worker', () => {
     await deleteOpenRoute(page);
   });
 });
+
+test('a waypoint name from a GPX file shows as text, not as markup', async ({ page, baseURL }, info) => {
+  await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+  const name = 'E2E waypoint route';
+  const wpt = '<wpt lat="46.4800" lon="9.8100"><name>Hut &lt;img src="x"&gt;</name><desc>&lt;i&gt;warm&lt;/i&gt;</desc><sym>Lodge</sym></wpt>';
+  await importAndOpen(page, info, name, gpx([name]).replace('<trk>', `${wpt}<trk>`));
+
+  await page.locator('.gpx-waypoint-icon').first().dispatchEvent('click');
+  const popup = page.locator('.leaflet-popup-content');
+  await expect(popup).toContainText('Hut <img src="x">');
+  await expect(popup).toContainText('<i>warm</i>');
+  await expect(popup.locator('img, i')).toHaveCount(0);
+});
+
+test('a route with one broken point still draws', async ({ page, baseURL }, info) => {
+  await fence(page, /** @type {string} */ (baseURL));
+  await signUp(page, info);
+  const name = 'E2E broken point route';
+  await importAndOpen(page, info, name, gpx([name]).replace('</trkseg>', '<trkpt lat="46.48"></trkpt></trkseg>'));
+  await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(1);
+});

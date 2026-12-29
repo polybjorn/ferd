@@ -1,0 +1,1 @@
+The names and descriptions of waypoints in a GPX file show as plain text. HTML in them used to be added to the route page, where it could run a script on servers that do not enforce the content security policy (leaflet-gpx 2.3.0).

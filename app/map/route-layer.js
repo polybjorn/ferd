@@ -65,16 +65,16 @@ export function fetchGpxText(url) {
   });
 }
 
-// Defensive backstop: leaflet-gpx 2.1.2 calls _parse_gpx_data on
-// responseXML without null-checking. We now feed it pre-fetched text
-// (DOMParser-backed, never null), but keep the patch for any legacy
-// call sites that still pass URLs directly.
+// leaflet-gpx refuses a whole file over one point without usable coordinates.
+// Such points are dropped first, so the rest of the route still draws.
 if (window.L && L.GPX && L.GPX.prototype && !L.GPX.prototype._parse_gpx_data._ferdPatched) {
   const orig = L.GPX.prototype._parse_gpx_data;
-  /** @this {unknown} @param {Document | null} xml @param {any} options */
-  const patched = function(xml, options) {
-    if (!xml) return null;
-    return orig.call(this, xml, options);
+  /** @this {any} @param {Document} xml @param {any[]} rest */
+  const patched = function(xml, ...rest) {
+    for (const point of xml.querySelectorAll('trkpt, rtept, wpt')) {
+      try { this._point_latlng(point); } catch { point.remove(); }
+    }
+    return orig.call(this, xml, ...rest);
   };
   patched._ferdPatched = true;
   L.GPX.prototype._parse_gpx_data = patched;
