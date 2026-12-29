@@ -16,20 +16,29 @@ test('draws a long catalog 200 rows at a time', async ({ page, baseURL }, info) 
   await page.locator('#add-tabs [data-tab="place"]').click();
   await page.locator('[data-view="catalog"]:visible').click();
   const rows = page.locator('#browse-places-list .catalog-row');
-  const more = page.locator('#browse-place-more');
+  const list = page.locator('#browse-places-list');
+  const scrollTop = () => list.evaluate(el => el.scrollTop);
   await expect(rows).toHaveCount(200);
 
-  await more.click();
-  await expect(rows).toHaveCount(400);
+  // Scrolling near the end draws the next page, once each time.
+  for (const count of [400, 600]) {
+    await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(rows).toHaveCount(count);
+  }
+  await expect(rows.last()).toContainText('Entry 0600');
 
-  // A search reaches an entry that was not drawn, and starts from one page.
+  // A search reaches an entry that was not drawn, and starts over at the top.
   const search = page.locator('#browse-place-filter');
   await search.fill('Entry 2999');
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('Entry 2999');
-  await expect(more).toHaveCount(0);
   await search.fill('');
   await expect(rows).toHaveCount(200);
+  await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(rows).toHaveCount(400);
+  await search.fill('Entry');
+  await expect(rows).toHaveCount(200);
+  expect(await scrollTop()).toBe(0);
 
   // Select all covers the whole catalog, not only the rows on screen.
   await page.getByRole('button', { name: 'Select all' }).click();
