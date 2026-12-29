@@ -5,7 +5,8 @@
 // The projects run at once against one server. A test that only reads signs in
 // as the demo account and its seeded data. A test that writes (adds, deletes,
 // or sets a synced preference) signs up an empty account of its own with
-// signUp, so no page another test has open sees its half-done state.
+// signUp, so no page another test has open sees its half-done state. fence()
+// holds that rule: a write as the demo account is refused and fails the test.
 const fs = require('node:fs');
 const path = require('node:path');
 const { expect } = require('@playwright/test');
@@ -20,6 +21,9 @@ const TILE_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
 );
+// The paths that write to the account signed in: its map, its settings, its
+// sessions. Sign-in, the admin's own actions and catalog reads are not here.
+const ACCOUNT_WRITE = /^\/api\/(sync\/batch|gpx|regions\/|me\/|sessions\/|change-password)/;
 const TILE_HOST = /(^|\.)tile\.(openstreetmap|opentopomap)\.org$/;
 
 /**
@@ -28,7 +32,9 @@ const TILE_HOST = /(^|\.)tile\.(openstreetmap|opentopomap)\.org$/;
  * aborted and recorded. A Content-Security-Policy violation counts as an
  * error: the test server enforces both policies, and each engine logs what it
  * blocks to the console in words of its own that all name the policy.
- * Returns the lists the test asserts on.
+ * A write as the demo account is refused, and fails the test by name: what it
+ * saved would reach every later test, and a retry too, since the server lives
+ * as long as the run. Returns the lists the test asserts on.
  * @param {import('@playwright/test').Page} page
  * @param {string} baseURL
  */
@@ -48,9 +54,15 @@ async function fence(page, baseURL) {
         + `${e.blockedURI} ${e.sourceFile}:${e.lineNumber}`);
     });
   });
-  await page.route('**/*', route => {
-    const url = new URL(route.request().url());
+  await page.route('**/*', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
     if (url.origin === origin) {
+      if (request.method() !== 'GET' && ACCOUNT_WRITE.test(url.pathname) && await isDemo(page)) {
+        const what = `${request.method()} ${url.pathname} ${(request.postData() || '').slice(0, 300)}`;
+        expect.soft(what, 'a test that writes signs up its own account with signUp, not the demo one').toBe('');
+        return route.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"the demo account is read-only in tests"}' });
+      }
       if (url.pathname === '/site-config.json') {
         return route.fulfill({ contentType: 'application/json', body: SITE_CONFIG });
       }
@@ -64,6 +76,12 @@ async function fence(page, baseURL) {
     return route.abort('blockedbyclient');
   });
   return fenced;
+}
+
+/** Whether the page is signed in as the demo account every test shares. */
+async function isDemo(/** @type {import('@playwright/test').Page} */ page) {
+  const state = await (await page.request.get('/api/state')).json();
+  return !!state.authenticated && state.username === USER;
 }
 
 // Room for the app's own retry of a stalled session check (STATE_TIMEOUT_MS
