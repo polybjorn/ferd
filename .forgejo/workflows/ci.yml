@@ -116,7 +116,11 @@ jobs:
           CI: "true"
           GREP: ${{ steps.scope.outputs.grep }}
           SKIP: ${{ steps.scope.outputs.skip }}
-        run: npx playwright test ${GREP:+--grep "$GREP"} ${SKIP:+--grep-invert "$SKIP"}
+          PROJECTS: ${{ steps.scope.outputs.projects }}
+        run: |
+          args=()
+          for p in $PROJECTS; do args+=("--project=$p"); done
+          npx playwright test "${args[@]}" ${GREP:+--grep "$GREP"} ${SKIP:+--grep-invert "$SKIP"}
       # Zipped because the report is a tree and the upload takes one
       # directory's own files.
       - name: Upload the report and traces

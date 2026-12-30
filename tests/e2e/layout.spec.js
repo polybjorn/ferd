@@ -158,8 +158,10 @@ async function settled(/** @type {Page} */ page) {
   });
 }
 
+// A label too long in one language can wait for the release: a push and a beta
+// run the English layout only (scripts/e2e-scope.js).
 for (const locale of LOCALES) {
-  test.describe(locale, () => {
+  test.describe(locale, { tag: locale === 'en-GB' ? [] : '@release' }, () => {
     test.use({ locale });
     test('no label in the bar or in Settings is cut short', async ({ page, baseURL }, info) => {
       test.skip(!isPhone(info), 'only a phone is narrow enough to cut one');
