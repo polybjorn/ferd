@@ -1,7 +1,8 @@
-# A debug build of the Android app on pull requests that touch it or the
-# frontend it bundles, uploaded as an artifact to install from the run page.
-# Pull requests only: a push to main repeats what the pull request proved,
-# and a tag builds the signed APK in ci.yml.
+# A debug build of the Android app on pull requests that touch it, uploaded as
+# an artifact to install from the run page. The web app is copied in as it is,
+# so a change there cannot break the build. Pull requests only: a push to main
+# repeats what the pull request proved, and a tag builds the signed APK in
+# ci.yml.
 name: Android
 
 on:
@@ -9,13 +10,8 @@ on:
     branches: [main]
     paths:
       - 'android/**'
-      - 'index.html'
-      - 'app/**'
-      - 'catalog.json'
-      - 'sw.js'
-      - 'vendor/**'
-      - 'icons/**'
       - 'scripts/android-ci-setup.sh'
+      - 'scripts/android-wrapper.sh'
       - '.forgejo/workflows/android.yml'
 
 concurrency:

@@ -373,6 +373,8 @@ class Shipping(unittest.TestCase):
     gradle = (ROOT / "android" / "app" / "build.gradle.kts").read_text(encoding="utf-8")
     self.assertIn('path.ifEmpty { "index.html" }', main)
     self.assertIn('source.replace("__FERD_CACHE_VERSION__", version)', gradle)
+    # The Android build stops without it, and that build skips web-only changes.
+    self.assertIn("__FERD_CACHE_VERSION__", SW)
 
   def test_service_worker_serves_it_offline(self):
     self.assertIn("url.pathname === '/ui.css'", SW)

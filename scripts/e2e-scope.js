@@ -8,11 +8,18 @@
 // pull request is not run again on main, nor on a tag that asks for no more.
 // Every doubt runs everything: a range git cannot read, a forge that does not
 // answer.
+//
+// The lighthouse job asks here too, through its own job name. It has no such
+// split: it audits the pages when a change can reach them, and a commit it has
+// passed on is not audited again.
 const { execFileSync } = require('node:child_process');
 const { appendFileSync } = require('node:fs');
 
 const UNTESTED = /\.md$|^tests\/js\/|^tests\/test_[^/]+\.py$/;
 const CATALOG = /^catalog(-areas|-routes)?\.json$/;
+// What the audited pages never load, on top of the two above. server.py starts
+// the site the audit reads.
+const OFF_PAGE = /^(android|\.github)\/|^tests\/e2e\/(?!server\.py$)|^playwright\.config\.js$/;
 // The tests tagged @release and the parts every test stands on, so a change to
 // one is tried in full before a release depends on it.
 const FULL = /^(VERSION|package(-lock)?\.json|playwright\.config\.js|scripts\/e2e-scope\.js|vendor\/.+)$|^tests\/e2e\/((a11y|layout)\.spec|helpers)\.js$|^tests\/e2e\/server\.py$/;
@@ -63,6 +70,20 @@ function decide({ event, ref, changed, commit, prPassed, pushPassed }) {
   }
   if (event === 'push' && prPassed) return { run: false, why: 'this commit passed on its pull request' };
   return scopeOf(changed);
+}
+
+/**
+ * @param {Parameters<typeof decide>[0]} s
+ * @returns {Scope}
+ */
+function decideAudit({ ref, event, changed, prPassed, pushPassed }) {
+  if (ref.startsWith('refs/tags/')) {
+    return pushPassed ? { run: false, why: 'this commit passed on main' } : { run: true, why: 'main has no pass for this commit' };
+  }
+  if (event === 'push' && prPassed) return { run: false, why: 'this commit passed on its pull request' };
+  if (!changed?.length) return { run: true, why: 'the changed files could not be read' };
+  const page = changed.find(f => ![UNTESTED, CATALOG, OFF_PAGE].some(re => re.test(f)));
+  return page ? { run: true, why: `${page} changed` } : { run: false, why: 'nothing the audited pages load changed' };
 }
 
 /** @param {NodeJS.ProcessEnv} env @returns {string[] | null} */
@@ -116,7 +137,8 @@ async function passed(env, event) {
 
 async function main() {
   const env = process.env;
-  const { run, why, grep = '', skip = '', projects = '' } = decide({
+  const audit = env.GITHUB_JOB === 'lighthouse';
+  const { run, why, grep = '', skip = '', projects = '' } = (audit ? decideAudit : decide)({
     event: env.EVENT_NAME || '',
     ref: env.GITHUB_REF || '',
     changed: changedFiles(env),
@@ -124,9 +146,9 @@ async function main() {
     prPassed: await passed(env, 'pull_request'),
     pushPassed: await passed(env, 'push'),
   });
-  console.log(`${run ? 'Running' : 'Skipping'} the browser tests: ${why}`);
+  console.log(`${run ? 'Running' : 'Skipping'} the ${audit ? 'audit' : 'browser tests'}: ${why}`);
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `run=${run}\ngrep=${grep}\nskip=${skip}\nprojects=${projects}\n`);
 }
 
 if (require.main === module) main();
-module.exports = { decide, CATALOG_TESTS, RELEASE_TESTS, PUSH_BROWSERS, BETA_BROWSERS };
+module.exports = { decide, decideAudit, CATALOG_TESTS, RELEASE_TESTS, PUSH_BROWSERS, BETA_BROWSERS };
