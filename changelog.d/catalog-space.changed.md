@@ -1,1 +1,0 @@
-The catalogs in the Add dialog give more of the screen to the list. The way back to the form is an arrow beside the filter, "Select all" sits in the bottom bar, each source link is an icon, and every entry shows its note without a button for it.

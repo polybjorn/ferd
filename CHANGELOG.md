@@ -4,9 +4,22 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-30
+
+### Added
+- The API accepts a Wikidata ID on places and an OpenStreetMap relation number on areas, so an import can be matched to its catalog entry by ID in a later release.
+- A server can keep its own catalog routes and areas, in `catalog-routes.local.json` and `catalog-areas.local.json` in the data folder.
+- 41 more Norwegian national parks in the area catalog, Svalbard included.
+- The shipped catalog has more of Norway: 26 places, among them stave churches, fjords and Oslo landmarks, and four routes (the Kjerag, Preikestolen and Trolltunga national tourist trails and the Valldalsleden pilgrim path).
+- The shipped catalog has 78 more World Heritage places, in Latin America, China, India and Africa.
+- National parks and reserves from World Heritage sites in Latin America, Africa, China and India in the area catalog, 99 in all.
+- Swedish, Danish, German, Spanish, French and Brazilian Portuguese, under Settings > General > Language, and picked by themselves when the browser asks for one of them. They are machine translated, so corrections are welcome.
+- Route pictures in the Routes and History lists show the route on a map. **Settings > Appearance > Route pictures** picks a color map, a muted map (the default) or the line only, which loads no map images. A route of several segments has the same colors there as on its own page.
+- The General, Appearance and Map pages in Settings have a **Reset to defaults** button when something on them has been changed, and it can be undone in the same place
+
 ### Changed
 - The Add dialog has one tab each for Place, Route and Area, and shows every field at once instead of folding some away. It is wider on a computer, and its Add button stays in view while the form scrolls.
-- The catalogue opens from a button in the Add dialog, for the kind being added. Routes and areas can be ticked and added several at a time, as places already could.
+- The catalog opens from a button in the Add dialog, for the kind being added. Routes and areas can be ticked and added several at a time, as places already could.
 - A place's coordinates are typed or pasted in one field, as "60.39299, 5.32415".
 - Adding from a list opens the form for that kind only.
 - Settings, Account and Admin are one Settings window, with its pages in a list at the side. On a phone the list comes first, and each page opens from it. The window keeps its size from page to page.
@@ -16,11 +29,39 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 - The lists show each entry on one row: a route with its length, an area with how many places and routes it holds, a visit with its rating and date. The photo views are still in the View menu.
 - On a computer, Areas has its own tab beside Places and Routes, and the areas list has an Add button like the other two.
 - An empty list has a button to add the first entry, and a list with nothing left after filtering has one to clear the filters.
-- On a phone, signing in, the marked countries, the regions and a single catalogue update open as sheets from the bottom, like the other dialogs.
+- On a phone, signing in, the marked countries, the regions and a single catalog update open as sheets from the bottom, like the other dialogs.
 - In Manage categories and Manage regions, Save is always in view and turns on once something has changed.
 - Section labels are written in sentence case instead of capitals.
 - Failures and short results show in a message at the bottom of the screen instead of the browser's own pop-up. A failure says what could not be done, and stays until it is closed.
 - "Copy link" says that the link was copied.
+- Turning off "Include shipped catalog" now leaves out the shipped routes and areas too, not only the places. A server that already has it off lists only its own entries after the update.
+- Browsing the catalog draws 200 entries at a time and adds more as you scroll, so a long catalog opens quickly on a phone. Search, filters and Select all still cover every entry.
+- Catalog places in England and Scotland now have United Kingdom as their country, like the areas and routes. Places already imported from them show an update.
+- Imported places and areas now keep their Wikidata ID or OpenStreetMap relation number, so the catalog still recognises them after you rename them.
+- The About page shows the version of each library Ferd is built with
+- On a phone, pressing the name beside the back arrow goes back too, in Settings and on an open route
+- The catalogs in the Add dialog give more of the screen to the list. The way back to the form is an arrow beside the filter, "Select all" sits in the bottom bar, each source link is an icon, and every entry shows its note without a button for it.
+- The color of a category is one button beside its name, and the choices open when it is pressed.
+- Dialogs fade out as they close, and on a phone they slide back down, in the Android app, Chrome and Edge. Other browsers, and devices set to reduce motion, close them at once as before
+- Tags in the Places list are one quiet line, as on the map cards, and a long set is cut to the row.
+- On a phone, a list's tabs, search and filters come back with the bottom bar when you scroll up.
+- Manage categories and Manage regions show a plain list with how many places and areas, or routes, use each one. Pressing a row opens its name, color, map visibility and Remove below it.
+- The card of a place, route or area on the map shows the picture in its own shape, tags and category in one quiet style, and larger, separate targets for Edit and the link. Long text, more tags and more links open with More, or by tapping the text that is cut off.
+- On a phone the card opens at the bottom of the screen with the place marked on the map. **Settings > Appearance > Place cards** can put it back at the pin.
+- Zooming out shows a coarser map until the sharp map tiles arrive, instead of an empty background.
+- The marked countries list says which setting shows them on the map.
+- A picture's credit on a map card opens on a line of its own under the picture instead of covering it, whatever its length. Pressing anywhere on the picture opens it, so its mark is much smaller.
+- An open route shows its distance, climb, descent and highest point above the chart, and they follow the segment you select
+- The elevation chart marks the highest point and has its units next to the numbers
+- Route details leave out what is empty, and a long note, tag list or region is cut short until you press it
+- A route's segment list has larger rows and pushes the details below it down, instead of covering them
+- The Edit button of an open route sits in the bottom left corner of the map
+- Settings has one line between groups and none inside them, with more room between the rows and controls of equal width.
+- On a phone, Settings has You's place in the bottom bar, with About and Sign out at the end of its list, and History is a tab under Lists.
+- The sign-in screen names the server above the username, and using Ferd without a server is a separate choice below the form.
+- Settings ends with a section of its own for connecting to a server or signing out. In the Android app, Sign out names the server.
+- A new API token starts as read-only in Settings. Pick full access if it needs to make changes.
+- A map with nothing on it opens on the whole world instead of Europe or western Norway. Your own `default_view` in `site-config.json` still applies.
 
 ### Fixed
 - The phone's bottom bar follows the chosen language. Its labels used to stay in English.
@@ -36,6 +77,43 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 - The line on a route's own map no longer shakes while you zoom.
 - The "Synced 1 change" message no longer appears after every setting or edit. It is shown only for changes that had to wait for a connection.
 - When the server refuses a change and there was nothing else to sync, the message says only that. It used to begin with "Sync complete".
+- Browse matches a place to its catalog entry by Wikidata ID, then name, then source link. Importing one of two sites that share a link no longer hides the other, and a place added by hand or added to the catalog from your map is no longer offered back to you.
+- A place an admin adds to the catalog keeps its picture, image credit, image focus and tags.
+- On a phone, the map's credit button no longer shows behind an open card at the bottom of the screen.
+- Røros and Al-Ula Old Town in the catalog link to the right pages, and the Grand Egyptian Museum no longer points to a deleted picture.
+- Elephant Rock and Edge of the World in Saudi Arabia are no longer placed about 20 km off in the catalog.
+- The note in an empty catalog names the right Settings page again, and the English texts spell "catalog" one way.
+- The tick in a ticked checkbox sits in the middle of its box.
+- A visitor who disconnects before a page has finished loading is no longer sent to error reporting as a crash.
+- Short questions such as "Connect to a server?" and "Sign out?" use the full width of the box, and the first one is shorter.
+- An open category under Manage categories uses the full width.
+- Under Manage categories and Manage regions, Remove sits on the same row as "Show on the map by default".
+- A card opened from a pin at the edge of the world map is now fully visible instead of partly outside the map.
+- An empty list has more room between its text and the Add button.
+- Each filter on a list now has All as its first choice, so an unused filter no longer opens with another choice, such as Completed, highlighted.
+- The filter menu on a list shows its longer Norwegian choices in full.
+- The Compact view of Places and History no longer leaves an empty column when no pictures can show, and a picture that fails to load no longer pushes its text out of line.
+- Changing tabs in Lists no longer blanks the page, tabs included, the first time each one is opened.
+- When the map's data cannot load, Settings and Sign out still open, and the map comes back once the server answers again. The page has a "Try again" button.
+- You can drag the map while a zoom is still running, instead of the drag being ignored until it ends.
+- Hiding an optional field, such as notes or ratings, now follows your account to other devices. Only the local name did before.
+- Tapping a pin whose card is already open keeps the card instead of closing and opening it again.
+- On a phone, opening or closing a place's or route's card on the map no longer brings the bottom bar back.
+- A pinch begun while the map is still zooming now takes effect at once instead of being ignored.
+- The **Review updates** dialog no longer leaves an empty gap and a line above the first entry
+- On a phone, the map buttons of an open route are back in the top right corner, beside the route's name
+  An open map credit no longer runs across the Edit button of a route
+  In the Places list, each row shows one symbol at the right edge: a book when the catalog has an update to review, otherwise a tick when you have visited
+- On phones, the names in Settings are no longer cut short: each one sits above its control.
+- Change server on the sign-in screen has a way back.
+- Public maps listed on the Android app's sign-in screen open on the server they belong to.
+- The message for a server that cannot be reached follows the chosen language.
+- Signing out no longer waits for a server that does not answer.
+- Ferd starts right away when the map tile server is slow to answer, also offline, instead of waiting for the map tiles.
+- On a phone, History keeps its route pictures and its place in the list between visits, instead of drawing them again each time.
+
+### Security
+- The names and descriptions of waypoints in a GPX file show as plain text. HTML in them used to be added to the route page, where it could run a script on servers that do not enforce the content security policy (leaflet-gpx 2.3.0).
 
 ## [2.2.1] - 2026-12-27
 

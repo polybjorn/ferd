@@ -1,2 +1,0 @@
-- Tapping a pin whose card is already open keeps the card instead of closing and opening it again.
-- On a phone, opening or closing a place's or route's card on the map no longer brings the bottom bar back.

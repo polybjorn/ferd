@@ -1,1 +1,0 @@
-Route pictures in the Routes and History lists show the route on a map. **Settings > Appearance > Route pictures** picks a color map, a muted map (the default) or the line only, which loads no map images. A route of several segments has the same colors there as on its own page.

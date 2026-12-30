@@ -1,2 +1,0 @@
-- The card of a place, route or area on the map shows the picture in its own shape, tags and category in one quiet style, and larger, separate targets for Edit and the link. Long text, more tags and more links open with More, or by tapping the text that is cut off.
-- On a phone the card opens at the bottom of the screen with the place marked on the map. **Settings > Appearance > Place cards** can put it back at the pin.

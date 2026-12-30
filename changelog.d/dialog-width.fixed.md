@@ -1,3 +1,0 @@
-- Short questions such as "Connect to a server?" and "Sign out?" use the full width of the box, and the first one is shorter.
-- An open category under Manage categories uses the full width.
-- Under Manage categories and Manage regions, Remove sits on the same row as "Show on the map by default".
