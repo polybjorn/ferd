@@ -137,7 +137,7 @@ A language is one file, `app/i18n-<tag>.js`, where `<tag>` is a BCP 47 tag: `pl`
 
 A plural key takes the forms the language needs, each with `.other` and no others: `Intl.PluralRules('pl').resolvedOptions().pluralCategories` lists them (`one`, `few`, `many` and `other` for Polish). Then run `node scripts/gen-languages.js`, which rewrites `app/languages.js` from the table files. Nothing else needs an edit: the language appears in Settings, the typos check skips the table by its name, and the service worker keeps only the table in use. `node --test tests/js/*.test.js` fails on an unknown key, a wrong slot or plural form, or a stale `app/languages.js`.
 
-Swedish, Danish and German are machine translated and have not been checked by someone who reads them. A correction to a single line is as welcome as a full review: edit the text in the language file (`app/i18n-sv.js`, `app/i18n-da.js` or `app/i18n-de.js`), or open an issue that quotes the text as it stands and how it should read.
+Swedish, Danish, German, Spanish, French and Brazilian Portuguese are machine translated and have not been checked by someone who reads them. A correction to a single line is as welcome as a full review: edit the text in the language file, such as `app/i18n-de.js`, or open an issue that quotes the text as it stands and how it should read.
 
 The app picks a language by the exact tag first (`pt-BR`), then the bare language (`pt`), going through the browser's list in the order it ranks them.
 

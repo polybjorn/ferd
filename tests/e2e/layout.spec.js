@@ -18,7 +18,7 @@ test.describe.configure({ mode: 'parallel' });
 
 const SITE_AUDIT = process.env.SITE_AUDIT || path.join(__dirname, '..', '..', '..', 'site-audit', 'site-audit.mjs');
 const PROJECTS = ['chromium', 'iphone'];
-const LOCALES = ['en-GB', 'nb-NO', 'sv-SE', 'da-DK', 'de-DE'];
+const LOCALES = ['en-GB', 'nb-NO', 'sv-SE', 'da-DK', 'de-DE', 'es-ES', 'fr-FR', 'pt-BR'];
 // Leaflet places markers and labels by coordinate, so they may meet.
 const IGNORE = '.leaflet-map-pane, .leaflet-control-attribution';
 const IN_VIEW = '.ui-dialog-actions button, #add-body [type=submit]';

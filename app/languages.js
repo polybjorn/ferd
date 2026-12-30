@@ -4,6 +4,9 @@
 export const REGISTRY = {
   'da': { name: 'Dansk', load: () => import('./i18n-da.js').then(m => m.TABLE) },
   'de': { name: 'Deutsch', load: () => import('./i18n-de.js').then(m => m.TABLE) },
+  'es': { name: 'Español', load: () => import('./i18n-es.js').then(m => m.TABLE) },
+  'fr': { name: 'Français', load: () => import('./i18n-fr.js').then(m => m.TABLE) },
   'nb': { name: 'Norsk bokmål', load: () => import('./i18n-nb.js').then(m => m.TABLE) },
+  'pt': { name: 'Português', load: () => import('./i18n-pt.js').then(m => m.TABLE) },
   'sv': { name: 'Svenska', load: () => import('./i18n-sv.js').then(m => m.TABLE) },
 };
