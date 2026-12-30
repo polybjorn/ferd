@@ -103,7 +103,7 @@ class IndexLayers(unittest.TestCase):
     statements = list(top_level_statements(NOTICE_CSS))
     self.assertTrue(statements)
     for stmt in statements:
-      self.assertTrue(stmt.startswith("#webview-notice"), stmt[:80])
+      self.assertRegex(stmt, r'^(\[data-mode="light"\] )?#webview-notice')
 
   def test_webview_notice(self):
     self.assertIn('<div id="webview-notice" role="alert" hidden>', INDEX)

@@ -30,7 +30,7 @@ class ShellLandmarks(unittest.TestCase):
     # The other h1 is the hidden notice for a browser too old to run the app.
     self.assertEqual(len(re.findall(r"<h1\b", SHELL)), 2)
     self.assertRegex(SHELL, r'<h1 class="nav-brand">')
-    self.assertRegex(SHELL, r'<div id="webview-notice"[^>]*hidden>\s*<h1>')
+    self.assertRegex(SHELL, r'<div id="webview-notice"[^>]*hidden>\s*<div class="notice-body">\s*<span class="notice-icon"></span>\s*<h1>')
 
 
 if __name__ == "__main__":

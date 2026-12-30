@@ -1,14 +1,48 @@
 /* The update notice in index.html. Unlayered on purpose: a browser without
    cascade layers (before Chrome 99) drops every layered rule in ui.css and
-   app/app.css, so this is all it can still style. */
+   app/app.css, so this is all it can still style. The colours are Nord's,
+   written out because the theme tokens sit in those layers. */
 #webview-notice {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 2147483647;
-  padding: 2rem 1.5rem;
+  overflow: auto;
   background: #2e3440;
   color: #eceff4;
-  font: 1rem/1.5 system-ui, sans-serif;
+  font: 1rem/1.5 system-ui, -apple-system, sans-serif;
+  text-align: center;
 }
-#webview-notice h1 { font-size: 1.25rem; margin: 0 0 0.75rem; }
-#webview-notice p { margin: 0 0 0.75rem; max-width: 36rem; }
+#webview-notice .notice-body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+#webview-notice .notice-icon {
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: 1.5rem;
+  border-radius: var(--ui-radius-lg, 8px);
+  background: url("/icons/icon-192.png") center / cover;
+}
+#webview-notice h1 { font-size: 1.4rem; line-height: 1.25; margin: 0 0 0.5rem; }
+#webview-notice p { margin: 0; }
+#webview-notice .notice-steps {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border-radius: var(--ui-radius-lg, 8px);
+  background: #3b4252;
+}
+#webview-notice .notice-steps[hidden] { display: none; }
+#webview-notice .notice-small { margin-top: 0.75rem; font-size: 0.85rem; color: #b5bcc8; }
+[data-mode="light"] #webview-notice { background: #eceff4; color: #2e3440; }
+[data-mode="light"] #webview-notice .notice-steps { background: #fff; }
+[data-mode="light"] #webview-notice .notice-small { color: #4c566a; }

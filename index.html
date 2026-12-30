@@ -56,10 +56,23 @@
 <body class="app-booting">
   <a class="ui-button skip-link" href="#app" id="skip-link">Skip to content</a>
   <div id="webview-notice" role="alert" hidden>
-    <h1>Update your browser to use Ferd</h1>
-    <p>Ferd needs Chrome 99, Safari 16.4, Firefox 108 or newer.</p>
-    <p>On Android, update Android System WebView and Chrome from the Play Store, then reopen Ferd.</p>
-    <p>On iPhone and iPad, update iOS or iPadOS in Settings, then reopen Ferd.</p>
+    <div class="notice-body">
+      <span class="notice-icon"></span>
+      <h1>Update your browser</h1>
+      <p>This one is too old to run Ferd.</p>
+      <div class="notice-steps" data-device="ios" hidden>
+        <p>Open Settings, General, Software Update and install the latest version.</p>
+        <p class="notice-small">Ferd needs iOS 16.4 or newer. If your device can't get it, open Ferd on another one.</p>
+      </div>
+      <div class="notice-steps" data-device="android" hidden>
+        <p>Open the Play Store and update your browser and Android System WebView.</p>
+        <p class="notice-small">Chrome&nbsp;99, Firefox&nbsp;108 or&nbsp;newer.</p>
+      </div>
+      <div class="notice-steps" data-device="other" hidden>
+        <p>Install the latest version of your browser, then open Ferd again.</p>
+        <p class="notice-small">Chrome&nbsp;99, Safari&nbsp;16.4, Firefox&nbsp;108 or&nbsp;newer.</p>
+      </div>
+    </div>
   </div>
   <script src="/webview-check.js?v=__FERD_CACHE_VERSION__"></script>
   <nav class="app-nav">
