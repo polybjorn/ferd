@@ -629,8 +629,6 @@ export const TABLE = {
   'places.noCountry': 'Annet',
   'places.catalogUpdated.one': 'Katalogen har oppdatert denne oppføringen ({count} felt). Klikk for å se gjennom.',
   'places.catalogUpdated.other': 'Katalogen har oppdatert denne oppføringen ({count} felt). Klikk for å se gjennom.',
-  'places.fromSiteCatalog': 'Importert fra katalogen på nettstedet',
-  'places.orphan': 'Ikke lenger i katalogen på nettstedet (den koblede oppføringen er fjernet)',
 
   'routes.loading': 'Laster ruter…',
   'routes.filter': 'Filtrer ruter…',

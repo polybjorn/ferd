@@ -628,8 +628,6 @@ export const TABLE = {
   'places.noCountry': 'Övrigt',
   'places.catalogUpdated.one': 'Katalogen har uppdaterat den här posten ({count} fält). Klicka för att granska.',
   'places.catalogUpdated.other': 'Katalogen har uppdaterat den här posten ({count} fält). Klicka för att granska.',
-  'places.fromSiteCatalog': 'Importerad från webbplatsens katalog',
-  'places.orphan': 'Finns inte längre i webbplatsens katalog (den länkade posten har tagits bort)',
 
   'routes.loading': 'Laddar rutter…',
   'routes.filter': 'Filtrera rutter…',

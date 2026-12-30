@@ -59,17 +59,9 @@ function catalogEntryFor(place) {
   ) || null;
 }
 
-// An imported place whose catalog entry no longer exists (removed from the
-// catalog) - distinct from a rename, which re-links via catalogEntryFor.
-// Only meaningful once the catalog cache has loaded.
-/** @param {Place | null | undefined} place */
-export function isCatalogOrphan(place) {
-  return !!(place && place.from_catalog && Array.isArray(state._catalogCache) && !catalogEntryFor(place));
-}
-
 // Refetch the catalog into the cache and refresh the places list if it's
 // the current view, so catalog edits (add/remove/hide/baseline) update the
-// import badges and orphan markers live, without a page reload. Admin
+// update marks live, without a page reload. Admin
 // Catalog source facade. Server mode reads the merged catalog from
 // /catalog (shipped baseline + per-instance admin-curated entries). Local
 // mode has no server, so it reads the shipped baseline straight from the

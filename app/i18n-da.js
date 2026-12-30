@@ -628,8 +628,6 @@ export const TABLE = {
   'places.noCountry': 'Andet',
   'places.catalogUpdated.one': 'Kataloget har opdateret denne post ({count} felt). Klik for at gennemgå.',
   'places.catalogUpdated.other': 'Kataloget har opdateret denne post ({count} felter). Klik for at gennemgå.',
-  'places.fromSiteCatalog': 'Importeret fra webstedets katalog',
-  'places.orphan': 'Findes ikke længere i webstedets katalog (den tilknyttede post er fjernet)',
 
   'routes.loading': 'Indlæser ruter…',
   'routes.filter': 'Filtrer ruter…',

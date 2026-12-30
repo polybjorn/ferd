@@ -213,6 +213,43 @@ test('on a phone, the name of an open route goes back like the arrow beside it',
   await expect(page).toHaveURL(/#\/routes$/);
 });
 
+test('on a phone, a long route name and the map credit stay clear of the map buttons', async ({ page, baseURL }, info) => {
+  test.skip(!isPhone(info), 'a computer has the name in its menu and room for the credit');
+  await fence(page, baseURL);
+  await signUp(page, info);
+  await importAndOpen(page, info, 'The very long ridge walk from the harbor to the far lighthouse', gpx(['Ridge']));
+  await expect(page.locator('#route-edit-btn')).toBeVisible();
+  const box = async (/** @type {string} */ q) => /** @type {NonNullable<Awaited<ReturnType<import('@playwright/test').Locator['boundingBox']>>>} */ (await page.locator(q).boundingBox());
+  const name = await box('.nav-start');
+  const layers = await box('.leaflet-control-layers');
+  expect(layers.y).toBeCloseTo(name.y, 0);
+  expect(name.x + name.width).toBeLessThan(layers.x);
+  // The longest credit a map style has, whichever style the test opened with.
+  await page.locator('.leaflet-control-attribution').evaluate(el => { el.textContent = '\u00a9 OpenStreetMap, NASA SRTM | \u00a9 OpenTopoMap (CC-BY-SA)'; });
+  const edit = await box('#route-edit-btn');
+  const credit = await box('.leaflet-control-attribution');
+  expect(edit.x + edit.width).toBeLessThanOrEqual(credit.x);
+  await page.locator('.leaflet-control-layers-toggle').click();
+  await expect(page.locator('.leaflet-control-layers-expanded')).toBeVisible();
+  expect((await box('.leaflet-control-layers')).y).toBeGreaterThanOrEqual(name.y + name.height);
+});
+
+test('on a phone, the list of map styles opens beside a short route name', async ({ page, baseURL }, info) => {
+  test.skip(!isPhone(info), 'a computer has the name in its menu');
+  await fence(page, baseURL);
+  await signUp(page, info);
+  await importAndOpen(page, info, 'Ridge', gpx(['Ridge']));
+  const layers = page.locator('.leaflet-control-layers');
+  const top = (await layers.boundingBox())?.y;
+  await page.locator('.leaflet-control-layers-toggle').click();
+  await expect(layers).toHaveClass(/leaflet-control-layers-expanded/);
+  // Polled past the opening animation, which scales the list.
+  await expect.poll(async () => (await layers.boundingBox())?.y).toBeCloseTo(top ?? -1, 0);
+  const name = await page.locator('.nav-start').boundingBox();
+  const list = await layers.boundingBox();
+  expect((name?.x ?? 0) + (name?.width ?? 999)).toBeLessThanOrEqual(list?.x ?? 0);
+});
+
 test('a route without elevation data shows its length and no graph', async ({ page, baseURL }, info) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   const name = 'E2E flat route';

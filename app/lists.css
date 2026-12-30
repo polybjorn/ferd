@@ -120,7 +120,8 @@
   break-inside: avoid;
   cursor: pointer;
 }
-.list-rows :is(.place-card, .route-card, .history-card):hover { background: var(--surface2); }
+/* A finger leaves its hover behind on the row it pressed. */
+@media (hover: hover) { .list-rows :is(.place-card, .route-card, .history-card):hover { background: var(--surface2); } }
 .list-rows :is(.name, .history-name) {
   flex: 1;
   min-width: 0;
@@ -202,19 +203,16 @@
 #view-popover { --ui-menu-width: 8rem; }
 .filter-popover .filter-divider { height: 1px; background: var(--border); margin: var(--ui-space-1) -0.25rem; }
 .place-card .place-text { min-width: 0; flex: 1; }
+/* Drawn in the tick's column; the margin lets the area to press reach past it. */
 .place-card .catalog-mark {
   position: relative;
-  flex: 0 0 auto; color: var(--muted); display: inline-flex;
-  align-items: center; justify-content: center; align-self: center; margin-left: var(--ui-space-2);
-  background: transparent; border: none; padding: var(--ui-space-1); cursor: pointer;
+  flex: none; color: var(--muted); display: inline-flex;
+  align-items: center; justify-content: center; margin: -4px;
+  background: transparent; border: none; padding: 0; cursor: pointer;
 }
-.place-card .catalog-mark:hover { color: var(--text); }
-/* Orphan: the linked catalog entry was removed. Non-actionable, so it
-   reads as a muted "unlinked" marker rather than a clickable book. */
-.place-card .catalog-mark.orphan { color: var(--muted); opacity: 0.7; cursor: default; }
-.place-card .catalog-mark.orphan:hover { color: var(--muted); }
-.place-card .catalog-mark svg { width: 0.95rem; height: 0.95rem; display: block; }
-.place-card .catalog-mark.update-available::after {
+@media (hover: hover) { .place-card .catalog-mark:hover { color: var(--text); } }
+.place-card .catalog-mark svg { width: 1rem; height: 1rem; display: block; }
+.place-card .catalog-mark::after {
   content: '';
   position: absolute;
   top: 0.05rem;

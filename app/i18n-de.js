@@ -628,8 +628,6 @@ export const TABLE = {
   'places.noCountry': 'Andere',
   'places.catalogUpdated.one': 'Der Katalog hat diesen Eintrag geändert ({count} Feld). Zum Prüfen klicken.',
   'places.catalogUpdated.other': 'Der Katalog hat diesen Eintrag geändert ({count} Felder). Zum Prüfen klicken.',
-  'places.fromSiteCatalog': 'Aus dem Katalog dieses Servers importiert',
-  'places.orphan': 'Nicht mehr im Katalog dieses Servers (der verknüpfte Eintrag wurde entfernt)',
 
   'routes.loading': 'Routen werden geladen…',
   'routes.filter': 'Routen filtern…',

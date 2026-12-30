@@ -293,6 +293,20 @@ function overlayLayersControlClass() {
         if (input._ferdRange) input._ferdRange.disabled = input.disabled;
       }
     },
+    expand() {
+      const el = this._container;
+      el.classList.remove('below-name');
+      L.Control.Layers.prototype.expand.call(this);
+      // offsetLeft, because the list is still scaled down by its opening animation.
+      const left = el.parentNode.getBoundingClientRect().left + el.offsetLeft;
+      const name = document.querySelector('.nav-start');
+      if (name && name.getBoundingClientRect().right > left) {
+        el.classList.add('below-name');
+        // Leaflet limits the list's height by where it starts.
+        L.Control.Layers.prototype.expand.call(this);
+      }
+      return this;
+    },
   });
 }
 

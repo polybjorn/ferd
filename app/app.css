@@ -650,6 +650,30 @@ body.nav-float.map-chrome-hidden #map .leaflet-top { top: 0; }
   body.nav-float #nav-crumb { color: var(--text); }
   /* The name goes back as well, so it is as tall as the arrow to press. */
   body.nav-float .nav-brand { line-height: 36px; cursor: pointer; }
+  /* The map's buttons take the corner beside the name, so the name stops
+     short of them however long it is. */
+  body.nav-float #map .leaflet-top.leaflet-right { top: 0; }
+  body.nav-float .nav-start { max-width: calc(100% - var(--ui-touch-target) - 5px); }
+  /* The open list of map styles is wider than its button, so it opens below a
+     name that reaches it. The space above it still counts as the list, or a
+     mouse on the button would leave the list as it opens and close it again. */
+  body.nav-float .leaflet-control-layers-expanded.below-name { --map-control-top: calc(var(--map-btn-size) + 10px); }
+  body.nav-float .leaflet-control-layers-expanded.below-name::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    width: var(--map-btn-size);
+    height: calc(var(--map-btn-size) + 5px);
+  }
+  /* An open credit wraps beside the Edit button in the other corner. The room
+     fits the longest translation of Edit. */
+  body.nav-float .leaflet-control-attribution { max-width: calc(100vw - 9.5rem); text-align: right; }
+}
+@media (max-width: 600px) and (pointer: coarse) {
+  body.nav-float .nav-start { min-height: var(--ui-touch-target); }
+  body.nav-float .nav-back { --ui-button-icon-size: calc(var(--ui-touch-target) - 2px); }
+  body.nav-float .nav-brand { line-height: calc(var(--ui-touch-target) - 2px); }
 }
 
 /* Catalog updates wait: on the Settings item, and on their row in its page. */
@@ -1292,7 +1316,7 @@ body.signin-only #app {
 }
 .leaflet-control-zoom a:hover { background: var(--surface2) !important; }
 
-.leaflet-top .leaflet-control, .leaflet-bottom .leaflet-control { margin: 5px !important; }
+.leaflet-top .leaflet-control, .leaflet-bottom .leaflet-control { margin: var(--map-control-top, 5px) 5px 5px !important; }
 .leaflet-control-attribution {
   background: none !important;
   /* With no box behind it, the halo keeps the credit readable on any tile,

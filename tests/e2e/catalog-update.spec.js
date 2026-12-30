@@ -58,7 +58,7 @@ test('applies a picked field from one place and keeps all on another', async ({ 
   const card = (/** @type {string} */ name) => page.locator('.place-card').filter({ has: page.locator('.name', { hasText: new RegExp('^' + name + '$') }) });
   // A wide screen opens it from the card's context menu, a phone from its mark.
   if (phone) {
-    await card('Santoni').locator('.catalog-mark.update-available').click();
+    await card('Santoni').locator('.catalog-mark').click();
   } else {
     await card('Santoni').click({ button: 'right' });
     const menu = page.locator('.context-menu');
@@ -75,15 +75,15 @@ test('applies a picked field from one place and keeps all on another', async ({ 
   await expect(keep).toBeDisabled();
   await modal.locator('#catalog-update-confirm').click();
   await expect(modal).toBeHidden();
-  await expect(card('Santoni').locator('.catalog-mark')).not.toHaveClass(/update-available/);
+  await expect(card('Santoni').locator('.catalog-mark')).toHaveCount(0);
 
   // The other one has a name change too; Keep all records both as skipped.
-  await card('Santoni kept').locator('.catalog-mark.update-available').click();
+  await card('Santoni kept').locator('.catalog-mark').click();
   modal = dialog(page);
   await expect(modal.locator('.catalog-diff-label')).toHaveText(['Name', 'Note']);
   await modal.locator('#catalog-update-skip').click();
   await expect(modal).toBeHidden();
-  await expect(card('Santoni kept').locator('.catalog-mark')).not.toHaveClass(/update-available/);
+  await expect(card('Santoni kept').locator('.catalog-mark')).toHaveCount(0);
   await expect(page.locator('#catalog-update-review')).toBeHidden();
 
   expect(fenced.external).toEqual([]);

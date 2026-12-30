@@ -9,7 +9,7 @@ import { focusHash } from '../router.js';
 import { attachContextMenu } from '../context-menu.js';
 import { openAddModal } from '../lazy-open.js';
 import {
-  findCatalogUpdate, groupAndSort, isCatalogOrphan, letterBucket, openCatalogBulkUpdateModal,
+  findCatalogUpdate, groupAndSort, letterBucket, openCatalogBulkUpdateModal,
   openCatalogUpdateModal, placesWithCatalogUpdates,
 } from '../places-list.js';
 import { categoryColour, EmptyList, EntryPicture, FilterSelect, GroupHeading, HiddenOnMap, IndexControls, ListTabs, ListTop, TagFilterButton, Tick, useFilters, useMapFilter, useNavAdd, withCurrent } from '../list-controls.js';
@@ -53,15 +53,6 @@ export function renderPlacesIndex() {
   mountPage(html`<${PlacesPage} />`, 'places');
 }
 
-/** @param {any} place */
-function updateTitle(place) {
-  const upd = findCatalogUpdate(place);
-  return upd
-    ? t('places.catalogUpdated', { count: upd.changes.length })
-    : t('places.fromSiteCatalog');
-}
-
-const ICON_ORPHAN = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/><line x1="8" x2="8" y1="2" y2="5"/><line x1="2" x2="5" y1="8" y2="8"/><line x1="16" x2="16" y1="19" y2="22"/><line x1="19" x2="22" y1="16" y2="16"/></svg>`;
 const ICON_BOOK = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
 
 /** @param {any} p */
@@ -89,24 +80,26 @@ function PlaceCard({ p, view, showImage, space, showNote }) {
   const place = useRef(p);
   place.current = p;
   useEffect(() => { if (ref.current) attachContextMenu(ref.current, () => menuItems(place.current)); }, []);
-  const orphan = !!p.from_catalog && isCatalogOrphan(p);
-  const upd = p.from_catalog && !orphan ? findCatalogUpdate(p) : null;
+  const upd = p.from_catalog ? findCatalogUpdate(p) : null;
   /** @param {Event} ev */
   const openUpdate = ev => {
     ev.stopPropagation();
     ev.preventDefault();
-    if (findCatalogUpdate(p)) openCatalogUpdateModal(p);
+    openCatalogUpdateModal(p);
   };
   const tags = getShowField('tags') && Array.isArray(p.tags) && p.tags.length ? p.tags : null;
-  const catalog = p.from_catalog && html`<button type="button" class=${'catalog-mark' + (orphan ? ' orphan' : (upd ? ' update-available' : ''))}
-      data-place-slug=${p._slug || ''} onClick=${openUpdate}
-      title=${orphan ? t('places.orphan') : updateTitle(p)}>${orphan ? ICON_ORPHAN : ICON_BOOK}</button>`;
+  // One symbol a row, all in one column: an update to review comes before the
+  // tick, which returns once it is reviewed.
+  const mark = upd
+    ? html`<button type="button" class="catalog-mark" onClick=${openUpdate}
+        title=${t('places.catalogUpdated', { count: upd.changes.length })}>${ICON_BOOK}</button>`
+    : html`<${Tick} on=${!!p.visited} label=${t('lists.visited')} />`;
   const row = html`<div class="place-text">
       <div class="name">${p.name}</div>
       ${p.note && showNote && html`<div class="note">${p.note}</div>`}
       ${view !== 'grid' && tags && html`<div class="place-tags"><${TagIcon} /><span class="place-tag-list">${tags.join(', ')}</span></div>`}
     </div>
-    ${catalog}<${Tick} on=${!!p.visited} label=${t('lists.visited')} />`;
+    ${mark}`;
   return html`<div class="place-card" ref=${ref} data-place-id=${p.id || ''} data-place-name=${p.name} data-place-slug=${p._slug || ''}
     onClick=${() => openEntry(focusHash('place', p._slug || p.name))}
     onMouseEnter=${() => liftPlace(p.id)} onMouseLeave=${() => liftPlace(null)}>

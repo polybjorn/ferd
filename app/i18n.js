@@ -630,8 +630,6 @@ const STRINGS = {
   'places.noCountry': 'Other',
   'places.catalogUpdated.one': 'Catalog updated this entry ({count} field). Click to review.',
   'places.catalogUpdated.other': 'Catalog updated this entry ({count} fields). Click to review.',
-  'places.fromSiteCatalog': 'Imported from the site catalog',
-  'places.orphan': 'No longer in the site catalog (the linked entry was removed)',
 
   'routes.loading': 'Loading routes…',
   'routes.filter': 'Filter routes…',

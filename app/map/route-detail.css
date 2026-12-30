@@ -50,10 +50,12 @@ body[data-view="route"] .detail-layout { padding-bottom: var(--ui-bottom-bar-spa
 .map-expand-btn {
   position: relative;
   display: block !important;
-  width: calc(var(--map-btn-size) - 2px);
-  height: calc(var(--map-btn-size) - 2px);
+  box-sizing: border-box;
+  width: var(--map-btn-size);
+  height: var(--map-btn-size);
   color: var(--text);
   background: var(--surface);
+  border: 1px solid var(--border);
   text-decoration: none;
 }
 .map-expand-btn:hover { background: var(--surface2); color: var(--accent); }
