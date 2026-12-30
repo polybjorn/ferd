@@ -361,6 +361,73 @@ test('a drag begun during a zoom moves the map and ends where it was let go', as
   expect(fenced.errors).toEqual([]);
 });
 
+test('a pinch begun during a zoom takes over from the view shown', async ({ page, baseURL }) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page);
+  const seen = await page.evaluate(async () => {
+    const { state } = await import('/app/core.js');
+    const map = /** @type {any} */ (state.currentMap);
+    const frame = () => new Promise(r => requestAnimationFrame(r));
+    const wait = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
+    const zoom = map.getMinZoom() + 4;
+    map.setView([46.5, 9.5], zoom, { animate: false });
+    await wait(300);
+    const box = map.getContainer().getBoundingClientRect();
+    const fingers = (/** @type {number} */ d) => ({
+      touches: [-d, d].map(dx => ({ clientX: box.left + box.width / 2 + dx, clientY: box.top + box.height / 3 })),
+      preventDefault() {}, stopPropagation() {},
+    });
+    const levels = () => {
+      /** @type {any} */
+      let found = {};
+      map.eachLayer((/** @type {any} */ l) => { if (l._levels && Object.keys(l._levels).length) found = l._levels; });
+      return found;
+    };
+    // Where two places show on the screen, read from the tiles themselves.
+    const spots = () => {
+      const [z, level] = /** @type {[string, any]} */ (Object.entries(levels()).pop());
+      const box0 = map.getContainer().getBoundingClientRect();
+      const m = new DOMMatrixReadOnly(getComputedStyle(level.el).transform);
+      const pane = map._getMapPanePos();
+      return [[46.5, 9.5], [47, 10.5]].map(at => {
+        const p = map.project(at, +z).subtract(level.origin);
+        return { x: box0.left + pane.x + m.e + p.x * m.a, y: box0.top + pane.y + m.f + p.y * m.a };
+      });
+    };
+    const scale = () => new DOMMatrixReadOnly(getComputedStyle(map._proxy).transform).a;
+    const still = scale();
+    map.setZoom(zoom - 2, { animate: true });
+    while (!map._animatingZoom) await frame();
+    // Not a count of frames: on a slow machine five of them outlast the zoom.
+    while (map._animatingZoom && scale() > still * 0.95) await frame();
+    const running = map._animatingZoom;
+    const before = spots();
+    map.touchZoom._onTouchStart(fingers(60));
+    const after = spots();
+    const taken = map.touchZoom._zooming;
+    const from = map.getZoom();
+    for (let i = 1; i <= 5; i++) { map.touchZoom._onTouchMove(fingers(60 * 2 ** (i / 5))); await frame(); }
+    await frame();
+    const pinched = map.getZoom() - from;
+    // Let go before the first zoom's own end timer is due.
+    const began = performance.now();
+    const ended = new Promise(r => map.once('zoomend', () => r(performance.now() - began)));
+    map.touchZoom._onTouchEnd();
+    const lasted = map._animatingZoom ? await ended : null;
+    return { running, taken, from: from - zoom, pinched, lasted, end: map.getZoom() % 1,
+      jump: Math.max(...before.map((b, i) => Math.hypot(b.x - after[i].x, b.y - after[i].y))) };
+  });
+  expect(seen.running, 'the zoom was still running').toBe(true);
+  expect(seen.taken, 'the pinch began').toBe(true);
+  expect(seen.from, 'levels from the zoom it left').toBeLessThan(0);
+  expect(seen.from).toBeGreaterThan(-2);
+  expect(seen.jump, 'px the map jumped as the fingers landed').toBeLessThanOrEqual(SLACK);
+  expect(seen.pinched, 'levels the fingers zoomed').toBeCloseTo(1, 1);
+  if (seen.lasted !== null) expect(seen.lasted, 'ms the zoom after the pinch ran').toBeGreaterThan(200);
+  expect(seen.end).toBe(0);
+  expect(fenced.errors).toEqual([]);
+});
+
 test('a zoom out never uncovers a map without tiles', async ({ page, baseURL }) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   await signIn(page);

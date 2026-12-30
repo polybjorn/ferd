@@ -858,6 +858,49 @@ function letDragsJoinZoom(map) {
   };
 }
 
+// Leaflet ignores fingers that land while a zoom animation runs, so the whole
+// pinch would be lost. The zoom ends on the view it shows at that moment
+// instead, and the pinch goes on from there.
+/** @param {any} map */
+function letPinchesJoinZoom(map) {
+  const { _animateZoom, _onZoomTransitionEnd: endZoom } = map;
+  const pinch = map.touchZoom;
+  const { _onTouchStart } = pinch;
+  let run = 0;
+  /** @type {any} */
+  let paneAt = null;
+  map._animateZoom = function(/** @type {any[]} */ ...args) {
+    // Leaflet's end timer is never cancelled, so one left over from a zoom
+    // that ended early would cut the next one short.
+    const own = ++run;
+    const end = map._onZoomTransitionEnd;
+    map._onZoomTransitionEnd = () => { if (own === run) end.call(map); };
+    _animateZoom.apply(map, args);
+    map._onZoomTransitionEnd = end;
+    paneAt = map._getMapPanePos();
+  };
+  const endZoomAsShown = () => {
+    // Leaflet's proxy element carries the centre and the scale of the view.
+    const at = new DOMMatrixReadOnly(getComputedStyle(map._proxy).transform);
+    const zoom = map.getScaleZoom(at.a, 1);
+    const dragged = map._getMapPanePos().subtract(paneAt);
+    map._animateToZoom = zoom;
+    map._animateToCenter = map.unproject(L.point(at.e, at.f).subtract(dragged), zoom);
+    // Set early, so the pins are grouped as during a pinch from the first redraw.
+    pinch._zooming = true;
+    endZoom.call(map);
+    pinch._zooming = false;
+  };
+  // Leaflet holds on to the listener it was enabled with.
+  const enabled = pinch.enabled();
+  pinch.disable();
+  pinch._onTouchStart = function(/** @type {TouchEvent} */ e) {
+    if (map._animatingZoom && e.touches && e.touches.length === 2 && !pinch._zooming) endZoomAsShown();
+    _onTouchStart.call(pinch, e);
+  };
+  if (enabled) pinch.enable();
+}
+
 // Beside the list column the map can go further west, or a pin near that edge
 // of the world could never come out from under it.
 export function worldBounds() {
@@ -886,6 +929,7 @@ export function createMap() {
   });
   holdViewInBounds(map);
   startZoomTogether(map);
+  letPinchesJoinZoom(map);
   letDragsJoinZoom(map);
   enableWheelZoom(map);
   return map;
