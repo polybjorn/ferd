@@ -107,10 +107,7 @@ class IndexLayers(unittest.TestCase):
 
   def test_webview_notice(self):
     self.assertIn('<div id="webview-notice" role="alert" hidden>', INDEX)
-    self.assertIn("if (!('CSSLayerBlockRule' in window)) "
-                  "document.getElementById('webview-notice').hidden = false;",
-                  (ROOT / "webview-check.js").read_text(encoding="utf-8"))
-    # Blocking and classic, right after the notice, so a pre-99 browser runs it.
+    # Blocking and classic, right after the notice, so an old browser runs it.
     self.assertIn('<script src="/webview-check.js?v=__FERD_CACHE_VERSION__"></script>', INDEX)
     self.assertLess(INDEX.index('id="webview-notice"'), INDEX.index('src="/webview-check.js?'))
 

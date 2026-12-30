@@ -111,7 +111,7 @@ sw.js                      # PWA service worker (cache shell, tiles, GPX)
 theme-init.js              # puts the saved theme on before first paint
 ui.css                     # shared form and modal building blocks, copied from ui-foundation (see Shared UI files)
 ui.js                      # the menu block's behaviour, copied from the same ui-foundation tag
-webview-check.js           # shows the update notice on browsers before Chrome 99
+webview-check.js           # shows the update notice on browsers too old to start the app
 webview-notice.css         # styles that notice, unlayered so those browsers apply it
 ```
 
@@ -159,7 +159,7 @@ History is a page component as well (`HistoryPage` in `app/history.js`, mounted 
 
 Minimums for any change to the frontend. Don't drop below them without a real reason.
 
-- **Browsers:** Baseline Widely Available (caniuse.com / web-platform-dx), with Chrome 99 as the WebView floor. The map layout already needs Chrome 105 for `:has()`. Below 99 the page shows an update-your-WebView notice instead of the app, since a browser without cascade layers drops every layered rule.
+- **Browsers:** Baseline Widely Available (caniuse.com / web-platform-dx), with Chrome 99 as the WebView floor and Safari 16.4 as the iPhone one, since the app loads through an import map. The map layout already needs Chrome 105 for `:has()`. Below either, the page shows an update-your-browser notice instead of the app: without cascade layers a browser drops every layered rule, and without import maps the app never starts.
 - **Viewport:** desktop first (>=1024 px). Mobile portrait works down to 320 px. Installable as a PWA (own home-screen icon, standalone window), no native wrapper.
 - **CSS:** baseline only. In: `:has()`, `:is()`, `:where()`, grid, flex, custom properties, logical properties, `aspect-ratio`, `prefers-*`, cascade layers, container queries, `color-mix()`. Wait for baseline: subgrid, anchor positioning.
 - **CSS layers:** `app/app.css` declares `@layer ui-tokens, reset, vendor, app, ui;`. The element resets sit in `reset`, below vendor CSS so they leave Leaflet's margins and link colours alone. Vendor CSS is imported into `vendor`, the app's own rules sit in `app`, and the building blocks in `ui.css` (field, toggle row, choice list, section, hint) sit in `ui`, so a general rule cannot beat a component. Keep new rules in a layer: unlayered CSS and `style=` attributes beat every layer. `ui.css` documents its markup contract at the top. Where it comes from is under [Shared UI files](#shared-ui-files).
