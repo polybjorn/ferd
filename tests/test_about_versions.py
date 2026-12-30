@@ -13,6 +13,8 @@ class TestAboutVersions(unittest.TestCase):
     block = AUTH_JS.split("const BUILT_WITH = [", 1)[1].split("];", 1)[0]
     listed = re.findall(r"\['([^']+)', '([^']+)', 'https:", block)
     self.assertEqual(len(listed), len(block.strip().splitlines()))
+    names = [name for name, _ in listed]
+    self.assertEqual(names, sorted(names, key=str.lower))
     recorded = re.findall(r"^### (?:@\S+/)?(.+)\n(?:- (?!Version).*\n)*- Version: (\d[\w.]*)", NOTICES, flags=re.MULTILINE)
     for name, version in listed:
       with self.subTest(name=name):

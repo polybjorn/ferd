@@ -155,13 +155,14 @@ function confirmLeaveLocal() {
 const REPO = 'https://codefloe.com/polybjorn/ferd';
 const REPO_HOST = 'CodeFloe';
 const LICENSE = 'GPL-3.0-or-later';
-// The libraries a user meets on screen; vendor/NOTICES.md lists every one.
+// The libraries a user meets on screen, alphabetical like the map credits;
+// vendor/NOTICES.md lists every one.
 const BUILT_WITH = [
   ['Leaflet', '1.9.4', 'https://leafletjs.com'],
-  ['Preact', '11.0.2', 'https://preactjs.com'],
-  ['supercluster', '9.1.0', 'https://github.com/mapbox/supercluster'],
   ['leaflet-elevation', '2.9.2', 'https://github.com/Raruto/leaflet-elevation'],
   ['Natural Earth', '5.1.2', 'https://www.naturalearthdata.com'],
+  ['Preact', '11.0.2', 'https://preactjs.com'],
+  ['supercluster', '9.1.0', 'https://github.com/mapbox/supercluster'],
 ];
 
 export function openAboutModal() {
