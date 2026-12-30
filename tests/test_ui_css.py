@@ -1,6 +1,6 @@
 """How Ferd loads ui.css, and the cascade layer order in app/app.css.
 
-ui.css is a copy from bjorn/ui-foundation, whose own tests cover the file. Its
+ui.css is a copy from ui-foundation, whose own tests cover the file. Its
 blocks only win over the app's general rules while those rules sit in a lower
 cascade layer, which these checks keep true.
 """

@@ -1,8 +1,8 @@
-/* ui.css 1.28.2 cut to section field field-row control-row hint empty check toggle-row choice-list collapse button button-icon search badge list-item grid kv banner dialog dialog-sheet dialog-top dialog-fullscreen bottom-bar tabs menu toast: shared building blocks for menus, modals and forms.
+/* ui.css 1.28.3 cut to section field field-row control-row hint empty check toggle-row choice-list collapse button button-icon search badge list-item grid kv banner dialog dialog-sheet dialog-top dialog-fullscreen bottom-bar tabs menu toast: shared building blocks for menus, modals and forms.
    SPDX-FileCopyrightText: 2026 Bjørn A. Andersen
    SPDX-License-Identifier: MIT
-   From bjorn/ui-foundation; a vendored copy is replaced from a tag there,
-   never edited in place.
+   From https://codefloe.com/polybjorn/ui-foundation; a copy in an app
+   is replaced from a tag there, never edited in place.
 
    Written to be shared between apps, so it carries no app-specific names.
    Every class starts with `ui-`, which lets old and new markup coexist.
@@ -74,7 +74,7 @@
                   is the value it had before the hook, so a host that sets
                   none renders as before. A host sets one on its own class,
                   in its own layer, to restyle one block. docs/blocks.md in
-                  bjorn/ui-foundation lists every hook per block
+                  the ui-foundation repo lists every hook per block
 
    Width contract: blocks that belong to the page, the dialog sheet, top
    panel and full-screen view, the bottom bar and the toast, follow the
@@ -87,7 +87,7 @@
 
    Markup contract: classes and plain HTML only, with no on*= or style=
    attributes, so a page with a strict CSP can use it. specimen.html in
-   bjorn/ui-foundation has the markup for every block, in each of its states.
+   the ui-foundation repo has the markup for every block, in each of its states.
    Two classes carry a state: .ui-field-invalid on a field, with
    aria-invalid="true" on its control, shows an error and turns a .ui-hint
    inside it into the error text; .ui-required on a label marks a field that

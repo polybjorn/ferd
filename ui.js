@@ -1,8 +1,9 @@
-/* ui.js 1.28.2: the behaviour behind the ui.css blocks that need script,
+/* ui.js 1.28.3: the behaviour behind the ui.css blocks that need script,
    menus, search, dialogs, collapses, popovers and tabs, and a toast and a
    confirm built from them, for an app that wants it rather than its own.
    SPDX-FileCopyrightText: 2026 Bjørn A. Andersen
    SPDX-License-Identifier: MIT
+   From https://codefloe.com/polybjorn/ui-foundation
 
    Load it as a plain deferred script, <script src="ui.js" defer></script>,
    which a module page can load too, and which runs under script-src 'self'.

@@ -109,7 +109,7 @@ index.html                 # the page: markup and script tags
 site-config.example.json   # branding, feature flags, default view, API base
 sw.js                      # PWA service worker (cache shell, tiles, GPX)
 theme-init.js              # puts the saved theme on before first paint
-ui.css                     # shared form and modal building blocks, copied from bjorn/ui-foundation
+ui.css                     # shared form and modal building blocks, copied from ui-foundation (see Shared UI files)
 ui.js                      # the menu block's behaviour, copied from the same ui-foundation tag
 webview-check.js           # shows the update notice on browsers before Chrome 99
 webview-notice.css         # styles that notice, unlayered so those browsers apply it
@@ -146,6 +146,15 @@ The route detail module and the elevation plugin load on the first route page (`
 
 History is a page component as well (`HistoryPage` in `app/history.js`, mounted through `mountPage`). It reads the `places` and `routes` signals, so a write, local or pulled, redraws it like the other pages.
 
+## Shared UI files
+
+`ui.css` and `ui.js` are copies from [ui-foundation](https://codefloe.com/polybjorn/ui-foundation), a small MIT-licensed library of menus, dialogs and form controls that Ferd shares with other projects. Its [docs/blocks.md](https://codefloe.com/polybjorn/ui-foundation/src/branch/main/docs/blocks.md) describes every block.
+
+- **`ui.css`** is cut to the blocks Ferd uses. Its first line records the version and those blocks. To use another block, run `tools/cut.py` from the same ui-foundation tag with the new name added.
+- **`ui.js`** is the whole file from the same tag. It opens and closes menus, moves focus and handles the arrow keys from the markup alone, so a menu such as the account menu needs no script of its own.
+- **Changing them:** Ferd's CI compares both files with the tag, so a change goes into ui-foundation first and is copied from its next tag. If you find a problem in one, open a Ferd issue and it is passed on. App-specific styling belongs in `app/app.css`.
+- **In a fork,** edit them directly if you like: the license allows it, and nothing at runtime depends on ui-foundation.
+
 ## Platform targets
 
 Minimums for any change to the frontend. Don't drop below them without a real reason.
@@ -153,7 +162,7 @@ Minimums for any change to the frontend. Don't drop below them without a real re
 - **Browsers:** Baseline Widely Available (caniuse.com / web-platform-dx), with Chrome 99 as the WebView floor. The map layout already needs Chrome 105 for `:has()`. Below 99 the page shows an update-your-WebView notice instead of the app, since a browser without cascade layers drops every layered rule.
 - **Viewport:** desktop first (>=1024 px). Mobile portrait works down to 320 px. Installable as a PWA (own home-screen icon, standalone window), no native wrapper.
 - **CSS:** baseline only. In: `:has()`, `:is()`, `:where()`, grid, flex, custom properties, logical properties, `aspect-ratio`, `prefers-*`, cascade layers, container queries, `color-mix()`. Wait for baseline: subgrid, anchor positioning.
-- **CSS layers:** `app/app.css` declares `@layer ui-tokens, reset, vendor, app, ui;`. The element resets sit in `reset`, below vendor CSS so they leave Leaflet's margins and link colours alone. Vendor CSS is imported into `vendor`, the app's own rules sit in `app`, and the building blocks in `ui.css` (field, toggle row, choice list, section, hint) sit in `ui`, so a general rule cannot beat a component. Keep new rules in a layer: unlayered CSS and `style=` attributes beat every layer. `ui.css` documents its markup contract at the top. It is a copy from a `bjorn/ui-foundation` tag, cut to the blocks Ferd uses, and its first line records the version and those blocks. To use another block, cut the same tag again with that repo's `tools/cut.py` and the new name added. A change or a new block lands in that repo, gets a tag and is copied from there, never edited in place. `ui.js` comes from the same tag and drives the menu block (opening, closing, focus and arrow keys) from its markup, so a menu such as the account menu needs no script of its own.
+- **CSS layers:** `app/app.css` declares `@layer ui-tokens, reset, vendor, app, ui;`. The element resets sit in `reset`, below vendor CSS so they leave Leaflet's margins and link colours alone. Vendor CSS is imported into `vendor`, the app's own rules sit in `app`, and the building blocks in `ui.css` (field, toggle row, choice list, section, hint) sit in `ui`, so a general rule cannot beat a component. Keep new rules in a layer: unlayered CSS and `style=` attributes beat every layer. `ui.css` documents its markup contract at the top. Where it comes from is under [Shared UI files](#shared-ui-files).
 - **Scales:** sizes come from the `ui.css` tokens: `--ui-text-*`, `--ui-space-*`, `--ui-radius-*`, `--ui-duration-*` and `--ui-z-*`. Text never goes below 0.75rem, which `tests/test_ui_css.py` holds. A literal is for what the scale can't say, such as a hairline offset or px paired with a fixed box, and the audit step in CI holds how many there are per group, a limit that only goes down.
 - **One-off styling:** don't add any. Inline `style=` attributes, `!important` and hard-coded colours outside the theme blocks only go down: `tests/test_one_off_styles.py` holds each count in `index.html` and fails when one rises, and also when one falls until its ceiling there is lowered to match. Reach for a `ui.css` block, a class in `@layer app` or a theme token instead.
 - **Accessibility:** required. Semantic HTML, labels on every input, Esc closes modals, `prefers-reduced-motion` is respected, WCAG AA contrast on every theme. Coloured text (`--text`, `--muted`, `--accent`, `--danger`, `--green`) reaches 4.5:1 on `--bg`, `--surface` and `--surface2`, and so does text on an accent fill. A control's edge reaches 3:1 against those surfaces through `--control-border` or its fill; `--border` is for panels and dividers. Route status dots and lines (`--status-planned`, `--status-completed`) reach 3:1 and never colour text. Place status is filled or hollow in `--text`, since colour on a place means its category. A category's colour sits in a dot beside its name, and the name itself uses `--muted`. Text on a tint of its own colour uses `--text`. Every target is at least 24px each way, and every focusable element shows a 2px `:focus-visible` ring, drawn inside fields, buttons and the map because panels clip what sticks out. `tests/test_ui_css.py` holds these in every theme.
