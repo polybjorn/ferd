@@ -204,15 +204,35 @@ jobs:
       - name: Tag message holds the release notes
         if: startsWith(github.ref, 'refs/tags/v')
         run: python3 scripts/publish-apk.py check-notes "$GITHUB_REF_NAME"
+      # A skip leaves the job green, so the syncs still run. IGNORE names the
+      # files no step below reads. The unit tests do read docs/api.md,
+      # vendor/NOTICES.md, CHANGELOG.md and changelog.d/, so those stay out.
+      - name: Decide whether there is anything to test
+        id: scope
+        env:
+          TOKEN: ${{ github.token }}
+          JOB: CI / ${{ github.job }}
+          IGNORE: '^((AGENTS|CODE_OF_CONDUCT|CONTRIBUTING|GOVERNANCE|README|SECURITY)\.md|android/README\.md|docs/(architecture|assurance|catalog|configure|docker|pwa|python|releasing|roadmap|themes|troubleshooting|verify|README)\.md|docs/screenshots/.*|\.github/.*)$'
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/job-scope/scope.sh"
       - name: Unit tests
+        if: steps.scope.outputs.run != 'false'
         run: python3 -m unittest discover -s tests
       - name: Offline queue tests
+        if: steps.scope.outputs.run != 'false'
         run: node --test tests/js/*.test.js
       # TypeScript is fetched here and nowhere else: the shipped files stay plain
       # JS with JSDoc, checked in full strict mode (tsconfig.json). tsc exits
       # non-zero on any error, so the step judges by the baseline in
       # types/tsc-baseline.txt, which only ever comes down.
       - name: Type-check the frontend
+        if: steps.scope.outputs.run != 'false'
         run: |
           out="${RUNNER_TEMP:-/tmp}/tsc.out"
           npx --yes -p typescript@5.9.3 tsc -p . --pretty false > "$out" || true
@@ -220,6 +240,7 @@ jobs:
       # Cloned like ci-actions, for the same reason. The tag comes from the first
       # line of ui.css, so vendoring a new copy moves the tools in the same commit.
       - name: Fetch ui-foundation
+        if: steps.scope.outputs.run != 'false'
         run: |
           version=$(sed -n '1s/^\/\* ui\.css \([0-9.]*\)[ :].*/\1/p' ui.css)
           git clone -q --depth 1 --branch "v$version" "$GITHUB_SERVER_URL/bjorn/ui-foundation.git" "${RUNNER_TEMP:-/tmp}/ui-foundation"
@@ -229,6 +250,7 @@ jobs:
       # templates, !important in the stylesheets and the colours that are not theme
       # tokens yet. Lower a limit when a value goes; never raise one.
       - name: Check ui.css and ui.js copies, host mapping, contrast, scales and one-offs
+        if: steps.scope.outputs.run != 'false'
         run: |
           python3 "${RUNNER_TEMP:-/tmp}/ui-foundation/tools/app_check.py" \
             --copy ui.css --js-copy ui.js --repo "$GITHUB_SERVER_URL/bjorn/ui-foundation.git" \
@@ -255,30 +277,26 @@ jobs:
           TOKEN: ${{ github.token }}
           DEPTH: "0"
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
-      # The test job runs these tests on every change, so another Python can
-      # only answer differently when Python code changed. A release commit
-      # changes VERSION and runs them, as does a stable tag; a beta tag is a
-      # commit main has already tested. An unreadable range runs them. The job
-      # stays green on a skip, so github-sync still runs.
+      # The test job runs these tests too, so another Python can only answer
+      # differently when Python code changed. A release commit changes VERSION
+      # and runs them, as does a stable tag; a beta tag is a commit main has
+      # already tested. The job stays green on a skip, so the syncs still run.
       - name: Decide whether the Python version matters
         id: scope
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          TOKEN: ${{ github.token }}
+          JOB: CI / ${{ github.job }}
+          PATHS: '\.py$|^VERSION$|^\.forgejo/workflows/ci\.yml$'
           BEFORE: ${{ github.event.before }}
-        run: |
-          run=true
-          case "$GITHUB_REF" in
-            refs/tags/*-beta.*) run=false ;;
-            refs/tags/*) ;;
-            *)
-              if [ "$EVENT_NAME" = pull_request ]; then from=$(git merge-base "origin/$BASE_REF" HEAD) || from=; else from=$BEFORE; fi
-              if changed=$(git diff --name-only --no-renames "${from:-unknown}" HEAD) && [ -n "$changed" ] &&
-                ! grep -qE '\.py$|^VERSION$|^\.forgejo/workflows/ci\.yml$' <<< "$changed"; then run=false; fi ;;
-          esac
-          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+          BASE_REF: ${{ github.base_ref }}
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/job-scope/scope.sh"
       - name: Unit tests
-        if: steps.scope.outputs.run == 'true'
+        if: steps.scope.outputs.run != 'false' && !contains(github.ref, '-beta.')
         run: python3 -m unittest discover -s tests
 
   python-newest:
@@ -444,11 +462,26 @@ jobs:
           DEPTH: "0"
           EXTRA_REFS: ${{ github.event.pull_request.base.ref }}
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
-      - name: Self-test the gate
+      # No IGNORE: the rules look for secrets in every file, Markdown too.
+      - name: Decide whether the pull request scanned this
+        id: scope
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        env:
+          TOKEN: ${{ github.token }}
+          JOB: CI / ${{ github.job }}
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/job-scope/scope.sh"
+      - name: Self-test the gate
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && steps.scope.outputs.run != 'false' }}
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/semgrep-scan/selftest.sh"
       - name: Scan for new findings
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && steps.scope.outputs.run != 'false' }}
         env:
           RULESETS: default python javascript
           FAIL_ON: new
