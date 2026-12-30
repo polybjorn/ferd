@@ -4,7 +4,7 @@
 name: Advisories
 
 on:
-  # A commit pushed straight to main meets no pull request scan.
+  # So a merged fix closes the issue at once, not at the next daily scan.
   push:
     branches: [main]
   schedule:

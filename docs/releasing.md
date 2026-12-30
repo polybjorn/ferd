@@ -10,13 +10,14 @@ Deprecate before removing where reasonable.
 
 ## Stable release
 
-1. Bump `VERSION`, then run `python3 scripts/changelog-release.py`. It folds the files in `changelog.d/` and the entries under `[Unreleased]` into a dated section of `CHANGELOG.md` and removes the files. Check the section, then commit `VERSION`, `CHANGELOG.md` and the removed files to `main`. `--dry-run` prints the result without writing.
+1. Bump `VERSION`, then run `python3 scripts/changelog-release.py`. It folds the files in `changelog.d/` and the entries under `[Unreleased]` into a dated section of `CHANGELOG.md` and removes the files. Check the section, then commit `VERSION`, `CHANGELOG.md` and the removed files on a branch, open a pull request and merge it once CI passes. `--dry-run` prints the result without writing.
 2. Write the release notes to a file: "Ferd X.Y.Z" on the first line, a blank line, then the notes in Markdown. One line per paragraph, since both hosts show a line break as one.
-3. Tag the commit with that file as the message, and push:
+3. Tag the merged commit on `main` with that file as the message, and push the tag:
 
    ```sh
+   git switch main && git pull --ff-only
    git tag -s --cleanup=whitespace -F <notes> vX.Y.Z
-   git push origin main vX.Y.Z
+   git push origin vX.Y.Z
    ```
 
    `--cleanup=whitespace` keeps lines that start with `#`, which git otherwise drops as comments.
