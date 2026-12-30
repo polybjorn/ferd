@@ -13,8 +13,8 @@ test('a double click on Add while the module loads opens one dialog', async ({ p
     await route.fallback();
   });
   const opener = page.locator('#map-add-btn:visible, #bar-add:visible');
-  await opener.click();
-  await opener.click();
+  // One call: a second click() waits for the button, which the open dialog may cover by then.
+  await opener.dblclick();
   await expect(page.locator('#add-tabs')).toBeVisible();
   // A second dialog would open right after the first.
   await page.waitForTimeout(500);
