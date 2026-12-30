@@ -54,7 +54,7 @@ export function Time() {
 			return time;
 		},
 		onPointAdded: (_, i) => this.track_info.time = this._data[i].duration,
-		scale: (opts.time && opts.time != "summary" && !L.Browser.mobile) && {
+		scale: (opts.time && opts.time != "summary" && !_.mobile) && {
 			axis       : "x",
 			position   : "top",
 			scale      : "x",
@@ -62,7 +62,7 @@ export function Time() {
 			labelY     : -10,
 			labelX     : () => this._width(),
 			name       : "time",
-			ticks      : () => _.clamp(this._chart._xTicks() / 2, [4, +Infinity]),
+			ticks      : () => _.clamp(this._xTicks() / 2, [4, +Infinity]),
 			tickFormat : (distance) => {
 				const data = this._data;
 				if (!data.length) return '';

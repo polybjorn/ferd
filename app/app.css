@@ -382,9 +382,8 @@ button.cat-swatch:focus-visible { outline-offset: 2px; }
 [data-theme][data-mode="light"] { --status-planned: #d32f2f; --status-completed: #258236; }
 
 .leaflet-div-icon { background: transparent; border: none; }
-/* Selector targets .leaflet-tile-container so it applies to both the
-   <img> tiles and the per-level <canvas> created by the NoGap plugin, and
-   the gap colour behind them. */
+/* On the container, so a level of tiles is filtered once and not tile by
+   tile, and on the gap colour behind them. */
 [data-tile-filter="muted"] .leaflet-tile-container,
 [data-tile-filter="muted"] #map::before { filter: saturate(0.35) brightness(0.95) contrast(0.95); }
 [data-tile-filter="grayscale"] .leaflet-tile-container,

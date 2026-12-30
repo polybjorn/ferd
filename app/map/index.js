@@ -120,7 +120,7 @@ export function fitAddedAreas(before) {
   const map = state.currentMap;
   const added = (state._areaLayers || []).filter(x => !before.has(x.area.id));
   if (!map || !added.length) return;
-  const bounds = L.latLngBounds();
+  const bounds = new L.LatLngBounds();
   for (const x of added) bounds.extend(x.layer.getBounds());
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
 }

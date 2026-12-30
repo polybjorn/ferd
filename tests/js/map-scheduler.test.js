@@ -1,6 +1,6 @@
 'use strict';
 // Runs mapScheduler straight out of the app modules, between the MAP-SCHEDULER
-// markers, against a stand-in map whose remove() behaves like Leaflet 1.9's:
+// markers, against a stand-in map whose remove() behaves like Leaflet 2's:
 // it fires 'unload', then deletes the map pane that every position read uses.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -58,7 +58,7 @@ function makeEnv() {
   return env;
 }
 
-function makeMap(env) {
+function makeMap() {
   const handlers = {}, listeners = {};
   const map = {
     _mapPane: { _leaflet_pos: { x: 0, y: 0 } },
@@ -70,11 +70,6 @@ function makeMap(env) {
     getContainer: () => ({ classList: { contains: () => false } }), // no WebGL lines
     fire(type) { const fns = handlers[type] || []; delete handlers[type]; fns.forEach((fn) => fn()); },
     panePos() { return this._mapPane._leaflet_pos; }, // throws once removed, as Leaflet does
-    // Leaflet's _animateZoom: an untracked timeout ends the animation and moves.
-    animateZoom() {
-      this._animatingZoom = true;
-      env.setTimeout(() => { if (this._animatingZoom) { this._animatingZoom = false; this.panePos(); } }, 250);
-    },
     // Leaflet's guard checks _loaded, which remove() leaves set.
     invalidateSize() { this.panePos(); return this; },
     remove() { this.fire('unload'); delete this._mapPane; },
@@ -84,7 +79,7 @@ function makeMap(env) {
 
 test('a timeout scheduled on a removed map does not run', () => {
   const env = makeEnv();
-  const map = makeMap(env);
+  const map = makeMap();
   const sched = env.mapScheduler(map);
   let ran = 0;
   sched.timeout(() => { ran++; map.panePos(); }, 150);
@@ -95,7 +90,7 @@ test('a timeout scheduled on a removed map does not run', () => {
 
 test('an animation frame scheduled on a removed map does not run', () => {
   const env = makeEnv();
-  const map = makeMap(env);
+  const map = makeMap();
   const sched = env.mapScheduler(map);
   let ran = 0;
   const tick = () => { ran++; map.panePos(); sched.frame(tick); };
@@ -110,7 +105,7 @@ test('an animation frame scheduled on a removed map does not run', () => {
 
 test('work scheduled after removal is refused', () => {
   const env = makeEnv();
-  const map = makeMap(env);
+  const map = makeMap();
   const sched = env.mapScheduler(map);
   map.remove();
   let ran = 0;
@@ -122,7 +117,7 @@ test('work scheduled after removal is refused', () => {
 
 test('work on a live map still runs, and can be cancelled', () => {
   const env = makeEnv();
-  const map = makeMap(env);
+  const map = makeMap();
   const sched = env.mapScheduler(map);
   let ran = 0;
   sched.timeout(() => ran++, 150);
@@ -132,18 +127,9 @@ test('work on a live map still runs, and can be cancelled', () => {
   assert.equal(ran, 1);
 });
 
-test("removing a map mid-zoom cancels Leaflet's zoom transition end", () => {
-  const env = makeEnv();
-  const map = makeMap(env);
-  env.mapScheduler(map);
-  map.animateZoom();
-  map.remove();
-  assert.doesNotThrow(() => env.advance(1000));
-});
-
 test('removing a map mid-zoom stops its stroke width frames', () => {
   const env = makeEnv();
-  const map = makeMap(env);
+  const map = makeMap();
   env.bindTrailStrokeMotion(map);
   map._animatingZoom = true;
   map.emit('zoomanim');
@@ -156,7 +142,6 @@ test('removing a map mid-zoom stops its stroke width frames', () => {
 });
 
 test('the route detail map has a scheduler and no frames outside it', () => {
-  // A map without one keeps Leaflet's zoom transition end alive past removal.
   const detail = functionSource('renderTrailDetail');
   assert.match(detail, /mapScheduler\(map\)/);
   assert.doesNotMatch(detail, /requestAnimationFrame/);
@@ -164,7 +149,7 @@ test('the route detail map has a scheduler and no frames outside it', () => {
 
 test('a continuation wrapped by live() does nothing once the map is removed', () => {
   const env = makeEnv();
-  const map = makeMap(env);
+  const map = makeMap();
   const sched = env.mapScheduler(map);
   const seen = [];
   const early = sched.live((v) => seen.push(v));
@@ -196,7 +181,7 @@ test('a late invalidateSize on a removed map does nothing', () => {
   // leaflet-elevation's _initChart resizes the map once its chart module has
   // loaded, which can land after the route page removed the map.
   const env = makeEnv();
-  const map = makeMap(env);
+  const map = makeMap();
   env.mapScheduler(map);
   map.invalidateSize();
   map.remove();
@@ -207,16 +192,16 @@ test('a late invalidateSize on a removed map does nothing', () => {
 test('the vendored Leaflet and leaflet-elevation still need the invalidateSize guard', () => {
   // If either changes, the override in mapScheduler's unload may be moot.
   const leaflet = fs.readFileSync(path.join(root, 'vendor', 'leaflet', 'leaflet.js'), 'utf8');
-  assert.match(leaflet, /invalidateSize:function\(t\)\{if\(!this\._loaded\)return this;/);
+  assert.match(leaflet, /invalidateSize\(\w+\)\{if\(!this\._loaded\)return this;/);
   const elev = fs.readFileSync(path.join(root, 'vendor', 'leaflet-elevation', 'leaflet-elevation.js'), 'utf8');
-  const init = /\n {4}_initChart\(container\) \{[\s\S]*?\n {4}\},\n/.exec(elev);
+  const init = /\n {4}_initChart\(container\) \{[\s\S]*?\n {4}\}\n/.exec(elev);
   assert.ok(init, '_initChart not found in leaflet-elevation.js');
   assert.match(init[0], /\.then\([\s\S]*map\.invalidateSize\(\);/);
 });
 
-test('the vendored Leaflet still gates its zoom transition end on _animatingZoom', () => {
-  // The cancel above relies on this guard; a Leaflet upgrade that drops it
-  // has to revisit mapScheduler.
+test('the vendored Leaflet stops its own timers when a map is removed', () => {
+  // A zoom's end and a resize's late moveend would otherwise read the deleted
+  // panes, and mapScheduler does not stop them.
   const leaflet = fs.readFileSync(path.join(root, 'vendor', 'leaflet', 'leaflet.js'), 'utf8');
-  assert.match(leaflet, /_onZoomTransitionEnd:function\(\)\{this\._animatingZoom&&/);
+  assert.match(leaflet, /clearTimeout\(this\._transitionEndTimer\),clearTimeout\(this\._sizeTimer\),this\._loaded&&this\.fire\(`unload`\)/);
 });

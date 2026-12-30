@@ -26,17 +26,17 @@ export function initAreaLayers(map) {
   // a canvas: iOS Safari moves a canvas with the tiles through an animated
   // zoom, but an SVG trails them and lands after the zoom ends.
   const fillOnly = map.getContainer().classList.contains('gl-routes-active');
-  const renderer = fillOnly ? L.canvas : L.svg;
+  const Renderer = fillOnly ? L.Canvas : L.SVG;
   const pane = map.createPane('areasPane');
   pane.style.zIndex = 390;
   pane.style.pointerEvents = 'none';
-  state._areaRenderer = renderer({ pane: 'areasPane' });
-  state._areaGroup = L.featureGroup().addTo(map);
+  state._areaRenderer = new Renderer({ pane: 'areasPane' });
+  state._areaGroup = new L.FeatureGroup().addTo(map);
   const countryPane = map.createPane('countriesPane');
   countryPane.style.zIndex = 380;
   countryPane.style.pointerEvents = 'none';
-  state._countryRenderer = renderer({ pane: 'countriesPane' });
-  state._countryGroup = L.featureGroup().addTo(map);
+  state._countryRenderer = new Renderer({ pane: 'countriesPane' });
+  state._countryGroup = new L.FeatureGroup().addTo(map);
   state._countryGroup._key = null;
   // Natural Earth is a world-scale dataset: past this zoom its coast visibly
   // misses the imagery at any detail level, so the fill is an overview only.
@@ -82,7 +82,7 @@ export const MAP_FADE_MS = 300;
 // a shape no element to animate.
 /** @param {LeafletMap} map */
 function fadeRenderer(map) {
-  if (!map._fadeRenderer) map._fadeRenderer = L.svg({ pane: 'areasPane' });
+  if (!map._fadeRenderer) map._fadeRenderer = new L.SVG({ pane: 'areasPane' });
   return map._fadeRenderer;
 }
 /**
@@ -111,7 +111,7 @@ export function areaFadeOut(area) {
  */
 function fadeOutArea(area, visited) {
   if (!state.currentMap || !state._areaRenderer) return;
-  fadeOutShape(state.currentMap, L.geoJSON(area.geometry, {
+  fadeOutShape(state.currentMap, new L.GeoJSON(area.geometry, {
     renderer: fadeRenderer(state.currentMap),
     pane: 'areasPane',
     interactive: false,
@@ -124,12 +124,12 @@ function fadeOutArea(area, visited) {
  */
 export function fadeOutRoute(map, layer) {
   if (!state._areaRenderer) return;
-  const shape = L.featureGroup();
+  const shape = new L.FeatureGroup();
   /** @param {LeafletLayer} part */
   const visit = function(part) {
     if (part.getLatLngs && !part.eachLayer) {
       const { color, weight, opacity } = part.options;
-      shape.addLayer(L.polyline(part.getLatLngs(), {
+      shape.addLayer(new L.Polyline(part.getLatLngs(), {
         color, weight, opacity,
         renderer: fadeRenderer(map),
         pane: 'areasPane',
@@ -150,7 +150,7 @@ export function syncAreasOnMap() {
     return {
       area,
       visited,
-      layer: L.geoJSON(area.geometry, {
+      layer: new L.GeoJSON(area.geometry, {
         renderer: state._areaRenderer,
         pane: 'areasPane',
         interactive: false,
@@ -237,7 +237,7 @@ function openAreaPopup(map, area, latlng) {
     onEdit: () => { map.closePopup(); openEditAreaModal(area); },
     close: () => map.closePopup(),
   });
-  L.popup({ closeButton: false, card: true, fillsMap: true }).setLatLng(latlng).setContent(content).openOn(map);
+  new L.Popup({ closeButton: false, card: true, fillsMap: true }).setLatLng(latlng).setContent(content).openOn(map);
 }
 // Smallest first, so a park inside a county stays reachable.
 /** @param {LeafletMap} map @param {any} e */

@@ -38,7 +38,7 @@ import { parseXml } from '../trusted-types.js';
 // markers caused stale popup content (rendered as "[object Object]"
 // for waypoints past the first) when we tried supplying it directly.
 function makeWaypointIcon() {
-  return L.divIcon({
+  return new L.DivIcon({
     className: 'gpx-waypoint-icon',
     iconSize: [10, 10],
     iconAnchor: [5, 5],
@@ -120,10 +120,10 @@ const WAYPOINT_ENDPOINT_SUPPRESS_M = 75;
  */
 function addGpxWaypoints(map, waypoints, startLatLng, endLatLng) {
   for (const w of waypoints) {
-    const ll = L.latLng(w.lat, w.lon);
+    const ll = new L.LatLng(w.lat, w.lon);
     if (startLatLng && ll.distanceTo(startLatLng) < WAYPOINT_ENDPOINT_SUPPRESS_M) continue;
     if (endLatLng && ll.distanceTo(endLatLng) < WAYPOINT_ENDPOINT_SUPPRESS_M) continue;
-    const m = L.marker(ll, { icon: makeWaypointIcon() });
+    const m = new L.Marker(ll, { icon: makeWaypointIcon() });
     // An element, so Leaflet shows the GPX's text as text.
     const body = document.createElement('div');
     body.appendChild(document.createElement('b')).textContent = w.name;
@@ -141,7 +141,7 @@ function computeTrackStats(points) {
   let distance = 0, gain = 0, loss = 0, maxEle = -Infinity;
   for (let i = 1; i < points.length; i++) {
     const prev = points[i - 1], curr = points[i];
-    distance += L.latLng(prev.lat, prev.lon).distanceTo(L.latLng(curr.lat, curr.lon));
+    distance += new L.LatLng(prev.lat, prev.lon).distanceTo(new L.LatLng(curr.lat, curr.lon));
     if (curr.ele !== null && prev.ele !== null) {
       const diff = curr.ele - prev.ele;
       if (diff > 0) gain += diff; else loss -= diff;
@@ -212,13 +212,13 @@ export function renderTrailDetail(routeKey) {
   // manifest bbox includes waypoints, while gpx.getBounds() doesn't,
   // and reconciling produces a perceptible re-zoom).
   if (route.bbox && route.bbox.length === 4) {
-    const bb = L.latLngBounds([route.bbox[0], route.bbox[1]], [route.bbox[2], route.bbox[3]]);
+    const bb = new L.LatLngBounds([route.bbox[0], route.bbox[1]], [route.bbox[2], route.bbox[3]]);
     map.fitBounds(bb, { padding: [40, 40] });
     state._lastTrailBounds = bb;
   } else {
     map.setView(dvt.center, dvt.zoom);
   }
-  L.control.attribution({ prefix: false }).addTo(map);
+  new L.AttributionControl({ prefix: false }).addTo(map);
   collapseCreditOnPhone(map);
   state.currentMap = map;
   const sched = mapScheduler(map);
@@ -263,9 +263,9 @@ export function renderTrailDetail(routeKey) {
 
   // Expand-map toggle: hides the elevation chart and metadata panel.
   const layoutEl = /** @type {HTMLElement} */ (document.querySelector('.detail-layout'));
-  const ExpandControl = L.Control.extend({
-    options: { position: 'topright' },
-    onAdd: function() {
+  class ExpandControl extends L.Control {
+    static defaultOptions = { position: 'topright' };
+    onAdd() {
       const btn = L.DomUtil.create('a', 'leaflet-bar leaflet-control map-expand-btn');
       btn.href = '#';
       btn.title = t('routeDetail.expandMap');
@@ -292,17 +292,17 @@ export function renderTrailDetail(routeKey) {
       });
       return btn;
     }
-  });
+  };
   map.addControl(new ExpandControl());
-  const EditControl = L.Control.extend({
-    options: { position: 'bottomleft' },
-    onAdd: function() {
+  class EditControl extends L.Control {
+    static defaultOptions = { position: 'bottomleft' };
+    onAdd() {
       const div = L.DomUtil.create('div', 'leaflet-control');
       mountExtra(vhtml`<${EditButton} routeKey=${routeKey} />`, div);
       L.DomEvent.disableClickPropagation(div);
       return div;
     }
-  });
+  };
   map.addControl(new EditControl());
 
   if (route.plannedFile && route.completed) {
@@ -338,8 +338,9 @@ function dressTicks(group, withUnit) {
   return /** @type {SVGTextElement | undefined} */ (ticks[ticks.length - 1]);
 }
 
-/** @param {any} chart */
-function dressChart(chart) {
+/** @param {any} control */
+function dressChart(control) {
+  const chart = control._chart;
   const { distance, altitude } = chart._props.axes;
   const { xAttr, yAttr } = chart.options;
   const far = isImperial() ? 'unit.mi' : 'unit.km';
@@ -350,7 +351,7 @@ function dressChart(chart) {
       const last = dressTicks(group, n => t(far, { n }));
       if (!last) return;
       const at = Number(/translate\(([-\d.]+)/.exec(last.parentElement?.getAttribute('transform') || '')?.[1] || 0);
-      const over = at + last.getComputedTextLength() / 2 - chart._width() - CHART_MARGINS.right + 4;
+      const over = at + last.getComputedTextLength() / 2 - control._width() - CHART_MARGINS.right + 4;
       if (over > 0) last.setAttribute('x', String(-over));
     },
   });
@@ -391,12 +392,9 @@ function addElevationControl(map, div, polyline) {
     almostOver: false, distanceMarkers: false, autofitBounds: false, fitBounds: false,
     polyline,
   });
-  control.on('elechart_init', () => {
-    const chart = control._chart;
-    const update = chart.update;
-    // The library registers its axes again before every redraw.
-    chart.update = function(/** @type {any} */ props) { dressChart(chart); return update.call(chart, props); };
-  });
+  const render = control._renderChart;
+  // The library registers its axes again before every redraw.
+  control._renderChart = function(/** @type {any} */ props) { dressChart(control); return render.call(control, props); };
   return control.addTo(map);
 }
 
@@ -531,14 +529,14 @@ function renderMultiTrack(map, route, sched) {
         const firstPt = tracks[0].points[0];
         const last = tracks[tracks.length - 1];
         const lastPt = last.points[last.points.length - 1];
-        const startLL = firstPt ? L.latLng(firstPt.lat, firstPt.lon) : null;
-        const endLL = lastPt ? L.latLng(lastPt.lat, lastPt.lon) : null;
+        const startLL = firstPt ? new L.LatLng(firstPt.lat, firstPt.lon) : null;
+        const endLL = lastPt ? new L.LatLng(lastPt.lat, lastPt.lon) : null;
         addGpxWaypoints(map, parseGpxWaypoints(xmlText), startLL, endLL);
       }
 
       /** @type {TrackStats[]} */
       const allStats = [];
-      const bounds = L.latLngBounds();
+      const bounds = new L.LatLngBounds();
       /** @type {LeafletLayer[]} */
       const detailPolylines = [];
 
@@ -551,7 +549,7 @@ function renderMultiTrack(map, route, sched) {
         allStats.push(computeTrackStats(track.points));
         for (const p of track.points) bounds.extend([p.lat, p.lon]);
         const latlngs = track.points.map(p => [p.lat, p.lon]);
-        detailPolylines.push(L.polyline(latlngs, { ...STEADY_LINE, color: tc, opacity: 0.9, weight: 5 * getTrailWeightFactor() }).addTo(map));
+        detailPolylines.push(new L.Polyline(latlngs, { ...STEADY_LINE, color: tc, opacity: 0.9, weight: 5 * getTrailWeightFactor() }).addTo(map));
       }
 
       if (container) {
@@ -689,7 +687,7 @@ function renderMultiTrack(map, route, sched) {
       if (firstTrack.points.length > 0 && lastTrack.points.length > 0) {
         const sp = firstTrack.points[0];
         const ep = lastTrack.points[lastTrack.points.length - 1];
-        addStartEndMarkers(map, L.latLng(sp.lat, sp.lon), L.latLng(ep.lat, ep.lon));
+        addStartEndMarkers(map, new L.LatLng(sp.lat, sp.lon), new L.LatLng(ep.lat, ep.lon));
       }
     }));
 }
@@ -700,10 +698,10 @@ function renderMultiTrack(map, route, sched) {
  * @param {LeafletLayer} endLatLng
  */
 export function addStartEndMarkers(map, startLatLng, endLatLng) {
-  const startIcon = L.divIcon({ className: 'marker-start', html: '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6" fill="#00e05a" stroke="#fff" stroke-width="2"/></svg>', iconSize: [24, 24], iconAnchor: [12, 12] });
-  const endIcon = L.divIcon({ className: 'marker-end', html: '<svg viewBox="0 0 32 32" width="32" height="32"><rect x="4" y="2" width="2" height="28" rx="1" fill="#fff" stroke="#2d333b" stroke-width="0.5"/><path d="M6 3h12c1 0 1.5.5 1 1.5L17 8l2 3.5c.5 1 0 1.5-1 1.5H6V3z" fill="#fff" stroke="#2d333b" stroke-width="0.5"/><rect x="7" y="4" width="4.5" height="4" fill="#2d333b"/><rect x="11.5" y="4" width="4.5" height="4" fill="#fff"/><rect x="7" y="8" width="4.5" height="4" fill="#fff"/><rect x="11.5" y="8" width="4.5" height="4" fill="#2d333b"/></svg>', iconSize: [32, 32], iconAnchor: [5, 30] });
-  L.marker(startLatLng, { icon: startIcon }).bindPopup(t('routeDetail.start')).addTo(map);
-  L.marker(endLatLng, { icon: endIcon }).bindPopup(t('routeDetail.end')).addTo(map);
+  const startIcon = new L.DivIcon({ className: 'marker-start', html: '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6" fill="#00e05a" stroke="#fff" stroke-width="2"/></svg>', iconSize: [24, 24], iconAnchor: [12, 12] });
+  const endIcon = new L.DivIcon({ className: 'marker-end', html: '<svg viewBox="0 0 32 32" width="32" height="32"><rect x="4" y="2" width="2" height="28" rx="1" fill="#fff" stroke="#2d333b" stroke-width="0.5"/><path d="M6 3h12c1 0 1.5.5 1 1.5L17 8l2 3.5c.5 1 0 1.5-1 1.5H6V3z" fill="#fff" stroke="#2d333b" stroke-width="0.5"/><rect x="7" y="4" width="4.5" height="4" fill="#2d333b"/><rect x="11.5" y="4" width="4.5" height="4" fill="#fff"/><rect x="7" y="8" width="4.5" height="4" fill="#fff"/><rect x="11.5" y="8" width="4.5" height="4" fill="#2d333b"/></svg>', iconSize: [32, 32], iconAnchor: [5, 30] });
+  new L.Marker(startLatLng, { icon: startIcon }).bindPopup(t('routeDetail.start')).addTo(map);
+  new L.Marker(endLatLng, { icon: endIcon }).bindPopup(t('routeDetail.end')).addTo(map);
 }
 
 function detailKeyInHash() {

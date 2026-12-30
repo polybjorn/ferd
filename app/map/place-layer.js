@@ -162,46 +162,50 @@ function pickMark(features, at, point, size, style, reach) {
   return best;
 }
 
-const PlaceCanvasLayer = L.Layer.extend({
-  options: {
+class PlaceCanvasLayer extends L.Layer {
+  static defaultOptions = {
     pane: 'placeCanvasPane',
     clusterRadius: 40,
     clickHitRadius: 14,
-  },
+  };
 
-  /** @param {any} options */
-  initialize: function(options) {
-    L.setOptions(this, options);
+  /** @param {any} [options] */
+  constructor(options) {
+    super();
+    L.Util.setOptions(this, options);
+    /** @type {Place[]} */
     this._places = [];
+    /** @type {any} */
     this._supercluster = null;
     this._visibleFeatures = null;
     this._useClusters = true;
-  },
+    this._fadeAlpha = 1;
+  }
 
   /** @param {Place[] | null} places */
-  setPlaces: function(places) {
+  setPlaces(places) {
     this._fadingPlaceId = null;
     this._places = (places || []).slice();
     this._rebuildIndex();
     this._redraw();
     return this;
-  },
+  }
 
   /** @param {boolean} useClusters */
-  setUseClusters: function(useClusters) {
+  setUseClusters(useClusters) {
     if (this._useClusters === useClusters) return this;
     this._useClusters = useClusters;
     this._rebuildIndex();
     this._redraw();
     return this;
-  },
+  }
 
-  redraw: function() { this._redraw(); return this; },
+  redraw() { this._redraw(); return this; }
 
   // The pin stays at the end of the fade until setPlaces drops it. The timer,
   // not the frames, ends the wait: a hidden tab gets no frames.
   /** @param {Place} place @returns {Promise<void>} */
-  fadeOutPlace: function(place) {
+  fadeOutPlace(place) {
     const shown = (this._visibleFeatures || []).some((/** @type {PlaceFeature} */ f) => !f.properties.cluster && /** @type {Place} */ (f.properties.place).id === place.id);
     if (!shown || reduceMotion()) return Promise.resolve();
     return new Promise(resolve => {
@@ -217,12 +221,12 @@ const PlaceCanvasLayer = L.Layer.extend({
       requestAnimationFrame(step);
       setTimeout(resolve, MAP_FADE_MS);
     });
-  },
+  }
 
   // Open a popup at the given place. If currently clustered, zoom in
   // first via supercluster's expansion zoom so the popup makes sense.
   /** @param {Place} place @param {() => void} [onShown] */
-  revealPlace: function(place, onShown) {
+  revealPlace(place, onShown) {
     const map = this._map;
     if (!map) return;
     const zoom = Math.floor(map.getZoom());
@@ -251,13 +255,17 @@ const PlaceCanvasLayer = L.Layer.extend({
       map.once('moveend', open);
       map.setView(clearCentre(map, place, targetZoom), targetZoom);
     } else {
-      map.setView(clearCentre(map, place, targetZoom), targetZoom);
+      const centre = clearCentre(map, place, targetZoom);
+      // Leaflet rounds a fraction of a pixel up to a move, and any move sends
+      // the phone's bar away (bar-motion.js).
+      const off = map.latLngToContainerPoint(centre).distanceTo(map.getSize().divideBy(2));
+      if (off >= 1) map.setView(centre, targetZoom);
       setTimeout(open, 60);
     }
-  },
+  }
 
   /** @param {LeafletMap} map */
-  onAdd: function(map) {
+  onAdd(map) {
     this._map = map;
     if (!map.getPane(this.options.pane)) {
       const p = map.createPane(this.options.pane);
@@ -287,29 +295,29 @@ const PlaceCanvasLayer = L.Layer.extend({
     // else pins past the old width are clipped off a stale-width canvas.
     map.on('resize', this._onResize, this);
     map.on('click', this._onClick, this);
-    map.on('mousemove', this._onMouseMove, this);
+    map.on('pointermove', this._onMouseMove, this);
     this._redraw();
     return this;
-  },
+  }
 
   /** @param {LeafletMap} map */
-  onRemove: function(map) {
+  onRemove(map) {
     if (this._canvas && this._canvas.parentNode) {
       this._canvas.parentNode.removeChild(this._canvas);
     }
     map.off('move', this._onMove, this);
     map.off('resize', this._onResize, this);
     map.off('click', this._onClick, this);
-    map.off('mousemove', this._onMouseMove, this);
+    map.off('pointermove', this._onMouseMove, this);
     map.off('zoomanim', this._glide, this);
     map.off('zoomend', this._land, this);
     this._land();
     this._map = null;
     return this;
-  },
+  }
 
 
-  _sizeCanvas: function() {
+  _sizeCanvas() {
     const map = this._map;
     const size = map.getSize();
     const dpr = window.devicePixelRatio || 1;
@@ -318,13 +326,13 @@ const PlaceCanvasLayer = L.Layer.extend({
     this._canvas.style.width = size.x + 'px';
     this._canvas.style.height = size.y + 'px';
     this._dpr = dpr;
-  },
+  }
 
-  _onMove: function() { if (!this._map._animatingZoom) this._redraw(); },
+  _onMove() { if (!this._map._animatingZoom) this._redraw(); }
 
-  _onResize: function() { this._sizeCanvas(); this._redraw(); },
+  _onResize() { this._sizeCanvas(); this._redraw(); }
 
-  _rebuildIndex: function() {
+  _rebuildIndex() {
     if (!this._places.length || !this._useClusters || typeof Supercluster === 'undefined') {
       this._supercluster = null;
       return;
@@ -339,18 +347,19 @@ const PlaceCanvasLayer = L.Layer.extend({
       maxZoom: 18,
     });
     this._supercluster.load(features);
-  },
+  }
 
   // A pinch settles on the nearest whole zoom, so during one the clusters are
   // that zoom's: rounded down, they would merge under the fingers and split
   // again on release. A wheel can rest between two zooms.
-  _clusterZoom: function() {
+  _clusterZoom() {
     const map = this._map;
-    const pinching = map.touchZoom && map.touchZoom._zooming;
+    const pinching = map.pinchZoom && map.pinchZoom._zooming;
     return pinching ? Math.round(map.getZoom()) : Math.floor(map.getZoom());
-  },
+  }
 
-  _getCurrentFeatures: function() {
+  /** @returns {any[]} */
+  _getCurrentFeatures() {
     const map = this._map;
     if (!map) return [];
     const bounds = map.getBounds();
@@ -365,27 +374,27 @@ const PlaceCanvasLayer = L.Layer.extend({
         geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
         properties: { place: p }
       }));
-  },
+  }
 
   // The marks the view at the end of a zoom shows, so the gliders can show
   // them on the way, not only once it lands.
   /** @param {{ zoom: number, center: any }} e */
-  _targetFeatures: function(e) {
+  _targetFeatures(e) {
     const map = this._map;
     const half = map.getSize().divideBy(2).add([60, 60]);
     const c = map.project(e.center, e.zoom);
     const sw = map.unproject(c.add([-half.x, half.y]), e.zoom);
     const ne = map.unproject(c.add([half.x, -half.y]), e.zoom);
     return clustersOnTop(this._supercluster.getClusters([sw.lng, sw.lat, ne.lng, ne.lat], Math.floor(e.zoom)));
-  },
+  }
 
   // Where each place sits among a set of marks: its own point, or the point
   // of the cluster that holds it.
   /** @param {PlaceFeature[]} features @returns {Map<unknown, any>} */
-  _owners: function(features) {
+  _owners(features) {
     const owners = new Map();
     for (const f of features) {
-      const ll = L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]);
+      const ll = new L.LatLng(f.geometry.coordinates[1], f.geometry.coordinates[0]);
       if (f.properties.cluster) {
         for (const leaf of this._supercluster.getLeaves(f.properties.cluster_id, Infinity)) owners.set(leaf.properties.place.id, ll);
       } else {
@@ -393,16 +402,16 @@ const PlaceCanvasLayer = L.Layer.extend({
       }
     }
     return owners;
-  },
+  }
 
   /** @param {PlaceFeature} f */
-  _anyPlaceId: function(f) {
+  _anyPlaceId(f) {
     if (!f.properties.cluster) return /** @type {Place} */ (f.properties.place).id;
     const [leaf] = this._supercluster.getLeaves(f.properties.cluster_id, 1);
     return leaf && leaf.properties.place.id;
-  },
+  }
 
-  _redraw: function() {
+  _redraw() {
     const map = this._map;
     if (!map || !this._canvas) return;
     const z = map.getZoom();
@@ -432,7 +441,7 @@ const PlaceCanvasLayer = L.Layer.extend({
       : f.properties.place.id === lifted) : null;
     for (const f of top ? features.filter((/** @type {any} */ f) => f !== top).concat([top]) : features) {
       const coords = f.geometry.coordinates;
-      const projected = crs.latLngToPoint(L.latLng(coords[1], coords[0]), z);
+      const projected = crs.latLngToPoint(new L.LatLng(coords[1], coords[0]), z);
       const pt = projected.subtract(pixelOrigin);
       if (f.properties.cluster) {
         this._drawCluster(ctx, pt, f.properties.point_count, ink, f === top ? 1.3 : 1);
@@ -444,7 +453,7 @@ const PlaceCanvasLayer = L.Layer.extend({
         ctx.globalAlpha = 1;
       }
     }
-  },
+  }
 
   // Leaflet's zoom is a CSS transition on the compositor, and a canvas redrawn
   // from script each frame trails it on a phone, while a canvas riding it
@@ -453,7 +462,7 @@ const PlaceCanvasLayer = L.Layer.extend({
   // offset both interpolate linearly on one curve, so a point on the tiles and
   // a mark translated to its new spot stay together, at the mark's own size.
   /** @param {{ zoom: number, center: any }} e */
-  _glide: function(e) {
+  _glide(e) {
     const map = this._map;
     const shown = this._visibleFeatures || [];
     if (!map || !shown.length) return;
@@ -491,7 +500,7 @@ const PlaceCanvasLayer = L.Layer.extend({
     const gliders = [];
     for (const f of features) {
       const el = /** @type {HTMLCanvasElement} */ (L.DomUtil.create('canvas', 'place-glider', pane));
-      const ll = L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]);
+      const ll = new L.LatLng(f.geometry.coordinates[1], f.geometry.coordinates[0]);
       const owner = owners && owners.get(this._anyPlaceId(f));
       const from = zoomIn ? (owner || ll) : ll;
       const to = zoomIn ? ll : (owner || ll);
@@ -527,9 +536,9 @@ const PlaceCanvasLayer = L.Layer.extend({
       g.el.classList.add('leaflet-zoom-animated');
       L.DomUtil.setPosition(g.el, g.to);
     }
-  },
+  }
 
-  _land: function() {
+  _land() {
     if (this._gliders) {
       for (const el of this._gliders) dropCanvas(el);
       this._gliders = null;
@@ -538,10 +547,10 @@ const PlaceCanvasLayer = L.Layer.extend({
       this._canvas.classList.remove('leaflet-zoom-animated');
       this._canvas.style.visibility = '';
     }
-  },
+  }
 
   /** @param {CanvasRenderingContext2D} ctx @param {Pt} pt @param {number} count @param {MapInk} ink @param {number} [scale] */
-  _drawCluster: function(ctx, pt, count, ink, scale = 1) {
+  _drawCluster(ctx, pt, count, ink, scale = 1) {
     const r = clusterDiscRadius(count) * scale;
     ctx.beginPath();
     discPath(ctx, pt.x, pt.y, r + HALO);
@@ -555,13 +564,13 @@ const PlaceCanvasLayer = L.Layer.extend({
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(count), pt.x, pt.y);
-  },
+  }
 
   // Every style sits on the same white halo, so a mark keeps its edge on any
   // base map whatever colour its category has. A visited place is solid; a
   // planned one is a tint of its colour, ringed except in the dot style.
   /** @param {CanvasRenderingContext2D} ctx @param {Pt} pt @param {Place} place @param {string} color @param {number} size @param {string} style @param {MapInk} ink */
-  _drawMarker: function(ctx, pt, place, color, size, style, ink) {
+  _drawMarker(ctx, pt, place, color, size, style, ink) {
     const r = placeMarkerRadius(size);
     const visited = !!place.visited;
     const tint = this._withAlpha(color, PLANNED_TINT);
@@ -609,10 +618,10 @@ const PlaceCanvasLayer = L.Layer.extend({
       paintHalo(ctx, ink);
       ringHead(ctx, pt, r, visited, color, tint);
     }
-  },
+  }
 
   /** @param {string} hex @param {number} alpha */
-  _withAlpha: function(hex, alpha) {
+  _withAlpha(hex, alpha) {
     if (!hex || hex[0] !== '#') return hex;
     let r, g, b;
     if (hex.length === 4) {
@@ -625,19 +634,19 @@ const PlaceCanvasLayer = L.Layer.extend({
       b = parseInt(hex.slice(5, 7), 16);
     }
     return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
-  },
+  }
 
   /** @param {Pt} point @returns {PlaceFeature | null} */
-  _hitTest: function(point) {
+  _hitTest(point) {
     if (!this._visibleFeatures) return null;
     const map = this._map;
     return pickMark(this._visibleFeatures,
       f => map.latLngToContainerPoint([f.geometry.coordinates[1], f.geometry.coordinates[0]]),
       point, getMarkerSize(), getPinStyle(), this.options.clickHitRadius);
-  },
+  }
 
   /** @param {{ containerPoint: Pt, originalEvent: Event }} e */
-  _onClick: function(e) {
+  _onClick(e) {
     const target = this._hitTest(e.containerPoint);
     if (!target) return;
     L.DomEvent.stopPropagation(e.originalEvent);
@@ -648,21 +657,21 @@ const PlaceCanvasLayer = L.Layer.extend({
       this._map.setView([coords[1], coords[0]],
         Math.min(this._map.getMaxZoom() || 18, expandZoom));
     } else {
-      const place = target.properties.place;
+      const place = /** @type {Place} */ (target.properties.place);
       setMapHash(focusHash('place', place._slug || place.name));
       if (!placeCardOpen(this._map, place)) openPlacePopup(this._map, place);
     }
-  },
+  }
 
   /** @param {{ containerPoint: Pt }} e */
-  _onMouseMove: function(e) {
+  _onMouseMove(e) {
     // Skip on touch devices (no real hover).
     if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
     const target = this._hitTest(e.containerPoint);
     this._map.getContainer().style.cursor = target ? 'pointer' : '';
-  },
+  }
 
-});
+};
 
 export function createPlaceLayerGroup() {
   const layer = new PlaceCanvasLayer();

@@ -94,7 +94,7 @@ export function enableWheelZoom(map) {
       frameId = requestAnimationFrame(onFrame);
     }
     goalZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), goalZoom + step));
-    const point = map.mouseEventToContainerPoint(e);
+    const point = map.pointerEventToContainerPoint(e);
     anchorLatLng = map.containerPointToLatLng(point);
     anchorOffset = point.subtract(map.getSize().divideBy(2));
     lastWheel = performance.now();

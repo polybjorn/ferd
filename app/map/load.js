@@ -9,7 +9,6 @@ import { trustedScriptUrl } from '../trusted-types.js';
 // Classic scripts the map modules call at evaluation, in the order they run.
 const SCRIPTS = [
   '/vendor/leaflet/leaflet.js',
-  '/vendor/leaflet-tilelayer-nogap/L.TileLayer.NoGap.js',
   '/vendor/supercluster/supercluster.min.js',
   '/vendor/leaflet-gpx/gpx.js',
 ];

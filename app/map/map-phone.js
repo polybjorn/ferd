@@ -17,16 +17,16 @@ const clearIcon = () => html`<svg viewBox="0 0 24 24" fill="none" stroke="curren
 // needs no rebuild.
 /** @param {import('./route-layer.js').LeafletMap} map */
 export function addPhoneMapButtons(map) {
-  const Ctrl = L.Control.extend({
-    options: { position: 'topright' },
-    onAdd: function() {
+  class Ctrl extends L.Control {
+    static defaultOptions = { position: 'topright' };
+    onAdd() {
       const div = L.DomUtil.create('div', 'leaflet-control map-phone-buttons');
       div.id = 'map-phone-buttons';
       renderFresh(html`<button type="button" class="ui-button ui-button-icon map-phone-btn" id="map-filter-btn" aria-label=${t('mapFilter.title')} onClick=${openFilterSheet}>${filterIcon()}</button>`, div);
       L.DomEvent.disableClickPropagation(div);
       return div;
     }
-  });
+  };
   map.addControl(new Ctrl());
   tuckBarWhileMoving(map);
   syncFilterDot();

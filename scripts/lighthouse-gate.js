@@ -8,6 +8,9 @@
 // loads the live tiles, so an outage or a throttle there would otherwise fail
 // the job on a page ferd did not change. The e2e suite stubs the tiles
 // (tests/e2e/helpers.js), so that is where the map is tested.
+// On a published map, a best-practices score short only for low-resolution
+// images is a note as well: the tile hosts serve one size, below what a phone's
+// screen asks for.
 // The scores are read from the report rather than from its findings, so a
 // renamed finding kind cannot turn this into a check that always passes, and a
 // page or a form with no scores at all fails.
@@ -20,6 +23,12 @@ const FORMS = ['mobile', 'desktop'];
 const SCORES = 'lighthouse scores';
 const NOTE = 'check by eye';
 const TILE_HOST = /(^|\.)tile\.(openstreetmap|opentopomap)\.org$/;
+
+const LOW_RES = 'Serves images with low resolution';
+const LOW_RES_FINDING = new RegExp(`^best-practices \\d+ on \\w+, needs 100: ${LOW_RES}$`);
+
+/** @param {string} url */
+const isMap = url => new URL(url).pathname.startsWith('/u/');
 
 /** @param {string} detail a request finding, "<url> <why>" */
 function tileRequest(detail) {
@@ -57,6 +66,10 @@ function grade(report, pages) {
         else if (score < floor) {
           const why = (result.failed || []).filter((/** @type {string} */ f) => f.startsWith(`${category}: `))
             .map((/** @type {string} */ f) => f.slice(category.length + 2));
+          if (isMap(url) && category === 'best-practices' && why.length === 1 && why[0] === LOW_RES) {
+            notes.push(`${url}: ${category} ${score} on ${form}: ${LOW_RES}`);
+            continue;
+          }
           failures.push(`${url}: ${category} ${score} on ${form}, needs ${floor}${why.length ? `: ${why.join('; ')}` : ''}`);
         }
       }
@@ -70,6 +83,7 @@ function grade(report, pages) {
       else if (f.kind === 'request' && tileRequest(f.detail)) tiles.push(f.detail);
       // A run that failed outright is already a missing score above, but its
       // message says why.
+      else if (f.kind === 'lighthouse' && isMap(url) && LOW_RES_FINDING.test(f.detail)) continue;
       else if (f.kind === 'lighthouse') failures.push(`${url}: ${f.detail}`);
       else failures.push(`${url}: ${f.kind}: ${f.detail}`);
     }

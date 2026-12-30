@@ -74,7 +74,7 @@ export function renderUnifiedMap(focus) {
   // and that move would end after the fit below and undo it.
   applyCoverMinZoom(map);
   map.setView(dv.center, dv.zoom);
-  L.control.attribution({ prefix: false }).addTo(map);
+  new L.AttributionControl({ prefix: false }).addTo(map);
   collapseCreditOnPhone(map);
   state.currentMap = map;
   const sched = mapScheduler(map);
@@ -107,7 +107,7 @@ export function renderUnifiedMap(focus) {
   const clusterGroup = createPlaceLayerGroup();
 
   const placeRecords = [];
-  const placeBounds = L.latLngBounds();
+  const placeBounds = new L.LatLngBounds();
   let focusPlace = null;
 
   // Build the record list regardless of the Visible-features toggle so
@@ -131,11 +131,11 @@ export function renderUnifiedMap(focus) {
   state._placeClusterGroup = clusterGroup;
 
   // Routes: two groups by status
-  const groupCompleted = L.featureGroup();
-  const groupPlanned = L.featureGroup();
+  const groupCompleted = new L.FeatureGroup();
+  const groupPlanned = new L.FeatureGroup();
   /** @type {RouteRecord[]} */
   const routeLayers = [];
-  const routeBounds = L.latLngBounds();
+  const routeBounds = new L.LatLngBounds();
   const focusTrailKey = (focus && focus.type === 'route' && focus.name) || null;
   // Arriving with a route focus (e.g. back from its detail view) highlights
   // that route on the index map too, matching the click behavior.
@@ -293,7 +293,7 @@ export function renderUnifiedMap(focus) {
   // the 1-2px polyline stroke. mousemove on Leaflet fires only when
   // the cursor moves over the map, so this stays cheap.
   let _nearCursor = false;
-  map.on('mousemove', function(/** @type {any} */ e) {
+  map.on('pointermove', function(/** @type {any} */ e) {
     const near = !!findNearTrail(e.containerPoint);
     if (near === _nearCursor) return;
     _nearCursor = near;
@@ -368,9 +368,9 @@ export function renderUnifiedMap(focus) {
   function routeShouldLoad(desc, paddedBounds, mapZoom) {
     const b = desc.route.bbox;
     if (!b || b.length !== 4) return true; // no bbox info, conservative
-    const sw = L.latLng(b[0], b[1]);
-    const ne = L.latLng(b[2], b[3]);
-    if (!paddedBounds.intersects(L.latLngBounds(sw, ne))) return false;
+    const sw = new L.LatLng(b[0], b[1]);
+    const ne = new L.LatLng(b[2], b[3]);
+    if (!paddedBounds.intersects(new L.LatLngBounds(sw, ne))) return false;
     const sp = map.project(sw, mapZoom);
     const np = map.project(ne, mapZoom);
     const dx = Math.abs(np.x - sp.x);
@@ -494,7 +494,7 @@ export function renderUnifiedMap(focus) {
       }
     }, 300);
   } else if (!focusTrailKey && !prevView && !storedView) {
-    const combined = L.latLngBounds();
+    const combined = new L.LatLngBounds();
     if (placeBounds.isValid()) combined.extend(placeBounds);
     if (routeBounds.isValid()) combined.extend(routeBounds);
     const areaBounds = state._areaGroup.getBounds();
@@ -510,9 +510,9 @@ export function renderUnifiedMap(focus) {
   }
 
   // Filter panel
-  const PanelControl = L.Control.extend({
-    options: { position: 'bottomleft' },
-    onAdd: function() {
+  class PanelControl extends L.Control {
+    static defaultOptions = { position: 'bottomleft' };
+    onAdd() {
       const div = L.DomUtil.create('div', 'map-panel');
       div.id = 'map-panel';
       renderFresh(html`<${MapPanel} />`, div);
@@ -520,7 +520,7 @@ export function renderUnifiedMap(focus) {
       L.DomEvent.disableScrollPropagation(div);
       return div;
     }
-  });
+  };
   if (placesEnabled() || routesEnabled()) {
     map.addControl(new PanelControl());
     addPhoneMapButtons(map);

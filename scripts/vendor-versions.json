@@ -1,10 +1,9 @@
 {
   "_comment": "Source of truth for pinned versions. 'deps' are vendored frontend libs under vendor/ (looked up on npm); 'tools' are dev-only CLI tools (looked up on npm or pypi per 'source'). Renovate reads this file and opens a forge PR when a newer version is published; a 'deps' PR changes only the pin, so re-download the lib into vendor/ and update its Version line in vendor/NOTICES.md, and its version in app/auth.js if About lists it, on that branch before merging. check-refactor.sh reads its tool versions from here.",
   "deps": [
-    { "npm": "leaflet", "version": "1.9.4" },
-    { "npm": "leaflet-gpx", "version": "2.3.0" },
-    { "npm": "@raruto/leaflet-elevation", "version": "2.9.2" },
-    { "npm": "leaflet.tilelayer.nogap", "version": "0.3.0" },
+    { "npm": "leaflet", "version": "2.0.0-beta.6" },
+    { "npm": "leaflet-gpx", "version": "3.0.0-beta.4" },
+    { "npm": "@raruto/leaflet-elevation", "version": "3.0.2" },
     { "npm": "supercluster", "version": "9.1.0" },
     { "npm": "preact", "version": "11.0.2" },
     { "npm": "htm", "version": "3.1.1" }

@@ -143,7 +143,7 @@ const SIMPLIFY_TOLERANCE = 1.3;
 /** @param {any[]} latlngs @param {number} zoom */
 function simplifyRouteLatLngs(latlngs, zoom) {
   if (!Array.isArray(latlngs) || latlngs.length < 50) return latlngs;
-  const crs = L.CRS.EPSG3857;
+  const crs = L.EPSG3857;
   const pts = latlngs.map(ll => crs.latLngToPoint(ll, zoom));
   /** @type {any[]} */
   const simp = L.LineUtil.simplify(pts, SIMPLIFY_TOLERANCE);
@@ -186,11 +186,12 @@ export function adjustTrailStrokes() {
   if (state._routeRenderer) renderers.push(state._routeRenderer);
   if (state._detailRenderer && state._detailRenderer !== state._routeRenderer) renderers.push(state._detailRenderer);
   for (const r of renderers) {
-    if (!r || !r._update) continue;
+    if (!r || !r._map || r._map._animatingZoom) continue;
     // Everything the renderer holds, not a list of known lines: _update draws
     // them all, and one still projected for the old zoom would leave the map.
+    r._setPathView();
     for (const layer of Object.values(r._layers || {})) { try { layer._project(); } catch { /* ignore */ } }
-    try { r._update(); } catch { /* ignore */ }
+    try { r._onMoveEnd(); } catch { /* ignore */ }
   }
 }
 

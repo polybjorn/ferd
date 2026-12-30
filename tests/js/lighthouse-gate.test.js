@@ -76,3 +76,17 @@ test('failed map tile requests are one note per page, any other failed request f
     `${MAP}: request: https://tile.opentopomap.org.example.net/1.png net::ERR_FAILED`,
   ]);
 });
+
+test('low-resolution images are a note on a map, alone, and a failure anywhere else', () => {
+  const low = 'Serves images with low resolution';
+  const report = (url, audits) => {
+    const p = page(full, [{ kind: 'lighthouse', detail: `best-practices 96 on mobile, needs 100: ${audits.join('; ')}` }]);
+    p.lighthouse.mobile = { scores: { ...full, 'best-practices': 96 }, failed: audits.map(a => `best-practices: ${a}`) };
+    return grade({ pages: { [url]: p } }, [url]);
+  };
+  const onMap = report(MAP, [low]);
+  assert.deepEqual(onMap.failures, []);
+  assert.deepEqual(onMap.notes, [`${MAP}: best-practices 96 on mobile: ${low}`]);
+  assert.equal(report(HOME, [low]).failures.length, 1);
+  assert.equal(report(MAP, [low, 'Browser errors were logged to the console']).failures.length, 1);
+});

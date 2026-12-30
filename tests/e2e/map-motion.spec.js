@@ -36,14 +36,17 @@ function pinchAndWatch(page, pinch) {
     map.eachLayer((/** @type {any} */ l) => { if (l._levels && !tiles) tiles = l; });
     const shown = (/** @type {Element} */ el) => {
       const r = el.getBoundingClientRect();
-      return { x: r.left - box.left, y: r.top - box.top, s: Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform).a) };
+      // An animated zoom scales the element around the tile levels, not each level.
+      let s = 1;
+      for (let e = /** @type {Element | null} */ (el); e && e !== map._mapPane; e = e.parentElement) s *= Math.abs(new DOMMatrixReadOnly(getComputedStyle(e).transform).a);
+      return { x: r.left - box.left, y: r.top - box.top, s };
     };
     // Where the tiles show a point given in pixels at some zoom.
     const onTiles = (/** @type {any} */ px, /** @type {number} */ zoom) => {
       const level = tiles._level;
       const t = shown(level.el);
       const p = px.multiplyBy(map.getZoomScale(level.zoom, zoom)).subtract(level.origin);
-      return L.point(t.x + p.x * t.s, t.y + p.y * t.s);
+      return new L.Point(t.x + p.x * t.s, t.y + p.y * t.s);
     };
     const start = map.getCenter();
     const ref = map.project(start, 5);
@@ -92,7 +95,7 @@ function pinchAndWatch(page, pinch) {
       for (const l of /** @type {any[]} */ (Object.values(renderer._layers))) {
         if (!l.getLatLngs || !l._path) continue;
         const parts = (l._path.getAttribute('d') || '').split('M').filter(Boolean)
-          .map((/** @type {string} */ part) => part.split('L').map(p => { const [x, y] = p.split(/[ ,]/).map(Number); return L.point(x, y); }));
+          .map((/** @type {string} */ part) => part.split('L').map(p => { const [x, y] = p.split(/[ ,]/).map(Number); return new L.Point(x, y); }));
         const track = l.getLatLngs().flat(2);
         const step = Math.max(1, Math.floor(track.length / 60));
         for (let i = 0; i < track.length; i += step) {
@@ -186,13 +189,14 @@ function pinchAndWatch(page, pinch) {
       preventDefault() {}, stopPropagation() {},
     });
     const spread = levels < 0 ? box.width * 0.45 : box.width * 0.1;
-    map.touchZoom._onTouchStart(fingers(spread));
-    for (let i = 1; i <= 20; i++) { map.touchZoom._onTouchMove(fingers(spread * 2 ** (levels * i / 20))); await frame(); }
+    const touch = (/** @type {string} */ type, /** @type {any} */ f) => f.touches.forEach((/** @type {any} */ t, /** @type {number} */ i) => map._mapPane.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, view: window, pointerId: 11 + i, pointerType: 'touch', isPrimary: !i, ...t })));
+    touch('pointerdown', fingers(spread));
+    for (let i = 1; i <= 20; i++) { touch('pointermove', fingers(spread * 2 ** (levels * i / 20))); await frame(); }
     await frame();
     const groups = () => ((places && places._visibleFeatures) || []).map((/** @type {any} */ f) => f.geometry.coordinates.join()).sort().join(' ');
     groupsBefore = groups();
     const settledIn = new Promise(r => map.once('zoomend', r));
-    map.touchZoom._onTouchEnd();
+    touch('pointerup', fingers(spread * 2 ** levels));
     // Which layer the browser starts first depends on how busy it is, so the
     // start times are compared and not only where the layers are seen.
     const starts = map.getPane('mapPane').getAnimations({ subtree: true })
@@ -341,15 +345,15 @@ test('a drag begun during a zoom moves the map and ends where it was let go', as
     while (!map._animatingZoom) await frame();
     const at = map.project([46.5, 9.5], zoom - 2);
     const mouse = (/** @type {string} */ type, /** @type {number} */ dx) =>
-      map._mapPane.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x + dx, clientY: y }));
+      map._mapPane.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', isPrimary: true, bubbles: true, cancelable: true, view: window, button: 0, clientX: x + dx, clientY: y }));
     let during = 0;
     map.on('drag', () => { if (map._animatingZoom) during++; });
-    mouse('mousedown', 0);
-    for (let i = 1; i <= 30; i++) { mouse('mousemove', -3 * i); await frame(); }
+    mouse('pointerdown', 0);
+    for (let i = 1; i <= 30; i++) { mouse('pointermove', -3 * i); await frame(); }
     while (map._animatingZoom) await frame();
     // Held still first, so the map does not glide on.
     await wait(300);
-    mouse('mouseup', -90);
+    mouse('pointerup', -90);
     await wait(100);
     const end = map.project(map.getCenter(), zoom - 2).subtract(at);
     return { during, zoom: map.getZoom() - (zoom - 2), x: end.x, y: end.y };
@@ -373,10 +377,9 @@ test('a pinch begun during a zoom takes over from the view shown', async ({ page
     map.setView([46.5, 9.5], zoom, { animate: false });
     await wait(300);
     const box = map.getContainer().getBoundingClientRect();
-    const fingers = (/** @type {number} */ d) => ({
-      touches: [-d, d].map(dx => ({ clientX: box.left + box.width / 2 + dx, clientY: box.top + box.height / 3 })),
-      preventDefault() {}, stopPropagation() {},
-    });
+    const touch = (/** @type {string} */ type, /** @type {number} */ d) => [-d, d].forEach((dx, i) => map._mapPane.dispatchEvent(new PointerEvent(type, {
+      pointerId: 11 + i, pointerType: 'touch', isPrimary: !i, bubbles: true, cancelable: true, view: window,
+      clientX: box.left + box.width / 2 + dx, clientY: box.top + box.height / 3 })));
     const levels = () => {
       /** @type {any} */
       let found = {};
@@ -387,7 +390,8 @@ test('a pinch begun during a zoom takes over from the view shown', async ({ page
     const spots = () => {
       const [z, level] = /** @type {[string, any]} */ (Object.entries(levels()).pop());
       const box0 = map.getContainer().getBoundingClientRect();
-      const m = new DOMMatrixReadOnly(getComputedStyle(level.el).transform);
+      let m = new DOMMatrixReadOnly();
+      for (let el = level.el; el !== map._mapPane; el = el.parentElement) m = new DOMMatrixReadOnly(getComputedStyle(el).transform).multiply(m);
       const pane = map._getMapPanePos();
       return [[46.5, 9.5], [47, 10.5]].map(at => {
         const p = map.project(at, +z).subtract(level.origin);
@@ -402,17 +406,17 @@ test('a pinch begun during a zoom takes over from the view shown', async ({ page
     while (map._animatingZoom && scale() > still * 0.95) await frame();
     const running = map._animatingZoom;
     const before = spots();
-    map.touchZoom._onTouchStart(fingers(60));
+    touch('pointerdown', 60);
     const after = spots();
-    const taken = map.touchZoom._zooming;
+    const taken = map.pinchZoom._zooming;
     const from = map.getZoom();
-    for (let i = 1; i <= 5; i++) { map.touchZoom._onTouchMove(fingers(60 * 2 ** (i / 5))); await frame(); }
+    for (let i = 1; i <= 5; i++) { touch('pointermove', 60 * 2 ** (i / 5)); await frame(); }
     await frame();
     const pinched = map.getZoom() - from;
     // Let go before the first zoom's own end timer is due.
     const began = performance.now();
     const ended = new Promise(r => map.once('zoomend', () => r(performance.now() - began)));
-    map.touchZoom._onTouchEnd();
+    touch('pointerup', 120);
     const lasted = map._animatingZoom ? await ended : null;
     return { running, taken, from: from - zoom, pinched, lasted, end: map.getZoom() % 1,
       jump: Math.max(...before.map((b, i) => Math.hypot(b.x - after[i].x, b.y - after[i].y))) };

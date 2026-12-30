@@ -56,7 +56,7 @@ export function goToRoute(map, key) {
   // the load.
   const route = manifestRoutes().find(rt => rt.key === key);
   if (route && route.bbox && route.bbox.length === 4) {
-    const b = L.latLngBounds([route.bbox[0], route.bbox[1]], [route.bbox[2], route.bbox[3]]);
+    const b = new L.LatLngBounds([route.bbox[0], route.bbox[1]], [route.bbox[2], route.bbox[3]]);
     if (b.isValid()) map.fitBounds(b, { paddingTopLeft: [coveredLeft() + 40, 40], paddingBottomRight: [40, 40] });
   }
 }
@@ -95,13 +95,13 @@ export function openPlacePopup(map, place) {
   const above = (style === 'tag' ? 0 : radius) + MARK_HALO;
   // A flag's pole and a pin's needle hang below the point.
   const below = (style === 'tag' ? size * 1.1 : style === 'pin' ? size : radius) + MARK_HALO;
-  const gap = L.Popup.prototype.options.offset[1];
+  const gap = new L.Point(L.Popup.defaultOptions.offset).y;
   const ring = { radius: radius + MARK_HALO + 3, y: style === 'tag' ? size * 0.55 : 0 };
   const keepOn = (/** @type {any} */ e) => {
     const hit = state._placeClusterGroup?._hitTest?.(e.containerPoint);
     return !!hit && !hit.properties.cluster && placeCardOpen(map, hit.properties.place);
   };
-  return L.popup({ closeButton: false, card: true, ring, keepOn, offset: [0, gap - above], belowY: below - gap })
+  return new L.Popup({ closeButton: false, card: true, ring, keepOn, offset: [0, gap - above], belowY: below - gap })
     .setLatLng([place.lat, place.lon])
     .setContent(placePopupContent(map, place))
     .openOn(map);

@@ -415,7 +415,7 @@ test('route and area cards hold extremes too', async ({ page, baseURL }) => {
         : views.cardElement(views.AreaPopup, { area: { name, category: 'nature', note: long }, visited: true, places: list(false), routes: Promise.resolve(list(true)), onEdit() {}, close() {} });
       map.closePopup();
       map.setView([41, 29], 9, { animate: false });
-      /** @type {any} */ (window).L.popup({ closeButton: false, card: true }).setLatLng([41, 29]).setContent(el).openOn(map);
+      new (/** @type {any} */ (window)).L.Popup({ closeButton: false, card: true }).setLatLng([41, 29]).setContent(el).openOn(map);
     }, { kind, long: LONG, tags: TAGS });
     await atRest(page);
     await expectInside(page, { lat: 41, lon: 29 });

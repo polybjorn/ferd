@@ -6,28 +6,18 @@ Ferd vendors the third-party libraries listed below under `vendor/`. Each retain
 
 ### leaflet
 - Purpose: core interactive map library that renders tiles, panes, layers, and handles pan/zoom gestures.
-- Version: 1.9.4
+- Version: 2.0.0-beta.6, the global build (`dist/leaflet-global.js`)
 - Upstream: https://leafletjs.com
 - License: BSD-2-Clause
-- Copyright: (c) 2010-2024 Volodymyr Agafonkin; (c) 2010-2011 CloudMade
+- Copyright: (c) 2010-2026 Volodymyr Agafonkin; (c) 2010-2011 CloudMade
 ## Eagerly-loaded plugins
 
 ### leaflet-gpx
 - Purpose: parses GPX files and renders the tracks, waypoints, and start/end markers as Leaflet layers.
-- Version: 2.3.0, with one local change: `get_duration_string_iso` strips every quote mark, not only the first (upstream #186, on the 3.x line only)
+- Version: 3.0.0-beta.4, with one local change: the module is turned into a classic script that adds itself to the global `L`
 - Upstream: https://github.com/mpetazzoni/leaflet-gpx
 - License: BSD-2-Clause
 - Copyright: (c) Maxime Petazzoni and contributors
-### Leaflet.TileLayer.NoGap
-- Purpose: dumps loaded tiles to a single canvas so gaps don't appear between tile seams on fractional-DPR Android devices.
-- Version: 0.3.0
-- Upstream: https://github.com/Leaflet/Leaflet.TileLayer.NoGap
-- License: Beer-Ware, from the upstream LICENSE file:
-
-  "THE BEER-WARE LICENSE":
-  <ivan@sanchezortega.es> wrote this file. As long as you retain this notice you
-  can do whatever you want with this stuff. If we meet some day, and you think
-  this stuff is worth it, you can buy me a beer in return.
 
 ### supercluster
 - Purpose: fast spatial clustering for the place markers on the index map.
@@ -64,11 +54,11 @@ The ES module builds, renamed from `.mjs` to `.js` so that every server and the 
 
 ### @raruto/leaflet-elevation
 - Purpose: elevation chart shown on a trail detail page, plus the position marker that tracks the cursor along the polyline.
-- Version: 2.9.2
+- Version: 3.0.2
 - Upstream: https://github.com/Raruto/leaflet-elevation
 - License: GPL-3.0-or-later
 - Copyright: (c) Raruto
-- Notes: bundles three helpers under `libs/`, all GPL-3.0-compatible. None carries a version of its own, so each is the copy shipped in the 2.9.2 npm package's `libs/`:
+- Notes: bundles three helpers under `libs/`, all GPL-3.0-compatible. None carries a version of its own, so each is the copy shipped in the 3.0.2 npm package's `libs/`:
   - leaflet-hotline: Leaflet.hotline, (c) 2017 iosphere GmbH, https://github.com/iosphere/Leaflet.hotline
   - leaflet-edgescale: (c) 2023 Raruto, GPL-3.0-or-later, incorporating Leaflet.EdgeScaleBar (Dražen Tutić, GPL-3.0+) and Leaflet.MapCenterCoord (Xisco Guaita, MIT)
   - leaflet-distance-marker: (c) 2022 Raruto, GPL-3.0-or-later, incorporating work by Doroszlai Attila and Phil Whitehurst under an ISC-style permission notice

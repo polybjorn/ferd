@@ -20,7 +20,7 @@ export function syncCountriesOnMap() {
     group._key = key;
     group.clearLayers();
     if (!codes.size) return;
-    group.addLayer(L.geoJSON(shapes, {
+    group.addLayer(new L.GeoJSON(shapes, {
       renderer: state._countryRenderer,
       pane: 'countriesPane',
       interactive: false,

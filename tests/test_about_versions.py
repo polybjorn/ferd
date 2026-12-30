@@ -15,7 +15,7 @@ class TestAboutVersions(unittest.TestCase):
     self.assertEqual(len(listed), len(block.strip().splitlines()))
     names = [name for name, _ in listed]
     self.assertEqual(names, sorted(names, key=str.lower))
-    recorded = re.findall(r"^### (?:@\S+/)?(.+)\n(?:- (?!Version).*\n)*- Version: (\d[\w.]*)", NOTICES, flags=re.MULTILINE)
+    recorded = re.findall(r"^### (?:@\S+/)?(.+)\n(?:- (?!Version).*\n)*- Version: (\d(?:[\w.-]*\w)?)", NOTICES, flags=re.MULTILINE)
     for name, version in listed:
       with self.subTest(name=name):
         found = [v for title, v in recorded

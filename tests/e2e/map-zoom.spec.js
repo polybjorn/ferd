@@ -126,7 +126,7 @@ test('a cluster zoom glides each mark on the tiles\' own transition at its own s
   // would take a real tap.
   await page.evaluate(async (/** @type {{ x: number, y: number }} */ at) => {
     const { state } = await import('/app/core.js');
-    /** @type {any} */ (state._placeClusterGroup)._onClick({ containerPoint: L.point(at.x, at.y), originalEvent: new MouseEvent('click') });
+    /** @type {any} */ (state._placeClusterGroup)._onClick({ containerPoint: new L.Point(at.x, at.y), originalEvent: new MouseEvent('click') });
   }, /** @type {{ x: number, y: number }} */ (tap));
   await page.waitForFunction(() => /** @type {any} */ (window).__zoomProbe.done);
 
