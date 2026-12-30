@@ -1665,6 +1665,8 @@ body.bar-away .leaflet-popup.popup-docked { transform: translateY(var(--ui-botto
 .about-muted { color: var(--muted); }
 .about-list { list-style: none; margin: 0; padding: 0; line-height: 1.5rem; }
 .about-list a { display: inline-block; }
+.about-versions { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.5rem; align-items: baseline; }
+.about-versions li { display: contents; }
 /* A finger gets a taller line for each link than a pointer needs. */
 @media (pointer: coarse) { .about-list a, .about-kv a, .about-more { padding-block: var(--ui-space-1); } }
 .about-more { display: inline-block; margin-top: var(--ui-space-2); font-size: var(--ui-text-sm); }

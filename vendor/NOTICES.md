@@ -87,6 +87,6 @@ The ES module builds, renamed from `.mjs` to `.js` so that every server and the 
 
 ## Maintenance
 
-Adding, removing, replacing, or bumping a vendored dep means updating the entry here.
+Adding, removing, replacing, or bumping a vendored dep means updating the entry here, and its version in `BUILT_WITH` in `app/auth.js` if About lists it.
 
 Version drift is tracked by Renovate, which reads `scripts/vendor-versions.json` and opens a forge PR per pin. Deps not on npm are listed here but omitted from that manifest.

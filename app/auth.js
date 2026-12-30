@@ -157,11 +157,11 @@ const REPO_HOST = 'CodeFloe';
 const LICENSE = 'GPL-3.0-or-later';
 // The libraries a user meets on screen; vendor/NOTICES.md lists every one.
 const BUILT_WITH = [
-  ['Leaflet', 'https://leafletjs.com'],
-  ['Preact', 'https://preactjs.com'],
-  ['supercluster', 'https://github.com/mapbox/supercluster'],
-  ['leaflet-elevation', 'https://github.com/Raruto/leaflet-elevation'],
-  ['Natural Earth', 'https://www.naturalearthdata.com'],
+  ['Leaflet', '1.9.4', 'https://leafletjs.com'],
+  ['Preact', '11.0.2', 'https://preactjs.com'],
+  ['supercluster', '9.1.0', 'https://github.com/mapbox/supercluster'],
+  ['leaflet-elevation', '2.9.2', 'https://github.com/Raruto/leaflet-elevation'],
+  ['Natural Earth', '5.1.2', 'https://www.naturalearthdata.com'],
 ];
 
 export function openAboutModal() {
@@ -219,7 +219,7 @@ export function openAboutModal() {
           <div class="ui-kv-item">
             <dt class="ui-kv-label">${t('about.builtWith')}</dt>
             <dd class="ui-kv-value">
-              <ul class="about-list">${BUILT_WITH.map(([name, url]) => html`<li><a href=${url} target="_blank" rel="noopener">${name}</a></li>`)}</ul>
+              <ul class="about-list about-versions">${BUILT_WITH.map(([name, version, url]) => html`<li><a href=${url} target="_blank" rel="noopener">${name}</a> <span class="about-muted">${version}</span></li>`)}</ul>
               <a class="about-more" href=${REPO + '/blob/main/vendor/NOTICES.md'} target="_blank" rel="noopener">${t('about.notices')}</a>
             </dd>
           </div>
