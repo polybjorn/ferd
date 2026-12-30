@@ -152,20 +152,42 @@ class RequestTest(unittest.TestCase):
 
 
 class PruneReleasesTest(unittest.TestCase):
-    def test_only_superseded_beta_pages_go_on_the_given_host(self):
-        api = prune.RELEASE_APIS["codefloe"]
-        releases = [{"id": i, "tag_name": t, "prerelease": "beta" in t} for i, t in
-                    enumerate(["v2.1.0-beta.1", "v2.1.0-beta.2", "v2.1.0"])]
+    TAGS = ("v2.1.0-beta.1", "v2.1.0-beta.2", "v2.1.0")
+
+    def deleted(self, api, releases, tags=TAGS, dry_run=False):
+        pages = {"releases": releases, "tags": [{"name": t} for t in tags]}
         calls = []
 
         def fake(url, token, method="GET", **_):
-            calls.append((method, url))
-            return releases if url.endswith("&page=1") else None
+            if method == "DELETE":
+                calls.append(url.removeprefix(f"{api}/repos/o/r/"))
+                return None
+            path, query = url.removeprefix(f"{api}/repos/o/r/").split("?")
+            return pages[path] if query.endswith("&page=1") else None
 
         with mock.patch.object(prune, "request", side_effect=fake):
-            prune.prune_releases(api, "o/r", "t", dry_run=False)
-        self.assertEqual([c for c in calls if c[0] == "DELETE"],
-                         [("DELETE", "https://codefloe.com/api/v1/repos/o/r/releases/0")])
+            prune.prune_releases(api, "o/r", "t", dry_run)
+        return calls
+
+    @staticmethod
+    def releases(tags=TAGS):
+        return [{"id": i, "tag_name": t, "prerelease": "beta" in t} for i, t in enumerate(tags)]
+
+    def test_a_superseded_beta_loses_its_page_and_then_its_tag(self):
+        for host, tag_path in (("github", "git/refs/tags"), ("codefloe", "tags")):
+            with self.subTest(host):
+                self.assertEqual(self.deleted(prune.RELEASE_APIS[host], self.releases()),
+                                 ["releases/0", f"{tag_path}/v2.1.0-beta.1"])
+
+    def test_a_tag_without_a_page_goes(self):
+        self.assertEqual(self.deleted("https://forge.example/api/v1", []), ["tags/v2.1.0-beta.1"])
+
+    def test_a_beta_tag_released_as_stable_keeps_both(self):
+        releases = [{**r, "prerelease": False} for r in self.releases()]
+        self.assertEqual(self.deleted(prune.API, releases), [])
+
+    def test_a_dry_run_deletes_nothing(self):
+        self.assertEqual(self.deleted(prune.API, self.releases(), dry_run=True), [])
 
 
 if __name__ == "__main__":

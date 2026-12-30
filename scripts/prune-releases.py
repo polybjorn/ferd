@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Delete superseded beta releases and container images.
+"""Delete superseded beta releases, their tags and container images.
 
-    python3 scripts/prune-releases.py releases [--host codefloe] [--dry-run]
+    python3 scripts/prune-releases.py releases [--host codefloe|forge] [--dry-run]
     python3 scripts/prune-releases.py images --keep-commits 20 [--dry-run]
 
-releases: deletes the release page of every beta a stable release has
+releases: deletes the release page and tag of every beta a stable release has
 superseded, on GitHub unless --host says otherwise. The newest beta stays even
 then, because beta testers' Obtainium filters release titles on "beta" and
-reports an error when none match. Tags are never touched.
+reports an error when none match. The forge has tags but no release pages.
 
 images: deletes every version on ghcr.io that nothing keeps: superseded betas,
 commit builds past the newest --keep-commits, untagged manifests that no kept
@@ -15,7 +15,7 @@ tag references, and signatures of images that are gone. Stable, latest, beta and
 manifest younger than an hour stays, since it may belong to a push still in
 progress.
 
-Reads TOKEN and REPO (owner/name).
+Reads TOKEN and REPO (owner/name), and GITHUB_SERVER_URL for --host forge.
 """
 import argparse
 import base64
@@ -30,6 +30,7 @@ from datetime import datetime, timedelta, UTC
 
 API = "https://api.github.com"
 RELEASE_APIS = {"github": API, "codefloe": "https://codefloe.com/api/v1"}
+TAG_PATHS = {API: "git/refs/tags"}
 STABLE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 BETA = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)-beta\.(\d+)$")
 COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
@@ -148,13 +149,25 @@ def delete(url, token):
 
 
 def prune_releases(api, repo, token, dry_run):
-    releases = list(paged(f"{api}/repos/{repo}/releases", token))
-    old = superseded_betas([r["tag_name"] for r in releases])
+    base = f"{api}/repos/{repo}"
+    releases = list(paged(f"{base}/releases", token))
+    tags = {t["name"] for t in paged(f"{base}/tags", token)}
+    old = superseded_betas(tags | {r["tag_name"] for r in releases})
+    # Releases first: GitHub turns one whose tag is gone into a draft, and
+    # Forgejo refuses to delete the tag of one.
     for r in releases:
-        if r["tag_name"] in old and r["prerelease"]:
-            print(f"delete release {r['tag_name']}")
-            if not dry_run:
-                delete(f"{api}/repos/{repo}/releases/{r['id']}", token)
+        if r["tag_name"] not in old:
+            continue
+        if not r["prerelease"]:
+            old.discard(r["tag_name"])
+            continue
+        print(f"delete release {r['tag_name']}")
+        if not dry_run:
+            delete(f"{base}/releases/{r['id']}", token)
+    for tag in sorted(old & tags):
+        print(f"delete tag {tag}")
+        if not dry_run:
+            delete(f"{base}/{TAG_PATHS.get(api, 'tags')}/{tag}", token)
 
 
 def registry_token(repo, token):
@@ -193,13 +206,14 @@ def prune_images(repo, token, keep_commits, dry_run):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", choices=["releases", "images"])
-    ap.add_argument("--host", choices=list(RELEASE_APIS), default="github")
+    ap.add_argument("--host", choices=[*RELEASE_APIS, "forge"], default="github")
     ap.add_argument("--keep-commits", type=int, default=20)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     token, repo = os.environ["TOKEN"], os.environ["REPO"]
     if args.what == "releases":
-        prune_releases(RELEASE_APIS[args.host], repo, token, args.dry_run)
+        api = RELEASE_APIS.get(args.host) or f"{os.environ['GITHUB_SERVER_URL']}/api/v1"
+        prune_releases(api, repo, token, args.dry_run)
     else:
         prune_images(repo, token, args.keep_commits, args.dry_run)
 

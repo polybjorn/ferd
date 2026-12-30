@@ -746,14 +746,20 @@ jobs:
           TOKEN: ${{ secrets.CODEFLOE_RELEASE_TOKEN }}
           REPO: polybjorn/ferd
         run: python3 scripts/publish-apk.py codefloe "$GITHUB_REF_NAME" "ferd-${GITHUB_REF_NAME#v}.apk"
-      # The newest beta and every tag stay (scripts/prune-releases.py).
-      - name: Delete superseded beta releases on GitHub
+      # Each beta goes with its tag, and the newest one stays
+      # (scripts/prune-releases.py).
+      - name: Delete superseded betas on GitHub
         env:
           TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
           REPO: polybjorn/ferd
         run: python3 scripts/prune-releases.py releases
-      - name: Delete superseded beta releases on CodeFloe
+      - name: Delete superseded betas on CodeFloe
         env:
           TOKEN: ${{ secrets.CODEFLOE_RELEASE_TOKEN }}
           REPO: polybjorn/ferd
         run: python3 scripts/prune-releases.py releases --host codefloe
+      - name: Delete superseded beta tags on the forge
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 scripts/prune-releases.py releases --host forge
