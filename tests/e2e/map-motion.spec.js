@@ -320,3 +320,85 @@ test('a route\'s own map keeps its line width through a pinch', async ({ page, b
   }
   expect(fenced.errors).toEqual([]);
 });
+
+test('a drag begun during a zoom moves the map and ends where it was let go', async ({ page, baseURL }) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page);
+  const box = await page.locator('#map').boundingBox();
+  if (!box) throw new Error('no map');
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  // Pressed and moved in the page: a round trip per step could outlast the zoom.
+  const seen = await page.evaluate(async ({ x, y }) => {
+    const { state } = await import('/app/core.js');
+    const map = /** @type {any} */ (state.currentMap);
+    const frame = () => new Promise(r => requestAnimationFrame(r));
+    const wait = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
+    const zoom = map.getMinZoom() + 4;
+    map.setView([46.5, 9.5], zoom, { animate: false });
+    await wait(300);
+    map.setZoom(zoom - 2);
+    while (!map._animatingZoom) await frame();
+    const at = map.project([46.5, 9.5], zoom - 2);
+    const mouse = (/** @type {string} */ type, /** @type {number} */ dx) =>
+      map._mapPane.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x + dx, clientY: y }));
+    let during = 0;
+    map.on('drag', () => { if (map._animatingZoom) during++; });
+    mouse('mousedown', 0);
+    for (let i = 1; i <= 30; i++) { mouse('mousemove', -3 * i); await frame(); }
+    while (map._animatingZoom) await frame();
+    // Held still first, so the map does not glide on.
+    await wait(300);
+    mouse('mouseup', -90);
+    await wait(100);
+    const end = map.project(map.getCenter(), zoom - 2).subtract(at);
+    return { during, zoom: map.getZoom() - (zoom - 2), x: end.x, y: end.y };
+  }, { x, y });
+  expect(seen.during, 'drags while the zoom ran').toBeGreaterThan(0);
+  expect(seen.zoom).toBe(0);
+  expect(Math.abs(seen.x - 90), 'px from where the drag put it').toBeLessThanOrEqual(SLACK);
+  expect(Math.abs(seen.y)).toBeLessThanOrEqual(SLACK);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('a zoom out never uncovers a map without tiles', async ({ page, baseURL }) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await signIn(page);
+  /** @type {(value?: unknown) => void} */
+  let release = () => {};
+  const held = new Promise(r => { release = r; });
+  let holding = false;
+  await page.route(/tile\.(openstreetmap|opentopomap)\.org/, async route => {
+    if (holding) await held;
+    return route.fallback();
+  });
+  await page.evaluate(async () => {
+    const { state } = await import('/app/core.js');
+    /** @type {any} */ (state.currentMap).setView([46.5, 9.5], 10, { animate: false });
+  });
+  await page.waitForTimeout(1000);
+  await expect(page.locator('#map img.leaflet-tile:not(.leaflet-tile-loaded)')).toHaveCount(0);
+  holding = true;
+  const least = await page.evaluate(async () => {
+    const { state } = await import('/app/core.js');
+    const map = /** @type {any} */ (state.currentMap);
+    const box = map.getContainer().getBoundingClientRect();
+    map.setZoom(7);
+    let least = 1;
+    const until = performance.now() + 700;
+    while (performance.now() < until) {
+      await new Promise(r => requestAnimationFrame(r));
+      const tiles = [...map.getPane('tilePane').querySelectorAll('.leaflet-tile-loaded')].map(t => t.getBoundingClientRect());
+      let covered = 0;
+      for (let i = 0; i < 100; i++) {
+        const x = box.left + (i % 10 + 0.5) * box.width / 10, y = box.top + (Math.floor(i / 10) + 0.5) * box.height / 10;
+        if (tiles.some(t => x >= t.left && x < t.right && y >= t.top && y < t.bottom)) covered++;
+      }
+      least = Math.min(least, covered / 100);
+    }
+    return least;
+  });
+  release();
+  expect(least, 'share of the map under a tile').toBe(1);
+  expect(fenced.errors).toEqual([]);
+});

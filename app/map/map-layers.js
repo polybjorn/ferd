@@ -126,13 +126,61 @@ if (window.L && L.TileLayer && L.TileLayer.mergeOptions) {
   // map's background at the edges until the next tiles arrive. A layer with
   // edgeBufferTiles also loads that many rings of tiles beyond the edge.
   // NoGap sizes its canvas from these bounds too, so the ring has room there.
-  const tiledPixelBounds = L.GridLayer.prototype._getTiledPixelBounds;
+  //
+  // During an animated zoom Leaflet measures that area at the zoom it started
+  // from: zooming out it loads only the middle of the new view, and over more
+  // than one level nothing until the zoom has ended. Both are measured here at
+  // the zoom it is going to.
+  /** @param {any} map @param {() => any} measure */
+  const atTargetZoom = (map, measure) => {
+    if (!map || !map._animatingZoom) return measure();
+    const zoom = map._zoom;
+    map._zoom = map._animateToZoom;
+    try { return measure(); } finally { map._zoom = zoom; }
+  };
+  const { _getTiledPixelBounds: tiledPixelBounds, _update: update } = L.GridLayer.prototype;
   L.GridLayer.include({
     /** @param {any} center */
     _getTiledPixelBounds(center) {
-      const bounds = tiledPixelBounds.call(this, center);
+      const bounds = atTargetZoom(this._map, () => tiledPixelBounds.call(this, center));
       const pad = (this.options.edgeBufferTiles || 0) * this.getTileSize().x;
       return pad ? L.bounds(bounds.min.subtract([pad, pad]), bounds.max.add([pad, pad])) : bounds;
+    },
+    /** @param {any} center */
+    _update(center) {
+      atTargetZoom(this._map, () => update.call(this, center));
+    },
+  });
+
+  // Leaflet ignores a press on the map until a zoom animation has ended, so a
+  // drag started right after a zoom did nothing. The same start as Leaflet's
+  // own, without that check; letDragsJoinZoom keeps the two movements together.
+  const onDown = L.Draggable.prototype._onDown;
+  L.Draggable.include({
+    /** @param {any} e */
+    _onDown(e) {
+      const el = this._element;
+      const oneFinger = e.touches && e.touches.length === 1;
+      const zooming = L.DomUtil.hasClass(el, 'leaflet-zoom-anim');
+      if (!this._enabled || !zooming || L.Draggable._dragging || e.shiftKey ||
+          !(oneFinger || (!e.touches && e.button === 0))) {
+        onDown.call(this, e);
+        return;
+      }
+      this._moved = false;
+      L.Draggable._dragging = this;
+      if (this._preventOutline) L.DomUtil.preventOutline(el);
+      L.DomUtil.disableImageDrag();
+      L.DomUtil.disableTextSelection();
+      if (this._moving) return;
+      this.fire('down');
+      const first = oneFinger ? e.touches[0] : e;
+      this._startPoint = L.point(first.clientX, first.clientY);
+      this._startPos = L.DomUtil.getPosition(el);
+      this._parentScale = L.DomUtil.getScale(L.DomUtil.getSizedParentNode(el));
+      const mouse = e.type === 'mousedown';
+      L.DomEvent.on(document, mouse ? 'mousemove' : 'touchmove', this._onMove, this);
+      L.DomEvent.on(document, mouse ? 'mouseup' : 'touchend touchcancel', this._onUp, this);
     },
   });
 }
@@ -149,6 +197,77 @@ const TOPO_CREDIT = TOPO_CREDITS[0] + ', ' + TOPO_CREDITS[1] + ' | ' + TOPO_CRED
 // One ring of tiles beyond the screen on each base map. No more: the
 // OpenStreetMap tile policy allows only modest, short-range look-ahead.
 const EDGE_BUFFER = 1;
+
+// Tiles from three to five zoom levels further out, stretched under the base
+// map, so a zoom-out or a fast pan uncovers a blurred map and not an empty
+// background. They keep to every third level: a handful of large tiles that
+// most zooms and pans do not change.
+const BACKDROP_STEP = 3;
+/** @type {any} */
+let BackdropLayer = null;
+function backdropLayerClass() {
+  if (BackdropLayer) return BackdropLayer;
+  const proto = L.TileLayer.prototype;
+  return BackdropLayer = L.TileLayer.extend({
+    /** @param {number} zoom */
+    _clampZoom(zoom) {
+      const level = (Math.floor(Math.round(zoom) / BACKDROP_STEP) - 1) * BACKDROP_STEP;
+      return level < 0 ? undefined : level;
+    },
+    // On a change of level Leaflet keeps the old tiles until the new ones are
+    // in, but looks for them only two levels further in.
+    /** @param {number} x @param {number} y @param {number} z */
+    _retainChildren(x, y, z) {
+      return proto._retainChildren.call(this, x, y, z, this._tileZoom + BACKDROP_STEP);
+    },
+    // Leaflet changes level here by handing the tile zoom on as the map's own,
+    // which only holds for a layer whose tiles follow the map's zoom.
+    /** @param {any} center */
+    _update(center) {
+      const map = this._map;
+      if (!map) return;
+      const zoom = map._animatingZoom ? map._animateToZoom : map.getZoom();
+      if (this._clampZoom(zoom) !== this._tileZoom) {
+        this._setView(center || map.getCenter(), zoom);
+        return;
+      }
+      proto._update.call(this, center);
+      this._fetchNext(center || map.getCenter());
+    },
+    // The one or two tiles a zoom-out moves on to, fetched but not drawn.
+    /** @param {any} center */
+    _fetchNext(center) {
+      const level = this._tileZoom;
+      if (!(level >= BACKDROP_STEP)) return;
+      this._tileZoom = level - BACKDROP_STEP;
+      const across = 2 ** this._tileZoom;
+      try {
+        const { min, max } = this._pxBoundsToTileRange(this._getTiledPixelBounds(center));
+        const urls = [];
+        for (let y = Math.max(min.y, 0); y <= Math.min(max.y, across - 1); y++) {
+          for (let x = min.x; x <= max.x; x++) {
+            urls.push(this.getTileUrl(L.point(((x % across) + across) % across, y)));
+          }
+        }
+        const had = this._next || new Map();
+        // Held on to, or the browser may let go of a picture nothing shows.
+        this._next = new Map(urls.map(url => [url, had.get(url) || Object.assign(new Image(), { src: url })]));
+      } finally { this._tileZoom = level; }
+    },
+  });
+}
+
+/** @param {any} base */
+function addBackdrop(base) {
+  const Backdrop = backdropLayerClass();
+  const { maxZoom, subdomains } = base.options;
+  const backdrop = new Backdrop(base._url, { maxZoom, subdomains, zIndex: 0, keepBuffer: 0, dumpToCanvas: false });
+  // Inside the base map's own element, so the dark map's filter, the costliest
+  // part of drawing it, runs once over both.
+  backdrop.getPane = () => base.getContainer();
+  base.on('add', () => backdrop.addTo(base._map));
+  base.on('remove', () => backdrop.remove());
+}
 
 /** @returns {Record<string, LeafletLayer>} */
 function createTileLayers() {
@@ -334,6 +453,7 @@ export function addTileLayersToMap(map) {
   // app.css colours the gaps a zoom-out leaves to match the base map.
   for (const [name, layer] of Object.entries(layers)) {
     layer.on('add', () => { map.getContainer().dataset.tiles = name; });
+    addBackdrop(layer);
   }
   const def = getDefaultTileLayer();
   (layers[def] || layers[BASE_LAYER_NAMES[0]]).addTo(map);
@@ -720,6 +840,24 @@ function startZoomTogether(map) {
   };
 }
 
+// A drag during a zoom animation moves the map pane, and Leaflet would end the
+// zoom on the centre it had set out for, throwing the view back by that much.
+// It ends on the centre the drag has brought it to instead.
+/** @param {any} map */
+function letDragsJoinZoom(map) {
+  const { _animateZoom, _onZoomTransitionEnd } = map;
+  /** @type {any} */
+  let paneAt = null;
+  map._animateZoom = function(/** @type {any[]} */ ...args) {
+    _animateZoom.apply(map, args);
+    paneAt = map._getMapPanePos();
+  };
+  map._onZoomTransitionEnd = function() {
+    if (map._animatingZoom && paneAt && !paneAt.equals(map._getMapPanePos())) map._animateToCenter = map.getCenter();
+    _onZoomTransitionEnd.call(map);
+  };
+}
+
 // Beside the list column the map can go further west, or a pin near that edge
 // of the world could never come out from under it.
 export function worldBounds() {
@@ -748,6 +886,7 @@ export function createMap() {
   });
   holdViewInBounds(map);
   startZoomTogether(map);
+  letDragsJoinZoom(map);
   enableWheelZoom(map);
   return map;
 }

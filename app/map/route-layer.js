@@ -491,7 +491,10 @@ export function attachGLRoutes(map) {
   map.on('move zoom', draw); // synchronous: lockstep with the tiles, no one-frame lag
   followZoomAnim(map, canvas); // an animated zoom fires no move/zoom until it ends
   map.on('zoomanim', onZoomAnim);
-  map.on('moveend zoomend', function () { endZoomAnim(); rebuild(); draw(); });
+  map.on('moveend zoomend', function () {
+    if (map._animatingZoom) return; // a drag let go during the zoom; its zoomend follows
+    endZoomAnim(); rebuild(); draw();
+  });
   map.on('resize', function () { resize(); draw(); });
   map.on('layeradd', rebuildSoon); // routes load lazily (async GPX)
 }

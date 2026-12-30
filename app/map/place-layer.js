@@ -279,7 +279,8 @@ const PlaceCanvasLayer = L.Layer.extend({
     // Pinch and pan fire 'move' continuously and we redraw each frame at the
     // current zoom (pins at fixed size, positions track). An animated zoom
     // fires no 'move' until it ends: _glide moves the marks on its transition.
-    map.on('move', this._redraw, this);
+    // A drag during that zoom does fire it, and moves the canvas with the map.
+    map.on('move', this._onMove, this);
     map.on('zoomanim', this._glide, this);
     map.on('zoomend', this._land, this);
     // Must resize the canvas bitmap (not just repaint) when the map grows,
@@ -296,7 +297,7 @@ const PlaceCanvasLayer = L.Layer.extend({
     if (this._canvas && this._canvas.parentNode) {
       this._canvas.parentNode.removeChild(this._canvas);
     }
-    map.off('move', this._redraw, this);
+    map.off('move', this._onMove, this);
     map.off('resize', this._onResize, this);
     map.off('click', this._onClick, this);
     map.off('mousemove', this._onMouseMove, this);
@@ -318,6 +319,8 @@ const PlaceCanvasLayer = L.Layer.extend({
     this._canvas.style.height = size.y + 'px';
     this._dpr = dpr;
   },
+
+  _onMove: function() { if (!this._map._animatingZoom) this._redraw(); },
 
   _onResize: function() { this._sizeCanvas(); this._redraw(); },
 
