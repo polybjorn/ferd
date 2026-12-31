@@ -4,6 +4,9 @@ All notable changes to Ferd are recorded here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+- The page answers without waiting for a slow disk when the server works out which version of the app it is serving.
+
 ## [2.3.0] - 2026-12-30
 
 ### Added
