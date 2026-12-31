@@ -11,7 +11,7 @@ Every key in `tools/config.json` can also be set via an `FERD_<UPPER>` environme
 
 | Field | Default | Notes |
 |---|---|---|
-| `brand` | `"Ferd"` | Page title and the brand text in the nav. |
+| `brand` | `"Ferd"` | Page title and the brand text in the nav. Any other name hides the Ferd logo on the sign-in page. |
 | `features` | `{ "places": true, "routes": true }` | Hard switch. Turning a feature off hides its tab, skips its data fetch, and drops its layer/panel from the unified map. With only `routes` on, the unified map opens at `default_view_routes`. Signed-in users can additionally hide an available feature per-browser from Settings (data is still fetched in that case). |
 | `default_view` | `{ "center": [20, 0], "zoom": 2 }` | Map center and zoom for the unified view when there is nothing on the map yet. The default shows the world. |
 | `default_view_routes` | `{ "center": [20, 0], "zoom": 2 }` | Initial center/zoom used by the route detail view before the GPX bounds are known. |

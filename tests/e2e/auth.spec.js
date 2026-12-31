@@ -66,16 +66,27 @@ test('a failed sign-in shows the error and leaves the form usable', async ({ pag
 });
 
 // A phone keyboard leaves about 360px of an iPhone SE's screen. The sign-in
-// form fits there whole, Sign in included, with no logo above it.
+// form fits there whole, Sign in included, with the logo beside the name.
 test('the sign-in form fits above a phone keyboard', async ({ page, baseURL }) => {
   const fenced = await fence(page, /** @type {string} */ (baseURL));
   await page.setViewportSize({ width: 375, height: 360 });
   await page.goto('/');
   await expect(page.locator('#auth-username')).toBeVisible();
-  await expect(page.locator('.signin-page img')).toHaveCount(0);
+  const logo = await page.locator('.signin-logo').boundingBox();
+  if (!logo) throw new Error('no box for the logo');
+  expect(logo.height).toBeLessThanOrEqual(24);
   const submit = await page.locator('#auth-submit').boundingBox();
   if (!submit) throw new Error('no box for Sign in');
   expect(submit.y + submit.height).toBeLessThanOrEqual(360);
+  expect(fenced.errors).toEqual([]);
+});
+
+test('a renamed server shows its own name without the Ferd logo', async ({ page, baseURL }) => {
+  const fenced = await fence(page, /** @type {string} */ (baseURL));
+  await page.route('**/site-config.json', route => route.fulfill({ json: { brand: 'Our trips', api_base: '/api' } }));
+  await page.goto('/');
+  await expect(page.locator('.signin-brand')).toHaveText('Our trips');
+  await expect(page.locator('.signin-logo')).toHaveCount(0);
   expect(fenced.errors).toEqual([]);
 });
 

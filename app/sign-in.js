@@ -167,7 +167,7 @@ function SignInShell({ brand, children }) {
     };
   }, []);
   return html`<div class="signin-page" ref=${pageRef}>
-    <h1 class="signin-brand">${brand}</h1>
+    <h1 class="signin-brand">${brand === 'Ferd' && html`<img class="signin-logo" src="/icons/favicon.svg" alt="" width="48" height="48" />`}${brand}</h1>
     <div class="signin-card">${children}</div>
   </div>`;
 }

@@ -202,7 +202,7 @@ export function openAboutModal() {
     const credits = map ? map.TOPO_CREDITS.concat(overlayCredits)
       .sort((a, b) => sortKey(a).localeCompare(sortKey(b))) : [];
     const dialog = openViewModal(html`<div class="ui-dialog-handle" aria-hidden="true"></div>
-      <${DialogHead} title=${brand} />
+      <${DialogHead} lead=${html`<h2 class="ui-dialog-title about-title"><img src="/icons/favicon.svg" alt="" width="28" height="28" />${brand}</h2>`} />
       <div class="ui-dialog-body">
         <dl class="ui-kv about-kv">
           <div class="ui-kv-item">
