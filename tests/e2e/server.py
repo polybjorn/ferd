@@ -24,9 +24,11 @@ mirrored in tests/e2e/helpers.js and tests/e2e/smoke.spec.js.
 """
 import json
 import os
+import select
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -114,6 +116,28 @@ def keep_log(proc: subprocess.Popen) -> None:
       log.flush()
 
 
+def stop_with_reader() -> None:
+  """Stop this server once whoever reads its stdout is gone. Playwright holds
+  the other end, and a Playwright that is killed sends no signal, so the server
+  and its API would run on. A terminal or a file has no reader to outlive."""
+  fd = sys.stdout.fileno()
+  mode = os.fstat(fd).st_mode
+  # Node hands a child a socket where a shell or Python hands it a pipe.
+  if not (stat.S_ISFIFO(mode) or stat.S_ISSOCK(mode)):
+    return
+  poller = select.poll()
+  poller.register(fd, select.POLLOUT)
+
+  def watch() -> None:
+    # macOS reports a closed reader only beside an event that was asked for,
+    # and an open one is nearly always writable, so look once a second.
+    while not any(e & (select.POLLHUP | select.POLLERR) for _, e in poller.poll(0)):
+      time.sleep(1)
+    os.kill(os.getpid(), signal.SIGTERM)
+
+  threading.Thread(target=watch, daemon=True).start()
+
+
 def main() -> int:
   args = sys.argv[1:]
   publish = "--publish" in args
@@ -141,6 +165,8 @@ def main() -> int:
 
   signal.signal(signal.SIGTERM, on_signal)
   signal.signal(signal.SIGINT, on_signal)
+  signal.signal(signal.SIGHUP, on_signal)
+  stop_with_reader()
   try:
     config = {
       "bind": f"127.0.0.1:{port}",

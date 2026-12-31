@@ -7,10 +7,13 @@ a capture, and the demo data the states click through to.
 
 import http.cookiejar
 import json
+import os
 import re
+import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 import urllib.request
@@ -116,6 +119,35 @@ class TestDemoServer(unittest.TestCase):
     finally:
       proc.terminate()
       proc.wait(timeout=10)
+
+  def test_a_stop_while_seeding_takes_the_api_along(self):
+    """A stop can land before the port answers, and the API it started must
+    not outlive it."""
+    with tempfile.TemporaryDirectory() as tmp:
+      proc = subprocess.Popen([sys.executable, str(SHEET / "serve.py"), str(free_port())],
+                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, env={**os.environ, "TMPDIR": tmp},
+                              start_new_session=True)
+      try:
+        for _ in range(3000):
+          # The API opens its database as it starts, well before it answers.
+          if list(Path(tmp).glob("ferd-sheet-*/app.db")):
+            break
+          time.sleep(0.005)
+        else:
+          self.fail("serve.py never started its API")
+        proc.terminate()
+        proc.wait(timeout=15)
+        # Signal 0 reaches the group for as long as any process in it is alive.
+        with self.assertRaises(ProcessLookupError):
+          os.killpg(proc.pid, 0)
+        self.assertEqual(list(Path(tmp).iterdir()), [])
+      finally:
+        try:
+          os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+          pass
+        proc.wait(timeout=10)
 
 
 if __name__ == "__main__":

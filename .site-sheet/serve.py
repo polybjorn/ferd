@@ -28,6 +28,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 USER, PASSWORD = "demo", "demo-password-1"
+STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 
 GPX = b"""<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="ferd-demo" xmlns="http://www.topografix.com/GPX/1/1">
@@ -40,7 +41,18 @@ GPX = b"""<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
+def on_stop(*_):
+    # A second signal must not cut the cleanup in main's finally short.
+    for sig in STOP_SIGNALS:
+        signal.signal(sig, signal.SIG_IGN)
+    raise SystemExit(0)
+
+
 def main():
+    # Before anything starts: a stop that lands while the demo data is being
+    # seeded would otherwise end this process and leave its API running.
+    for sig in STOP_SIGNALS:
+        signal.signal(sig, on_stop)
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8097
     tmp = Path(tempfile.mkdtemp(prefix="ferd-sheet-"))
     static = tmp / "static"
@@ -67,11 +79,11 @@ def main():
         origin = "http://127.0.0.1:%d" % port
         wait_for(origin)
         print(origin, flush=True)
-        signal.signal(signal.SIGTERM, lambda *_: api.terminate())
         api.wait()
     finally:
         if api:
             api.terminate()
+            api.wait(timeout=10)
         shutil.rmtree(tmp, ignore_errors=True)
 
 
