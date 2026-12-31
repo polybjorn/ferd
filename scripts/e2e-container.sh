@@ -47,7 +47,7 @@ status=0
   -v "$repo:/src:ro" -v "$audit:/site-audit.mjs:ro" -v "$out:/out" \
   "$image" bash -c '
     set -euo pipefail
-    # A checkout in use holds an instance'"'"'s own data and secrets.
+    # A checkout in use holds the data and secrets of an instance.
     tar -C /src --exclude=./.git --exclude=./node_modules --exclude=./e2e-logs \
       --exclude=./test-results --exclude=./playwright-report --exclude=./users \
       --exclude=./data --exclude=./gpx --exclude=./.env --exclude=./site-config.json \
