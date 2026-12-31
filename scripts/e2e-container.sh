@@ -37,6 +37,8 @@ mkdir -p "$out"
 # and the default log driver stores every request line the test server prints.
 scratch=rw,exec,mode=1777
 status=0
+# The quoted script expands inside the container, not here.
+# shellcheck disable=SC2016
 "$engine" run --rm --init --ipc=host --pids-limit=-1 --log-driver=none \
   --tmpfs "/w:$scratch,size=2g" \
   --tmpfs "/tmp:$scratch,size=2g" \
