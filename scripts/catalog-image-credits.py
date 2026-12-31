@@ -23,14 +23,15 @@ API = "https://commons.wikimedia.org/w/api.php"
 # Commons asks automated clients for a descriptive User-Agent.
 USER_AGENT = "ferd-catalog-credits/1.0 (https://codefloe.com/polybjorn/ferd)"
 BATCH = 50
+IMAGE_HOSTS = ("upload.wikimedia.org", "thumb.wikimedia.org")
 NO_AUTHOR = re.compile(r"^No machine-readable author provided\. (.+?)(?:~commonswiki)? assumed\b")
 COMMONS_PATH = re.compile(r"^/wikipedia/commons/(?:thumb/)?[0-9a-f]/[0-9a-f]{2}/([^/]+)")
 
 
 def commons_file(url):
-  """Return the Commons file name an upload.wikimedia.org URL points at, or None."""
+  """Return the Commons file name a Wikimedia image URL points at, or None."""
   p = urllib.parse.urlparse(url or "")
-  if p.netloc != "upload.wikimedia.org":
+  if p.netloc not in IMAGE_HOSTS:
     return None
   m = COMMONS_PATH.match(p.path)
   return urllib.parse.unquote(m.group(1)) if m else None

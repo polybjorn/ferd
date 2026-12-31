@@ -26,6 +26,14 @@ test('a Commons image credit links to its file page', async () => {
   assert.ok(out.includes('Jane Doe, CC BY-SA 4.0'));
 });
 
+test('a thumb.wikimedia.org image credit links to its file page', async () => {
+  const base = 'https://thumb.wikimedia.org/wikipedia/commons/';
+  for (const path of ['thumb/d/de/Colosseo_2020.jpg/1280px-Colosseo_2020.jpg', 'd/de/Colosseo_2020.jpg']) {
+    const out = await placePopup({ image: base + path + '?utm_source=commons.wikimedia.org', image_credit: 'Jane Doe, CC0' });
+    assert.ok(out.includes('href="https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg"'));
+  }
+});
+
 test('a credit for a non-Commons image is plain text', async () => {
   const out = await placePopup({ image: 'https://example.org/rome.jpg', image_credit: 'Jane Doe, CC BY 4.0' });
   assert.match(out, /<div class="popup-credit-text">[^<]*<\/div>/);

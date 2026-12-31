@@ -235,7 +235,7 @@ function Status({ done, label, date, rating, area }) {
 }
 
 const IMAGE_FOCUS = /^(top|bottom|center|left|right|\d{1,3}%\s+\d{1,3}%)$/;
-const COMMONS_IMAGE = /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/;
+const COMMONS_IMAGE = /^https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/;
 
 // The Commons file page carries the full author and licence terms, so a
 // credit links there when the image comes from Commons.

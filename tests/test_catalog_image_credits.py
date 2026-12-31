@@ -20,6 +20,12 @@ class CommonsFileTests(unittest.TestCase):
     self.assertEqual(credits.commons_file(base + "thumb/d/de/Colosseo_2020.jpg/1280px-Colosseo_2020.jpg"), "Colosseo_2020.jpg")
     self.assertEqual(credits.commons_file(base + "d/de/Colosseo_2020.jpg"), "Colosseo_2020.jpg")
 
+  def test_thumb_host_with_query(self):
+    base = "https://thumb.wikimedia.org/wikipedia/commons/"
+    query = "?utm_source=commons.wikimedia.org"
+    for path in ("thumb/d/de/Colosseo_2020.jpg/1280px-Colosseo_2020.jpg", "d/de/Colosseo_2020.jpg"):
+      self.assertEqual(credits.commons_file(base + path + query), "Colosseo_2020.jpg")
+
   def test_percent_encoding_is_decoded(self):
     url = "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/A%27s_%281%29.jpg/1280px-thumbnail.jpg"
     self.assertEqual(credits.commons_file(url), "A's_(1).jpg")
