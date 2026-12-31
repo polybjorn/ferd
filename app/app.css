@@ -1097,6 +1097,7 @@ body.hide-map-filter .map-phone-buttons { order: 1; }
 @media (pointer: coarse) {
   .leaflet-container { --map-btn-size: var(--ui-touch-target); }
   .leaflet-control-layers .leaflet-control-layers-list label > span { min-height: var(--ui-touch-target); }
+  .filter-popover { --ui-popover-width: 17rem; }
   .index-controls input[type="text"], .filter-dropdown .filter-btn { min-block-size: var(--ui-touch-target); }
   .map-search-list .map-search-result { min-block-size: var(--ui-touch-target); box-sizing: border-box; }
   :is(.ui-dialog, .map-panel) button.filter-link, .filter-row { min-block-size: var(--ui-touch-target); }

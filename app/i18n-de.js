@@ -486,7 +486,7 @@ export const TABLE = {
   'area.findBoundary': 'Grenze suchen',
   'area.aboutSearch': 'Über diese Suche',
   'area.searchNote': 'Nominatim, der Suchdienst von OpenStreetMap, sieht deine Eingabe und deine IP-Adresse.',
-  'area.searchPlaceholder': 'OpenStreetMap durchsuchen',
+  'area.searchPlaceholder': 'In OpenStreetMap',
   'area.search': 'Suchen',
   'area.showAll': 'Alle {count} Ergebnisse anzeigen',
   'area.credit': '© OpenStreetMap-Mitwirkende',

@@ -180,6 +180,12 @@
    the matching count once a search/filter narrows the list. */
 .index-controls .search-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
 .index-controls .search-wrap input[type="text"] { padding-right: var(--ui-space-7); }
+/* Safari on an iPhone zooms into a field with text under 16px. The hint
+   stays small, since the box is too narrow for it at that size. */
+@media (pointer: coarse) {
+  .index-controls input[type="text"] { font-size: max(16px, var(--ui-text-sm)); }
+  .index-controls input[type="text"]::placeholder { font-size: var(--ui-text-sm); }
+}
 .index-controls .result-count {
   position: absolute; right: 0.8rem; top: 50%; transform: translateY(-50%);
   font-size: var(--ui-text-xs); color: var(--muted); pointer-events: none;

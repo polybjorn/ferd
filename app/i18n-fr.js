@@ -502,7 +502,7 @@ export const TABLE = {
   'area.findBoundary': 'Trouver une limite',
   'area.aboutSearch': 'À propos de cette recherche',
   'area.searchNote': 'Nominatim, le service de recherche d’OpenStreetMap, voit ce que vous tapez et votre adresse IP.',
-  'area.searchPlaceholder': 'Rechercher dans OpenStreetMap',
+  'area.searchPlaceholder': 'Dans OpenStreetMap',
   'area.search': 'Rechercher',
   'area.showAll': 'Afficher les {count} résultats',
   'area.credit': '© Contributeurs d’OpenStreetMap',

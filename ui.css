@@ -1,4 +1,4 @@
-/* ui.css 1.28.3 cut to section field field-row control-row hint empty check toggle-row choice-list collapse button button-icon search badge list-item grid kv banner dialog dialog-sheet dialog-top dialog-fullscreen bottom-bar tabs menu toast: shared building blocks for menus, modals and forms.
+/* ui.css 1.28.4 cut to section field field-row control-row hint empty check toggle-row choice-list collapse button button-icon search badge list-item grid kv banner dialog dialog-sheet dialog-top dialog-fullscreen bottom-bar tabs menu toast: shared building blocks for menus, modals and forms.
    SPDX-FileCopyrightText: 2026 Bjørn A. Andersen
    SPDX-License-Identifier: MIT
    From https://codefloe.com/polybjorn/ui-foundation; a copy in an app
@@ -407,6 +407,23 @@
     --ui-success: #2e7d32;
     --ui-warning: #a15c00;
   }
+
+  /* Page-wide wrapping defaults, in this layer so any host rule overrides
+     them. The -style longhand, because the text-wrap shorthand would undo an
+     inherited white-space: nowrap. Text being typed keeps the browser's own
+     wrapping, or earlier lines would move with each word. */
+  :root { text-wrap-style: pretty; }
+  h1, h2, h3, h4, h5, h6 { text-wrap-style: balance; }
+  textarea, [contenteditable] { text-wrap-style: auto; }
+
+  /* break-word rather than anywhere, which would let every flex item and table
+     column shrink to one letter. Safari enlarges some text on a phone turned
+     sideways unless the size is pinned; 100% still follows the reader's zoom. */
+  :root {
+    overflow-wrap: break-word;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
 }
 
 @layer ui {
@@ -582,6 +599,7 @@
     color: var(--ui-muted);
     text-align: center;
     overflow-wrap: anywhere;
+    text-wrap-style: balance;
   }
   .ui-empty > :where(p) { margin: 0; }
   .ui-empty-title {
@@ -1823,6 +1841,9 @@
        max() takes no auto. */
     .ui-button:where(:not(.ui-button-icon-compact)) { min-block-size: max(var(--ui-button-size, var(--ui-control-height)), var(--ui-touch-target)); }
     :is(a, button).ui-list-item { min-block-size: max(var(--ui-list-item-size, 0px), var(--ui-touch-target)); }
+    /* Safari on an iPhone zooms the page into a field whose text is under
+       16px, in px since that limit ignores the root size. */
+    .ui-field :is(input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])), select, textarea) { font-size: max(16px, var(--ui-text-sm)); }
     .ui-field :is(input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])), select) { min-block-size: max(var(--ui-field-size, var(--ui-control-height)), var(--ui-touch-target)); }
     .ui-toggle-row { min-block-size: max(var(--ui-toggle-row-size, var(--ui-control-height)), var(--ui-touch-target)); }
     .ui-choice { min-block-size: max(var(--ui-choice-size, var(--ui-control-height)), var(--ui-touch-target)); }
