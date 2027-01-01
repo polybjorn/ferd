@@ -5,3 +5,4 @@ extend-exclude = ["vendor/", "catalog.json", "app/i18n-*.js"]
 ba = "ba"
 nam = "nam"
 rute = "rute"
+Internacional = "Internacional"
