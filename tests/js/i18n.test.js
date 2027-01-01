@@ -226,3 +226,17 @@ test('the import log line takes a pre-pluralised list', async () => {
   await setLanguage('nb');
   try { assert.equal(t('logs.imported', { actor: 'ann', list: '1 sted, 2 ruter' }), 'ann importerte 1 sted, 2 ruter'); } finally { await setLanguage('en'); }
 });
+
+test('a saved language wins, and without one the whole browser list is read', async () => {
+  const { matchLanguage, pickLanguage } = await load();
+  const m = /^(function getLanguage\(\) \{[\s\S]*?^\})$/m.exec(require('./app-source'));
+  assert.ok(m, 'getLanguage not found in app/');
+  let saved = '';
+  // `language` names another table than the list, so reading only it shows.
+  const ctx = { getPref: (_key, def) => saved || def, matchLanguage, pickLanguage, navigator: { language: 'en', languages: ['de', 'nb'] } };
+  vm.createContext(ctx);
+  vm.runInContext(m[1], ctx);
+  assert.equal(ctx.getLanguage(), 'de');
+  saved = 'fr';
+  assert.equal(ctx.getLanguage(), 'fr');
+});

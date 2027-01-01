@@ -10,6 +10,7 @@ Ferd is meant to be installed on your phone as a standalone app with offline rea
 - Editing. Adding/editing/deleting places and areas, completing/editing/moving/deleting routes, uploading new GPX, and managing regions and category labels all work offline. Edits apply to the on-device copy first, so they show at once and survive a reload. Online they reach the server within a moment; offline they wait on the device and go when the connection returns: item edits through `/api/sync/batch`, and GPX uploads, moves and region changes as the calls they are. The last write to an item wins; an edit the server refuses is skipped and reported. The offline banner shows how many changes are waiting; a toast says when changes that had to wait have reached the server, or when one was refused.
 - OpenTopoMap tiles you've previously viewed, on the map or in a route's picture, and those of overlays set to `offline: true` (see [configure.md](configure.md#overlays)). Cap is ~50 MB with LRU eviction.
 - Site config, manifest, and the full icon set.
+- The translation in use, once the service worker has served its table. Going offline straight after the first visit falls back to English.
 
 ## What needs network
 

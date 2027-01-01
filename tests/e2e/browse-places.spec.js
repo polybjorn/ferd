@@ -4,7 +4,7 @@ const { test, expect } = require('@playwright/test');
 const { fence, signUp } = require('./helpers');
 
 const ENTRIES = Array.from({ length: 3000 }, (_, i) => ({
-  name: `Entry ${String(i + 1).padStart(4, '0')}`, lat: 61, lng: 8,
+  name: `Entry ${String(i + 1).padStart(4, '0')}`, lat: 61, lng: 8, category: i % 2 ? 'peak' : 'lake',
 }));
 
 test('draws a long catalog 200 rows at a time', async ({ page, baseURL }, info) => {
@@ -39,6 +39,17 @@ test('draws a long catalog 200 rows at a time', async ({ page, baseURL }, info) 
   await search.fill('Entry');
   await expect(rows).toHaveCount(200);
   expect(await scrollTop()).toBe(0);
+
+  // So does a filter picked after the list has grown.
+  await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(rows).toHaveCount(400);
+  await page.locator('#browse-place-filter-btn').click();
+  await page.locator('#browse-place-category').selectOption('peak', { force: true });
+  await expect(rows).toHaveCount(200);
+  expect(await scrollTop()).toBe(0);
+  await page.locator('#browse-place-clear').click();
+  await page.locator('#browse-place-filter-btn').click();
+  await expect(rows).toHaveCount(200);
 
   // Select all covers the whole catalog, not only the rows on screen.
   await page.getByRole('button', { name: 'Select all' }).click();
