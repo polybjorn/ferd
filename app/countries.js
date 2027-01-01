@@ -2,6 +2,7 @@ import { state } from './core.js';
 import { t, language, compareNames } from './i18n.js';
 import { featureVisible, placesEnabled } from './prefs.js';
 import { _selectCoarsePointer } from './select.js';
+import { useEffect, useState } from './view.js';
 
 /** @typedef {import('./core.js').Place} Place */
 /** `name` is the listed (stored) English name, `label` what the user reads. @typedef {{ code: string, name: string, label: string }} Country */
@@ -111,6 +112,16 @@ export function countryShown(name, code) {
 }
 /** Comparison of two stored countries by what the user reads. @param {string} a @param {string} b */
 export function compareCountries(a, b) { return compareNames(countryShown(a), countryShown(b)); }
+// A list can be on screen before any form has loaded the picker, and only the
+// name map lets it translate a country stored without a code.
+export function useCountryNames() {
+  const [, setLoaded] = useState(!!knownNames);
+  useEffect(() => {
+    if (knownNames) return;
+    fetchCountryFile('country-names.json').then(names => { knownNames = names; setLoaded(true); })
+      .catch(err => console.warn('[ferd] country names:', err.message));
+  }, []);
+}
 /** @param {string} f @returns {Promise<any>} */
 function fetchCountryFile(f) {
   return fetch(COUNTRY_DATA_URL + f).then(r => {

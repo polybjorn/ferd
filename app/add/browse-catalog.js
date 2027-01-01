@@ -5,7 +5,7 @@ import { wireFilterPopover } from '../map/index.js';
 import { closeModal } from '../modal.js';
 import { enhanceSelectsIn, openConfirmModal } from '../select.js';
 import { t, compareNames } from '../i18n.js';
-import { compareCountries, countryShown } from '../countries.js';
+import { compareCountries, countryShown, useCountryNames } from '../countries.js';
 import { ErrorBox, html, useEffect, useRef, useState } from '../view.js';
 
 /**
@@ -95,6 +95,7 @@ function CatalogList({ kind, entries, importable, have, importEntry, after, onFo
   const filters = useRef(/** @type {any} */ ({}));
   const tools = useRef(/** @type {HTMLDivElement | null} */ (null));
   const list = useRef(/** @type {HTMLDivElement | null} */ (null));
+  useCountryNames();
   const dims = filterDimensions(entries);
   const id = (/** @type {string} */ part) => `browse-${kind}-${part}`;
 

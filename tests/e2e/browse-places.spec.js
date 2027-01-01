@@ -46,3 +46,45 @@ test('draws a long catalog 200 rows at a time', async ({ page, baseURL }, info) 
 
   expect(fenced.external).toEqual([]);
 });
+
+test.describe('with the app in Norwegian', () => {
+  test.use({ locale: 'nb-NO' });
+
+  test('country names arriving late keep the filter, page and scroll', async ({ page, baseURL }, info) => {
+    const fenced = await fence(page, /** @type {string} */ (baseURL));
+    // Austria sorts first in English and last in Norwegian, so the option
+    // picked is the one the re-sort moves.
+    const entries = ENTRIES.map((e, i) => ({ ...e, country: ['Austria', 'Denmark', 'Germany'][i % 3] }));
+    await page.route('**/api/catalog', route => route.fulfill({ json: entries }));
+    /** @type {() => void} */
+    let release = () => {};
+    const held = new Promise(resolve => { release = () => resolve(undefined); });
+    await page.route('**/country-names.json', async route => { await held; await route.continue(); });
+    await signUp(page, info);
+
+    await page.locator('#map-add-btn:visible, #bar-add:visible').click();
+    await page.locator('#add-tabs [data-tab="place"]').click();
+    await page.locator('[data-view="catalog"]:visible').click();
+    const rows = page.locator('#browse-places-list .catalog-row');
+    const list = page.locator('#browse-places-list');
+    const select = page.locator('#browse-place-country');
+    const options = select.locator('option:not([value="all"])');
+    await expect(rows).toHaveCount(200);
+    await expect(options).toHaveText(['Austria', 'Denmark', 'Germany']);
+    await page.locator('#browse-place-filter-btn').click();
+    await select.selectOption('Austria', { force: true });
+    await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(rows).toHaveCount(400);
+    const scroll = await list.evaluate(el => el.scrollTop);
+
+    release();
+    await expect(options).toHaveText(['Danmark', 'Tyskland', 'Østerrike']);
+    await expect(select).toHaveValue('Austria');
+    await expect(rows).toHaveCount(400);
+    await expect(rows.first()).toContainText('Østerrike');
+    expect(await list.evaluate(el => el.scrollTop)).toBe(scroll);
+
+    expect(fenced.external).toEqual([]);
+    expect(fenced.errors).toEqual([]);
+  });
+});

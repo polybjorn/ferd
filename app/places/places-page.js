@@ -17,7 +17,7 @@ import { enterList, listColumnOpen, openEntry } from '../list-column.js';
 import { listView } from '../history.js';
 import { Fragment, TagIcon, html, mountPage, useEffect, useRef } from '../view.js';
 import { t, compareNames } from '../i18n.js';
-import { compareCountries, countryShown } from '../countries.js';
+import { compareCountries, countryShown, useCountryNames } from '../countries.js';
 
 // PLACE-LIST-BEGIN (tests/js/list-filter.test.js runs this block)
 /**
@@ -124,6 +124,7 @@ function PlacesPage() {
   // Read for the subscription: the page follows the places, their labels
   // (category colours) and the catalogue; state.places is their copy.
   places.value; labels.value; catalogCache.value;
+  useCountryNames();
   const [f, patch] = useFilters(state.placeFilters);
   const canAdd = useNavAdd('add-place-btn', t('place.add'), () => openAddModal(null, 'place'));
   const filterCount = /** @type {string[]} */ (['status', 'country', 'category', 'catalog']).filter(k => /** @type {Record<string, any>} */ (f)[k] !== 'all').length
