@@ -724,14 +724,19 @@ jobs:
         run: |
           FERD_KEYSTORE_FILE="${RUNNER_TEMP:-/tmp}/ferd-release.jks" \
             ./gradlew assembleRelease "-PferdVersion=${GITHUB_REF_NAME#v}" --no-daemon --stacktrace
-      # Without the keystore the build comes out unsigned, and this fails it
-      # rather than shipping one.
-      - name: Verify the APK is signed
+      # Phones refuse an update signed by another key, and a build without the
+      # keystore comes out unsigned. The digest is the one in docs/verify.md.
+      - name: Verify the APK is signed by the release key
         id: signed
+        env:
+          CERT_SHA256: 38b9fc083b4319d97f3ffce0049e101e2f0f893f7a7ba436932f8290844e6fa3
         run: |
           apk=android/app/build/outputs/apk/release/app-release.apk
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$apksigner" verify --verbose "$apk"
+          certs=$("$apksigner" verify --verbose --print-certs "$apk")
+          echo "$certs"
+          signer=$(sed -n 's/.*certificate SHA-256 digest: //p' <<< "$certs" | sort -u)
+          [ "$signer" = "$CERT_SHA256" ] || { echo "signed by $signer, expected $CERT_SHA256" >&2; exit 1; }
           cp "$apk" "ferd-${GITHUB_REF_NAME#v}.apk"
       - name: Publish the APK and notes on GitHub
         env:
